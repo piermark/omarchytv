@@ -3,12 +3,23 @@
 Out: {"event":"state","state":{...}} after every change, {"event":"log","message":..}.
 In:  {"op":"key","key":"home"} | {"op":"launch","package":..} | {"op":"apps"} |
      {"op":"discover"} | {"op":"pair","address":..,"port":..,"code":..} |
-     {"op":"unpair"} | {"op":"sync"} | {"op":"refresh"}
+     {"op":"unpair"} | {"op":"sync"} | {"op":"refresh"} |
+     bar popup (ui/Widget.qml): {"op":"watch"} | {"op":"cast","text"|"target":..} | {"op":"cast_control","action":..} |
+     {"op":"notify","text":..} | {"op":"agents_monitor","on":..} | {"op":"agents_preview"} |
+     {"op":"agent_approve","token":..} | {"op":"ai_refresh"} |
+     {"op":"bridge","action":"status"|"start"|"stop"|"copy_code"}   (LG / Samsung: omarchy-tv webos-serve) |
+     {"op":"assistant_ask","text":..}   (the same AIs the TV's "> ask" uses, answered in the popup) |
+     {"op":"slides","action":"start"|"next"|"prev"|"stop"|"auto","folder"?,"seconds"?} |
+     {"op":"music","action":"start"|"next"|"prev"|"stop","folder"?} |
+     {"op":"extend","action":"start"|"stop"|"side"|"move","mode"?,"side"?}   (TV as a second Hyprland output) |
+     {"op":"run","action":<bar.ACTIONS id>}   (radio, open, screen extend, handoff, themes push...)
+Out also: {"event":"toast","message":..} after an op the user started from the popup.
 One session per shell process (the QML singleton starts it once).
 """
 
 from __future__ import annotations
 
+import collections
 import json
 import os
 import shutil
@@ -17,7 +28,7 @@ import sys
 import threading
 import time
 
-from . import ai, assistant, client as link, config, grokbot, mdns, netcheck, panes, stats, sync, theme
+from . import ai, assistant, bar, client as link, config, grokbot, mdns, netcheck, panes, stats, sync, theme
 from . import liftoff, living, media, omastorm, power
 
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause",
@@ -42,7 +53,24 @@ class Session:
             "foreground": None, "screensaver": False, "homeVisible": False, "screenOn": True,
             "capabilities": [], "apps": [], "devices": [], "discovering": False, "pairing": False,
             "error": "", "lastSync": config.read_json(config.SYNC_FILE, {}).get("theme"),
+            # bar popup only (ui/Widget.qml); filled while the popup is open ("watch"), never sent to the TV
+            "nowPlaying": None, "screen": None, "devicesAt": None,
+            "agents": {"enabled": False, "preview": False, "agents": [], "at": None}, "approvals": [],
+            "aiSettings": None, "credits": None, "assistant": None, "themePreview": None, "bridge": None,
+            "tools": None, "radio": None, "askReply": None, "cast": None, "grokbot": None, "extend": None, "slides": None, "music": None, "listing": None,
         }
+        self.slides: dict | None = None    # {"folder", "files", "index", "auto"}: the photo slideshow
+        self.slide_timer: threading.Timer | None = None
+        self.music: dict | None = None     # {"folder", "files", "index", "gen"}: local music played on the TV
+        self.bridge_proc: subprocess.Popen | None = None   # an `omarchy-tv webos-serve` started from the popup
+        self.widget_seen = 0.0          # last "watch" from an open popup
+        self.widget_agent_sig = None
+        self.widget_appr_sig = None
+        self.widget_fp = None
+        self.state_api = True           # GET /v1/state (launcher 2.21+); False after a 404
+        self.state_at = 0.0
+        self.credits_at = 0.0
+        self.ask_history: collections.deque = collections.deque(maxlen=6)
         self.last_pane = 0.0
         self.last_ai = 0.0
         self.last_fp = None
@@ -181,6 +209,8 @@ class Session:
         kind, data = msg.get("type"), msg.get("data") or {}
         if kind in ("hello", "status"):
             self.publish(**self._status_fields(data))
+            if self._watching():
+                threading.Thread(target=self._now_playing, daemon=True).start()
         elif kind == "apps":
             self.publish(apps=data.get("apps", []))
         elif kind == "shortcut":
@@ -256,6 +286,7 @@ class Session:
 
         if not self.cfg.get("assistant", True):
             return send("answer_error", {"error": "disabled", "message": "the assistant is off on the PC"})
+        asked = " ".join(str(data.get("text", "")).split())[:80]
         try:
             res = self.assistant.ask(data.get("text", ""), provider=data.get("provider") or None,
                                      conversation=data.get("session") or None, lang=data.get("lang"),
@@ -265,15 +296,20 @@ class Session:
             send("answer", {"text": "" if sent[0] else final, "done": True, "final": final,
                             "session": res["conversationId"], "provider": res["provider"],
                             "model": res.get("model")})
+            self._ask_record(asked, res.get("provider"), None)
         except ValueError as e:
             send("answer_error", {"error": "bad_request", "message": str(e)[:160]})
+            self._ask_record(asked, None, "bad request")
         except assistant.NoProvider as e:
             send("answer_error", {"error": "no_provider", "message": str(e)[:160]})
+            self._ask_record(asked, None, "no AI signed in")
         except assistant.RateLimited as e:
             send("answer_error", {"error": "busy", "message": str(e)[:160]})
+            self._ask_record(asked, None, "busy")
         except ai.ProviderError as e:
             self.log(f"assistant: {e}")
             send("answer_error", {"error": assistant.error_code(str(e)), "message": str(e)[:200]})
+            self._ask_record(asked, None, assistant.error_code(str(e)))
 
     # ------------------------------------------------------------ live agent monitor (PC -> TV)
     def _reload_cfg(self) -> None:
@@ -292,10 +328,16 @@ class Session:
         while not self.stop.wait(1.0):
             self._reload_cfg()
             stream = self.stream
-            if not stream or not self.state["connected"]:
+            watching = self._watching()
+            self._publish_approvals()   # a dot on the bar icon when an agent waits for the PC's OK
+            linked = bool(stream) and self.state["connected"]
+            if not linked and not watching:
                 continue
             on = agents.settings(self.cfg)["enabled"]
-            if not on and not self.agent_was_on:
+            if not on and not (linked and self.agent_was_on):
+                if watching and not self.state["agents"].get("preview") and self.state["agents"].get("enabled"):
+                    self.widget_agent_sig = None
+                    self.publish(agents={"enabled": False, "preview": False, "agents": [], "at": None})
                 continue
             try:
                 snap = agents.snapshot(self.cfg)
@@ -306,6 +348,11 @@ class Session:
             pub = agents.public(snap)
             sig = json.dumps([{k: v for k, v in a.items() if k != "elapsed"} for a in pub["agents"]] + [on],
                              sort_keys=True)
+            if watching and sig != self.widget_agent_sig:
+                self.widget_agent_sig = sig
+                self.publish(agents={**pub, "preview": False})
+            if not linked:
+                continue
             now = time.time()
             if sig != self.agent_sig and now - self.agent_sent >= 0.5:
                 try:
@@ -686,6 +733,8 @@ class Session:
             p = sync.sync_theme(c, self.cfg, force, self.log)
             if p:
                 self.publish(lastSync=p["name"])
+                if self.state.get("themePreview"):
+                    self.publish(themePreview=bar.theme_preview(self.cfg, p["name"]))
         except (link.LinkError, OSError, RuntimeError, subprocess.SubprocessError, ValueError) as e:
             self.log(f"theme sync failed: {e}")
 
@@ -694,6 +743,8 @@ class Session:
         if not self.cfg.get("aiCredits", True):
             return
         data = ai.payload()
+        self.credits_at = time.time()
+        self.publish(credits={"entries": data.get("ai", []), "at": time.strftime("%H:%M")})
         if data["ai"] or data["aiSources"] or config.AI_FILE.exists():
             c.put_ai(data)
 
@@ -741,6 +792,9 @@ class Session:
                     self.log(f"push failed: {e}")
                 continue
             fp = theme.fingerprint()
+            if fp != self.widget_fp and self._watching():
+                self.widget_fp = fp
+                self.publish(themePreview=bar.theme_preview(self.cfg, self.state.get("lastSync")))
             if fp != self.last_fp:
                 if self.last_fp is not None:
                     self.do_sync(force=False)
@@ -783,25 +837,138 @@ class Session:
                 self.publish(apps=c.apps())
             elif op == "refresh" and c:
                 self.publish(**self._status_fields(c.status()))
-            elif op in ("cast", "cast_stop"):
+                self._now_playing(force=True)
+            elif op in ("cast", "cast_stop", "cast_control"):
                 # Share to TV runs as its own process: it may serve a file or follow playback for a while
                 exe = os.environ.get("OMARCHY_LINK_BIN", sys.argv[0])
                 argv = [exe, "cast", "--notify"]
                 if op == "cast_stop":
                     argv.append("--stop")
+                elif op == "cast_control":
+                    action = str(req.get("action", ""))
+                    if action not in ("play", "pause"):
+                        raise ValueError(f"unknown cast control {action[:16]}")
+                    argv += ["--control", action]
+                elif req.get("text"):
+                    argv += ["--text", " ".join(str(req["text"]).split())[:2000]]
                 elif req.get("target"):
-                    argv.append(str(req["target"])[:4096])
+                    target = str(req["target"]).strip()
+                    if target.startswith("file://"):   # a file dropped on the popup
+                        from urllib.parse import unquote, urlparse
+                        target = unquote(urlparse(target).path)
+                    argv.append(target[:4096])
                 else:
                     argv.append("--clipboard")
-                subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, start_new_session=True)
+                if op == "cast" and req.get("clipboardImage"):
+                    img = bar.clipboard_image()   # a copied picture goes as a file; otherwise --clipboard (text, link)
+                    if img:
+                        argv = [exe, "cast", "--notify", str(img)]
+                if op != "cast":
+                    label = {"cast_stop": "Stop", "cast_control": "Player"}[op]
+                elif req.get("text"):
+                    label = "Text card"
+                elif argv[-1] == "--clipboard":
+                    label = "Clipboard"
+                elif req.get("clipboardImage"):
+                    label = "Clipboard image"
+                else:
+                    label = os.path.basename(argv[-1].rstrip("/")) or argv[-1]
+                self._cast_run(argv, label[:60])
             elif op == "sync":
                 self.do_sync(force=True)
+                self.emit("toast", message="Theme and wallpaper sent")
             elif op == "discover":
-                self.publish(discovering=True, error="")
-                devs = mdns.browse(2.5)
-                self.publish(discovering=False, devices=devs,
-                             error="" if devs else "No TV found. Open “Connect Omarchy Linux” on the TV, or enter its IP.")
+                self.publish(discovering=True, error="", devices=[])
+                try:
+                    devs = mdns.browse(2.5)
+                except OSError as e:
+                    self.publish(discovering=False, devicesAt=time.strftime("%H:%M:%S"))
+                    raise ValueError(f"scan failed: {e}") from e
+                self.publish(discovering=False, devices=devs, devicesAt=time.strftime("%H:%M:%S"),
+                             error="" if devs else "No OmarchyTV found. Open “Connect Omarchy Linux” on the TV, "
+                                                   "or pair by IP.")
+                return
+            elif op == "watch":
+                self.widget_seen = time.time()
+                self.widget_agent_sig = self.widget_appr_sig = None
+                self.widget_fp = theme.fingerprint()
+                self._reload_cfg()
+                self.publish(aiSettings=bar.ai_settings(self.cfg), tools=bar.tools(), grokbot=bar.grokbot_view(self.cfg), extend=bar.extend_view(),
+                             themePreview=bar.theme_preview(self.cfg, self.state.get("lastSync")),
+                             assistant=self._assistant_view())
+                if c and self.state["connected"]:
+                    self._now_playing()
+                return
+            elif op == "notify":
+                text = " ".join(str(req.get("text", "")).split())[:200]
+                if not text:
+                    return
+                if not c:
+                    raise ValueError("not paired")
+                r = c.request("POST", "/v1/notify", {"text": text, "from": "Omarchy bar"}, timeout=4)
+                self.emit("toast", message="Held until the TV is back on Home" if r.get("deferred")
+                          else "Filtered by the TV's message level" if r.get("filtered") else "Shown on the TV")
+            elif op == "agents_monitor":
+                bar.set_monitor(self.cfg, bool(req.get("on")))
+                self.cfg, self.cfg_mtime = config.load_config(), 0.0
+                self.widget_agent_sig = None
+                self.publish(aiSettings=bar.ai_settings(self.cfg))
+                self.emit("toast", message="Agent monitor " + ("on" if req.get("on") else "off"))
+            elif op == "agents_preview":
+                from . import agents
+                cfg = {**self.cfg, "agentMonitor": {**agents.settings(self.cfg), "enabled": True}}
+                self.publish(agents={**agents.public(agents.snapshot(cfg)), "preview": True})
+                return
+            elif op == "agent_approve":
+                from .agents import ask as agent_ask
+                token = str(req.get("token", ""))
+                if token not in {a["token"] for a in self.state.get("approvals", [])}:
+                    raise ValueError("nothing to approve (expired?)")
+                ok = agent_ask.approve(token)
+                self.widget_appr_sig = None
+                self._publish_approvals()
+                self.emit("toast", message="Approved: the agent runs now" if ok else "Expired")
+            elif op == "assistant_ask":
+                text = " ".join(str(req.get("text", "")).split())[:500]
+                if not text:
+                    return
+                if not self.cfg.get("assistant", True):
+                    raise ValueError("the assistant is off on the PC")
+                self.publish(askReply={"question": text[:120], "text": "", "busy": True})
+                buf = []
+
+                def on_delta(chunk: str) -> None:
+                    buf.append(assistant.clean_chunk(chunk))
+                    if len(buf) % 8 == 0:
+                        self.publish(askReply={"question": text[:120], "text": "".join(buf)[-1200:], "busy": True})
+                try:
+                    res = self.assistant.ask(text, on_delta=on_delta)
+                except (assistant.NoProvider, assistant.RateLimited, ai.ProviderError, ValueError) as e:
+                    self.publish(askReply={"question": text[:120], "text": "", "busy": False, "error": str(e)[:160]})
+                    self._ask_record(text[:80], None, str(e)[:40], "pc")
+                    return
+                self.publish(askReply={"question": text[:120], "text": assistant.clean_reply(res["text"], 1200),
+                                       "busy": False, "provider": res.get("provider"), "model": res.get("model")})
+                self._ask_record(text[:80], res.get("provider"), None, "pc")
+                return
+            elif op == "extend":
+                self._extend(str(req.get("action", "")), req)
+                return
+            elif op == "music":
+                self._music(str(req.get("action", "")), req)
+                return
+            elif op == "slides":
+                self._slides(str(req.get("action", "")), req)
+                return
+            elif op == "run":
+                self._run_action(str(req.get("action", "")))
+                return
+            elif op == "bridge":
+                self._bridge(str(req.get("action", "status")))
+                return
+            elif op == "ai_refresh":
+                self._credits(force=bool(req.get("force")))
+                return
             elif op == "pair":
                 self.pair(str(req.get("address", "")), int(req.get("port") or 47800), str(req.get("code", "")))
             elif op == "unpair":
@@ -814,12 +981,269 @@ class Session:
                 self.client = None
                 if self.stream:
                     self.stream.close()
-                self.publish(paired=False, connected=False, tv=None, apps=[], foreground=None)
+                self.publish(paired=False, connected=False, tv=None, apps=[], foreground=None, nowPlaying=None)
             else:
                 return
             self.publish(error="")
         except (link.LinkError, ValueError, OSError) as e:
             self.publish(error=str(e)[:160], discovering=False, pairing=False)
+
+    # ------------------------------------------------------------- bar popup (read-only views)
+    def _watching(self) -> bool:
+        return time.time() - self.widget_seen < 45   # the popup sends "watch" every 15 s while open
+
+    def _publish_approvals(self) -> None:
+        try:
+            lst = bar.pending_approvals(self.agent_snap)
+        except (OSError, ValueError):
+            lst = []
+        sig = json.dumps([[a["token"], a["text"]] for a in lst])
+        if sig != self.widget_appr_sig:
+            self.widget_appr_sig = sig
+            self.publish(approvals=lst)
+
+    def _now_playing(self, force: bool = False) -> None:
+        """GET /v1/state (launcher 2.21+): the song playing and the screen. Older launchers answer 404: asked no more."""
+        c = self._client()
+        if not c or not self.state_api or (not force and time.time() - self.state_at < 2):
+            return
+        self.state_at = time.time()
+        try:
+            st = c.request("GET", "/v1/state", timeout=3)
+        except link.LinkError as e:
+            if e.status in (403, 404):
+                self.state_api = False
+            return
+        except (OSError, ValueError):
+            return
+        np = st.get("nowPlaying") if isinstance(st.get("nowPlaying"), dict) else None
+        self.publish(nowPlaying=np and {k: str(np.get(k) or "")[:80] for k in ("title", "artist", "source")},
+                     screen=str(st.get("screen") or "") or None)
+
+    def _credits(self, force: bool = False) -> None:
+        """AI credits as `omarchy-link push-ai` collects them, for the popup (at most once a minute)."""
+        if not self.cfg.get("aiCredits", True):
+            self.publish(credits={"entries": [], "at": None, "off": True})
+            return
+        if not force and self.state.get("credits") and time.time() - self.credits_at < 60:
+            return
+        self.credits_at = time.time()
+        try:
+            data = ai.collect()
+        except (OSError, ValueError, ai.ProviderError) as e:
+            self.publish(credits={"entries": [], "at": time.strftime("%H:%M"), "error": str(e)[:120]})
+            return
+        self.publish(credits={"entries": data.get("ai", []), "at": time.strftime("%H:%M")})
+
+    def _assistant_view(self) -> dict:
+        """The voice assistant relay (TV asks, this PC answers): signed-in AIs and the last questions."""
+        on = self.cfg.get("assistant", True) is not False
+        provs, default = [], None
+        if on:
+            try:
+                provs = [{k: p.get(k) for k in ("id", "name", "kind", "model")} for p in self.assistant.providers()]
+                d = self.assistant.settings().get("default", "auto")
+                default = d if d in [p["id"] for p in provs] else (provs[0]["id"] if provs else None)
+            except (OSError, ValueError) as e:
+                self.log(f"assistant providers: {e}")
+        return {"enabled": on, "providers": provs, "default": default, "history": list(self.ask_history)}
+
+    def _cast_run(self, argv: list, label: str, on_done=None) -> None:
+        """`omarchy-link cast …` as its own process; what it prints is the popup's progress line."""
+        self.publish(cast={"state": "sending", "label": label, "text": "Sending…", "at": time.strftime("%H:%M")})
+        p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             text=True, start_new_session=True)
+
+        def follow():
+            last = ""
+            for line in p.stdout:
+                line = line.strip()
+                if line:
+                    last = line[:160]
+                    self.publish(cast={"state": "sending", "label": label, "text": last, "at": time.strftime("%H:%M")})
+            rc = p.wait()
+            self.publish(cast={"state": "done" if rc == 0 else "error", "label": label,
+                               "text": last or ("Sent" if rc == 0 else f"Failed ({rc})"), "at": time.strftime("%H:%M")})
+            if on_done:
+                on_done(rc)
+        threading.Thread(target=follow, daemon=True).start()
+
+    def _extend(self, action: str, req: dict) -> None:
+        """`omarchy-tv screen extend MODE`: a headless Hyprland output streamed to the TV. Windows move to it like to
+        any monitor; where it sits (left/right...) and moving the focused window are plain hyprctl calls."""
+        view = bar.extend_view()
+        if action == "start":
+            mode = str(req.get("mode") or "1920x1080@30")
+            if mode not in bar.EXTEND_MODES:
+                raise ValueError(f"mode must be one of {', '.join(bar.EXTEND_MODES)}")
+            exe = shutil.which("omarchy-tv")
+            if not exe:
+                raise ValueError("omarchy-tv is not installed (it ships with the OmarchyTV PC tools)")
+            subprocess.Popen([exe, "screen", "extend", mode] + (["--audio"] if req.get("audio") else []), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+            for _ in range(30):            # the output's name appears once Hyprland made it
+                view = bar.extend_view()
+                if view["active"]:
+                    break
+                time.sleep(0.2)
+            side = bar.EXTEND_SIDES.get(str(req.get("side") or "right"))
+            if view["active"] and side:
+                bar.hyprctl("keyword", "monitor", f"{view['output']},{mode},{side},1")
+            self.extend_mode = mode
+            self.emit("toast", message=f"TV is now {view['output']}" if view["active"] else "Hyprland made no output")
+        elif action == "stop":
+            exe = shutil.which("omarchy-tv")
+            if exe:
+                subprocess.run([exe, "screen", "stop"], stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+            view = bar.extend_view()
+            self.emit("toast", message="Extended display off")
+        elif action == "side" and view["active"]:
+            side = bar.EXTEND_SIDES.get(str(req.get("side", "")))
+            if not side:
+                raise ValueError("side must be left, right, above or below")
+            bar.hyprctl("keyword", "monitor", f"{view['output']},{getattr(self, 'extend_mode', '1920x1080@30')},{side},1")
+        elif action == "move" and view["active"]:
+            ok = bar.hyprctl("dispatch", "movewindow", f"mon:{view['output']}")
+            self.emit("toast", message="Window moved to the TV" if ok else "hyprctl refused")
+        self.publish(extend=dict(view, modes=list(bar.EXTEND_MODES), mode=getattr(self, "extend_mode", None)))
+
+    def _music(self, action: str, req: dict) -> None:
+        """Local music on the TV, one track at a time through `omarchy-link cast <file> --wait`: the cast ends when the
+        track ends, and the next one starts. Volume and pause are the remote's own keys."""
+        if action == "start":
+            folder = bar.music_folder(req.get("folder"))
+            files = bar.tracks(folder)
+            if not files:
+                self.publish(music=None)
+                raise ValueError(f"no music in {folder.name or folder}")
+            self.music = {"folder": folder, "files": files, "index": 0, "gen": 0}
+        elif action == "stop" or not self.music:
+            if self.music:
+                self.music["gen"] += 1
+                exe = os.environ.get("OMARCHY_LINK_BIN", sys.argv[0])
+                subprocess.run([exe, "cast", "--stop"], stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+            self.music = None
+            self.publish(music=None)
+            return
+        elif action in ("next", "prev"):
+            n = len(self.music["files"])
+            self.music["index"] = (self.music["index"] + (1 if action == "next" else -1)) % n
+        m = self.music
+        m["gen"] += 1
+        gen, f = m["gen"], m["files"][m["index"]]
+
+        def ended(rc: int) -> None:   # this track's cast ended: the next one, unless the user moved on meanwhile
+            if rc != 0 or self.music is not m or m["gen"] != gen:
+                return
+            if m["index"] + 1 < len(m["files"]):
+                self._music("next", {})
+            else:                     # the folder is over
+                self.music = None
+                self.publish(music=None)
+        exe = os.environ.get("OMARCHY_LINK_BIN", sys.argv[0])
+        self._cast_run([exe, "cast", str(f), "--via", "link", "--wait"], f.stem[:60], ended)   # --wait: link only
+        self.publish(music={"folder": m["folder"].name, "index": m["index"], "count": len(m["files"]),
+                            "title": f.stem[:60], "album": f.parent.name[:40] if f.parent != m["folder"] else None})
+
+    def _slides(self, action: str, req: dict) -> None:
+        """A photo slideshow on the TV: each photo goes through `omarchy-link cast <file>` (upload, Omarchy viewer)."""
+        if self.slide_timer:
+            self.slide_timer.cancel()
+            self.slide_timer = None
+        if action == "start":
+            folder = bar.photo_folder(req.get("folder"))
+            files = bar.photos(folder)
+            if not files:
+                self.publish(slides=None)
+                raise ValueError(f"no photos in {folder.name or folder}")
+            self.slides = {"folder": folder, "files": files, "index": 0, "auto": bool(req.get("auto")),
+                           "seconds": max(3, min(int(req.get("seconds") or 8), 120))}
+        elif action == "stop" or not self.slides:
+            self.slides = None
+            self.publish(slides=None)
+            return
+        elif action in ("next", "prev"):
+            n = len(self.slides["files"])
+            self.slides["index"] = (self.slides["index"] + (1 if action == "next" else -1)) % n
+        elif action == "auto":
+            self.slides["auto"] = bool(req.get("on"))
+        sl = self.slides
+        f = sl["files"][sl["index"]]
+        if action != "auto":
+            exe = os.environ.get("OMARCHY_LINK_BIN", sys.argv[0])
+            self._cast_run([exe, "cast", str(f)], f.name[:60])
+        self.publish(slides={"folder": sl["folder"].name, "index": sl["index"], "count": len(sl["files"]),
+                             "name": f.name[:60], "auto": sl["auto"], "seconds": sl["seconds"]})
+        if sl["auto"]:
+            def tick():
+                try:
+                    self._slides("next", {})
+                except (ValueError, OSError) as e:
+                    self.publish(error=str(e)[:160])
+            self.slide_timer = threading.Timer(sl["seconds"], tick)
+            self.slide_timer.daemon = True
+            self.slide_timer.start()
+
+    def _run_action(self, action_id: str) -> None:
+        """One of bar.ACTIONS, as the CLI would run it; the last line it prints comes back as a toast."""
+        argv, long_running = bar.action_argv(action_id, os.environ.get("OMARCHY_LINK_BIN", sys.argv[0]))
+        if long_running:
+            subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            self.emit("toast", message={"screen:extend": "Extending the desktop to the TV…",
+                                        "screen:mirror": "Mirroring this screen to the TV…"}.get(action_id, "Started"))
+            return
+        try:
+            r = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        except subprocess.TimeoutExpired:
+            self.emit("toast", message="Still running…")
+            return
+        lines = [x.strip() for x in (r.stdout + "\n" + r.stderr).splitlines() if x.strip()]
+        msg = (lines[-1] if lines else ("Done" if r.returncode == 0 else f"Failed ({r.returncode})"))[:140]
+        if action_id in bar.LISTING:
+            self.publish(listing={"action": action_id, "lines": lines[:60], "ok": r.returncode == 0})
+        if action_id.startswith("screen:"):
+            self.publish(extend=bar.extend_view())
+        if action_id.startswith("radio:"):
+            self.publish(radio={"text": msg, "at": time.strftime("%H:%M")})
+        if r.returncode != 0:
+            self.publish(error=msg)
+        else:
+            self.emit("toast", message=msg)
+
+    def _bridge(self, action: str) -> None:
+        """LG / Samsung pair the other way round: this PC runs `omarchy-tv webos-serve` and the TV types its address."""
+        owned = self.bridge_proc is not None and self.bridge_proc.poll() is None
+        if action == "start" and not owned and not bar.bridge_running():
+            exe = shutil.which("omarchy-tv")
+            if not exe:
+                raise ValueError("omarchy-tv is not installed (it ships with the OmarchyTV PC tools)")
+            self.bridge_proc = subprocess.Popen([exe, "webos-serve", "--port", str(bar.BRIDGE_PORT)],
+                                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                                stderr=subprocess.DEVNULL, start_new_session=True)
+            for _ in range(20):
+                if bar.bridge_running():
+                    break
+                time.sleep(0.25)
+            owned = self.bridge_proc.poll() is None
+            self.emit("toast", message="LG / Samsung bridge on" if owned else "The bridge did not start")
+        elif action == "stop" and owned:   # only the one the popup started; never someone else's process
+            self.bridge_proc.terminate()
+            try:
+                self.bridge_proc.wait(5)
+            except subprocess.TimeoutExpired:
+                self.bridge_proc.kill()
+            self.bridge_proc, owned = None, False
+            self.emit("toast", message="LG / Samsung bridge off")
+        elif action == "copy_code":
+            self.emit("toast", message="Ask code copied" if bar.copy_ask_code() else "No ask code yet: start the bridge")
+        self.publish(bridge=bar.bridge_view(owned))
+
+    def _ask_record(self, question: str, provider: str | None, error: str | None, source: str = "tv") -> None:
+        self.ask_history.appendleft({"at": time.strftime("%H:%M"), "question": question, "provider": provider,
+                                     "ok": error is None, "error": error, "from": source})
+        if self._watching():
+            self.publish(assistant=self._assistant_view())
 
     def pair(self, address: str, port: int, code: str) -> None:
         netcheck.check_host(address, not self.cfg.get("allowOtherSubnets"))

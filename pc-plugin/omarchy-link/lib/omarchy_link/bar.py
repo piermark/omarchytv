@@ -1,0 +1,290 @@
+"""Read-only views for the Omarchy bar widget (ui/Widget.qml): what the popup shows besides the TV status.
+
+Everything here only reads what the CLI already keeps on this PC (config.json, the theme, pending agent approvals,
+Claude Code's settings). Nothing leaves the PC: these dicts go to the widget over the session's stdout only.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import socket
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+from . import config, theme
+
+THEME_SWATCHES = ("background", "foreground", "accent", "red", "green", "yellow", "blue", "magenta", "cyan")
+
+
+def theme_preview(cfg: dict, last_sync: str | None) -> dict | None:
+    """What a theme sync would send: name, palette and the wallpaper file (shown as a thumbnail in the popup)."""
+    if not theme.has_theme():
+        return None
+    p = theme.theme_payload(None)
+    bg = theme.current_background()
+    colors = p.get("colors", {})
+    return {
+        "name": p["name"], "mode": p["mode"], "accent": p["accent"], "accent2": p["accent2"],
+        "swatches": [{"key": k, "color": colors[k]} for k in THEME_SWATCHES if k in colors],
+        "background": colors.get("background"), "foreground": colors.get("foreground"),
+        "wallpaper": str(bg) if bg else None,
+        "synced": bool(last_sync) and last_sync == p["name"],
+        "themeSync": cfg.get("themeSync", True) is not False,
+        "wallpaperSync": cfg.get("wallpaperSync", True) is not False,
+    }
+
+
+def pending_approvals(snap: dict | None) -> list[dict]:
+    """Instructions from the TV that wait for the PC's OK (the same ones the desktop notification asks about)."""
+    from .agents import ask as agent_ask
+    d = config.STATE_DIR / agent_ask.PENDING_DIR
+    if not d.is_dir():
+        return []
+    names = {a.get("id"): a for a in (snap or {}).get("agents", [])}
+    now, out = time.time(), []
+    for f in sorted(d.glob("*.json")):
+        rec = config.read_json(f, None)
+        if not isinstance(rec, dict) or rec.get("approved") or rec.get("expires", 0) < now:
+            continue
+        a = names.get(rec.get("agentId")) or {}
+        out.append({"token": f.stem, "agentName": a.get("agentName") or str(rec.get("agentId", "agent"))[:24],
+                    "project": a.get("project"), "text": str(rec.get("text", ""))[:160],
+                    "expiresIn": int(rec.get("expires", now) - now)})
+    return out[:6]
+
+
+def ai_settings(cfg: dict) -> dict:
+    """The switches that decide what the AI features do, as the CLI reads them (shown, not changed, by the popup,
+    except the agent monitor which `omarchy-link agents enable|disable` also flips)."""
+    from . import agents
+    from .agents import permission
+    from .agents.ask import claude_settings
+    try:
+        f = claude_settings()
+        txt = f.read_text() if f.exists() else ""
+    except OSError:
+        txt = ""
+    tv_approvals = ("speak" if permission.MARK + " --speak" in txt else "on") if permission.MARK in txt else "off"
+    st = agents.settings(cfg)
+    return {
+        "monitor": bool(st["enabled"]), "monitorAgents": st.get("agents"),
+        "controlFromTv": bool(cfg.get("agentControlFromTv", False)),
+        "tvApprovals": tv_approvals,
+        "aiCredits": cfg.get("aiCredits", True) is not False,
+        "assistant": cfg.get("assistant", True) is not False,
+        "agentAlerts": cfg.get("agentAlertToTv", True) is not False,
+    }
+
+
+def set_monitor(cfg: dict, on: bool) -> dict:
+    """`omarchy-link agents enable|disable` without agent arguments."""
+    from . import agents
+    m = dict(agents.settings(cfg), enabled=bool(on))
+    keep = ("enabled", "agents", "projects", "hideProjects", "steps", "activeMinutes", "maxAgents")
+    return config.save_config({"agentMonitor": {k: v for k, v in m.items() if k in keep}})
+
+
+# ------------------------------------------------------------------ LG webOS / Samsung Tizen (omarchy-tv webos-serve)
+# Those TVs pair the other way round: the PC runs `omarchy-tv webos-serve` (port 8765) and the TV types this PC's
+# LAN address. There is no 6-digit code and no mDNS. The popup can start that bridge (a separate tool, omarchy-tv)
+# and shows the address to type; the Grok Bot ask code stays in its 0600 file and is never sent to the widget whole.
+BRIDGE_PORT = 8765
+ASK_CODE_FILE = Path.home() / ".config/omarchy-tv/webos-bridge.token"
+
+
+def lan_address() -> str | None:
+    """The address other devices on the LAN reach this PC at (no packet is sent: a UDP socket only picks a route)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        ip = s.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        s.close()
+    return ip if ip and not ip.startswith("127.") else None
+
+
+def bridge_running(port: int = BRIDGE_PORT) -> bool:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/status", timeout=1.5) as r:
+            return r.status == 200
+    except (OSError, ValueError):
+        return False
+
+
+def ask_code_hint() -> str | None:
+    """First 2 characters of the ask code and dots: enough to tell which code the TV has, not enough to use it."""
+    try:
+        t = ASK_CODE_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return (t[:2] + "•" * max(0, len(t) - 2)) if len(t) >= 8 else None
+
+
+def copy_ask_code() -> bool:
+    """The whole code to the clipboard (wl-copy), for typing it on the TV; it is never printed."""
+    tool = shutil.which("wl-copy")
+    try:
+        t = ASK_CODE_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return False
+    if not tool or len(t) < 8:
+        return False
+    subprocess.run([tool], input=t, text=True, timeout=5, check=False)
+    return True
+
+
+def bridge_view(owned: bool) -> dict:
+    exe = shutil.which("omarchy-tv")
+    return {"available": bool(exe), "running": bridge_running(), "owned": owned, "port": BRIDGE_PORT,
+            "address": lan_address(), "askCode": ask_code_hint()}
+
+
+# ------------------------------------------------------------------ one-click actions (real CLI commands only)
+# id -> (tool, argv, long_running). The popup can only ask for these ids; nothing else is ever run from it.
+ACTIONS = {
+    **{f"radio:{a}": ("link", ["radio", a], False) for a in ("now", "play", "pause", "next", "previous", "stop")},
+    **{f"open:{t}": ("link", ["open", t], False) for t in ("home", "radiomarchy", "cinemarchy", "arcade", "office")},
+    "page:close": ("link", ["page", "--close"], False),
+    "push-ai": ("link", ["push-ai"], False),
+    "push-widgets": ("link", ["push-widgets"], False),
+    "screen:mirror": ("link", ["cast", "--screen", "--notify"], True),      # experimental "Schermo PC"
+    "screen:extend": ("tv", ["screen", "extend"], True),                   # the TV as a second Hyprland display
+    "screen:mirror-audio": ("tv", ["screen", "start", "--audio"], True),   # this screen and its sound
+    "screen:stop": ("tv", ["screen", "stop"], False),
+    "handoff": ("tv", ["handoff"], False),                                 # local mpv -> Cinemarchy on the TV
+    "send:pick": ("tv", ["send", "--pick"], True),                         # file picker, then Cinemarchy
+    "themes:push": ("tv", ["themes", "push"], False),                      # this theme into the TV's library
+    "themes:push-all": ("tv", ["themes", "push", "--all"], False),
+    # Cinemarchy on the TV (omarchy-tv play | pause | resume | stop | ls | iptv list)
+    "media:pause": ("tv", ["pause"], False),
+    "media:resume": ("tv", ["resume"], False),
+    "media:stop": ("tv", ["stop"], False),
+    "cinemarchy:library": ("tv", ["ls"], False),
+    "iptv:list": ("tv", ["iptv", "list"], False),
+}
+LISTING = {"cinemarchy:library", "iptv:list"}   # their whole output is shown, not just the last line
+
+
+def action_argv(action_id: str, link_exe: str) -> tuple[list[str], bool]:
+    if action_id not in ACTIONS:
+        raise ValueError(f"unknown action {action_id[:40]}")
+    tool, args, long_running = ACTIONS[action_id]
+    exe = link_exe if tool == "link" else shutil.which("omarchy-tv")
+    if not exe:
+        raise ValueError("omarchy-tv is not installed (it ships with the OmarchyTV PC tools)")
+    return [exe, *args], long_running
+
+
+def tools() -> dict:
+    return {"omarchyTv": bool(shutil.which("omarchy-tv")), "catt": bool(shutil.which("catt")),
+            "wlCopy": bool(shutil.which("wl-copy"))}
+
+
+def clipboard_image() -> Path | None:
+    """An image on the Wayland clipboard (a screenshot just taken), saved privately so `cast` can upload it.
+    `cast --clipboard` only sends text, links and paths; this gives it the picture itself."""
+    tool = shutil.which("wl-paste")
+    if not tool:
+        return None
+    try:
+        types = subprocess.run([tool, "--list-types"], capture_output=True, text=True, timeout=3).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    mime = next((t for t in ("image/png", "image/jpeg", "image/webp") if t in types), None)
+    if not mime:
+        return None
+    d = config.STATE_DIR / "clipboard"
+    d.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for old in d.glob("clipboard-*"):      # only the newest one is kept
+        old.unlink(missing_ok=True)
+    out = d / f"clipboard-{int(time.time())}.{mime.split('/')[1].replace('jpeg', 'jpg')}"
+    try:
+        data = subprocess.run([tool, "--no-newline", "--type", mime], capture_output=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not data:
+        return None
+    fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    return out
+
+
+def grokbot_view(cfg: dict) -> dict | None:
+    from . import grokbot
+    try:
+        b = grokbot.current(cfg)
+    except (OSError, ValueError):
+        return None
+    return b and {k: b.get(k) for k in ("name", "shortName", "color", "fill", "mode")}
+
+
+def extend_view() -> dict:
+    """`omarchy-tv screen extend` keeps the virtual output's name in ~/.cache/omarchy-tv/extend-output while on."""
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    try:
+        name = Path(base, "omarchy-tv", "extend-output").read_text().strip()[:32]
+    except OSError:
+        name = ""
+    return {"active": bool(name), "output": name or None}
+
+
+# ------------------------------------------------------------------ photo slideshow (each photo through `cast`)
+PHOTO_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif"}
+
+
+def photo_folder(path: str | None) -> Path:
+    p = Path(os.path.expanduser(path or "")) if path else None
+    if not p or not p.is_dir():
+        xdg = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True, timeout=3).stdout.strip() \
+            if shutil.which("xdg-user-dir") else ""
+        p = Path(xdg) if xdg and Path(xdg).is_dir() else Path.home() / "Pictures"
+    return p
+
+
+MUSIC_EXT = {".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav"}
+
+
+def music_folder(path: str | None) -> Path:
+    p = Path(os.path.expanduser(path or "")) if path else None
+    if not p or not p.is_dir():
+        xdg = subprocess.run(["xdg-user-dir", "MUSIC"], capture_output=True, text=True, timeout=3).stdout.strip() \
+            if shutil.which("xdg-user-dir") else ""
+        p = Path(xdg) if xdg and Path(xdg).is_dir() else Path.home() / "Music"
+    return p
+
+
+def tracks(folder: Path, limit: int = 500) -> list[Path]:
+    """Audio files in the folder and one level below (an album per folder), in name order."""
+    try:
+        files = [f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in MUSIC_EXT]
+        for d in sorted(x for x in folder.iterdir() if x.is_dir() and not x.name.startswith(".")):
+            files += sorted((f for f in d.iterdir() if f.is_file() and f.suffix.lower() in MUSIC_EXT),
+                            key=lambda f: f.name.lower())
+    except OSError:
+        return []
+    return files[:limit]
+
+
+def photos(folder: Path, limit: int = 500) -> list[Path]:
+    try:
+        files = [f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in PHOTO_EXT]
+    except OSError:
+        return []
+    return sorted(files, key=lambda f: f.name.lower())[:limit]
+
+
+EXTEND_MODES = ("1280x720@30", "1920x1080@30", "1920x1080@60", "2560x1440@30")
+EXTEND_SIDES = {"right": "auto-right", "left": "auto-left", "above": "auto-up", "below": "auto-down"}
+
+
+def hyprctl(*args) -> bool:
+    exe = shutil.which("hyprctl")
+    if not exe:
+        return False
+    return subprocess.run([exe, *args], capture_output=True, text=True, timeout=5).returncode == 0

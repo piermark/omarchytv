@@ -74,6 +74,7 @@ class MockTV:
         self.cast_controls: list = []
         self.cast_fetched: dict = {}        # id -> bytes the "player" got from the PC
         self.cast_live_bytes = 4096         # a live stream is read this far, then "stopped"
+        self.now_playing = None             # GET /v1/state nowPlaying {title, artist, source}, set by --now-playing
         self.state = {"foreground": {"package": "com.omarchytv.home", "label": "OmarchyTV"},
                       "homeVisible": True, "screensaver": False, "screenOn": True}
         self.apps = [
@@ -416,7 +417,7 @@ class Handler(BaseHTTPRequestHandler):
             ("POST", "/v1/cast"): self._cast, ("PUT", "/v1/cast/file"): self._cast_file,
             ("POST", "/v1/cast/control"): self._cast_control,
             ("PUT", "/v1/plugins/grokbot"): self._grokbot_put,
-            ("POST", "/v1/notify"): self._notify,
+            ("POST", "/v1/notify"): self._notify, ("GET", "/v1/state"): self._state_get,
             ("POST", "/v1/tokens"): self._token_add, ("GET", "/v1/tokens"): self._token_list,
             ("POST", "/v1/ask"): self._ask, ("GET", "/v1/diagnostics"): self._diag,
             ("PUT", "/v1/link/keepalive"): self._keepalive,
@@ -587,6 +588,13 @@ class Handler(BaseHTTPRequestHandler):
             return 400, {"error": "bad_agents"}
         self.tv.update_config(lambda j: j.setdefault("link", {}).update(agents=a, agentsAt=int(time.time())))
         return 200, {"ok": True}
+
+    def _state_get(self, pc, a, body):   # v2.21: what is on screen (docs/PROTOCOL.md §6, App API)
+        st = self.tv.state
+        screen = "off" if not st.get("screenOn", True) else "screensaver" if st.get("screensaver") \
+            else "home" if st.get("homeVisible") else "app"
+        return 200, {"screen": screen, "app": None if st.get("homeVisible") else st.get("foreground"),
+                     "nowPlaying": self.tv.now_playing, "launcherVersion": "mock", "time": int(time.time())}
 
     def _notify(self, pc, a, body):   # v2.21: shown only with agent alerts on (agentAlert)
         text = " ".join(str(a.get("text", "")).split())[:200]
@@ -859,9 +867,13 @@ def main():
     ap.add_argument("--name", default="Mock BRAVIA KD-55XE9005")
     ap.add_argument("--mdns", action="store_true", help="answer _omarchytv._tcp on 224.0.0.251:5353")
     ap.add_argument("--simulate", action="store_true", help="cycle apps and the screensaver every 20 s")
+    ap.add_argument("--now-playing", default="", metavar="TITLE|ARTIST|SOURCE", help="what GET /v1/state reports")
     ap.add_argument("--ask", action="store_true", help="read questions from stdin and send them like '> ask'")
     a = ap.parse_args()
     tv = MockTV(Path(a.data), a.code, a.name, a.host, a.port).start(mdns_responder=a.mdns)
+    if a.now_playing:
+        t, ar, src = (a.now_playing.split("|") + ["", "", ""])[:3]
+        tv.now_playing = {"title": t, "artist": ar, "source": src}
     print(f"Mock OmarchyTV on {tv.host}:{tv.port}  code {tv.code[:3]} {tv.code[3:]}  id {tv.tv_id}", flush=True)
     if a.ask:
         threading.Thread(target=_ask_loop, args=(tv,), daemon=True).start()

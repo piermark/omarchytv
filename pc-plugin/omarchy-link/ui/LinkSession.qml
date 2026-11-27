@@ -10,9 +10,19 @@ Singleton {
 
   property var state: ({ paired: false, connected: false, tv: null, foreground: null,
                          screensaver: false, homeVisible: false, capabilities: [], apps: [],
-                         devices: [], discovering: false, pairing: false, error: "", lastSync: null })
+                         devices: [], discovering: false, pairing: false, error: "", lastSync: null,
+                         nowPlaying: null, screen: null, devicesAt: null,
+                         agents: { enabled: false, preview: false, agents: [] }, approvals: [],
+                         aiSettings: null, credits: null, assistant: null, themePreview: null, bridge: null,
+                         tools: null, radio: null, askReply: null, cast: null, grokbot: null, extend: null,
+                         slides: null, music: null, listing: null })
   property string lastLog: ""
   property bool running: proc.running
+  // Popups that are open right now (one per monitor at most). While > 0 the session is asked every 15 s
+  // for the popup-only views (now playing, agents, credits, theme preview); closed, it does none of that.
+  property int watchers: 0
+
+  signal toast(string message)
 
   readonly property string cliPath: decodeURIComponent(
     String(Qt.resolvedUrl("../bin/omarchy-link")).replace(/^file:\/\//, ""))
@@ -33,10 +43,36 @@ Singleton {
   function refresh() { return send({ op: "refresh" }) }
   function castClipboard() { return send({ op: "cast" }) }
   function castStop() { return send({ op: "cast_stop" }) }
+  function castTarget(target) { return send({ op: "cast", target: String(target) }) }
+  function castText(text) { return send({ op: "cast", text: String(text) }) }
+  function castControl(action) { return send({ op: "cast_control", action: String(action) }) }
+  function notifyTv(text) { return send({ op: "notify", text: String(text) }) }
+  function watch() { return send({ op: "watch" }) }
+  function setAgentMonitor(on) { return send({ op: "agents_monitor", on: !!on }) }
+  function previewAgents() { return send({ op: "agents_preview" }) }
+  function approve(token) { return send({ op: "agent_approve", token: String(token) }) }
+  function refreshCredits(force) { return send({ op: "ai_refresh", force: !!force }) }
+  function bridge(action) { return send({ op: "bridge", action: String(action || "status") }) }
+  // A copied picture goes up as an image; anything else as `cast --clipboard` (text, link, path).
+  function castClipboardImage() { return send({ op: "cast", clipboardImage: true }) }
+  function ask(text) { return send({ op: "assistant_ask", text: String(text) }) }
+  function run(action) { return send({ op: "run", action: String(action) }) }       // bar.ACTIONS ids only
+  function extend(action, extra) { return send(Object.assign({ op: "extend", action: String(action) }, extra || {})) }
+  function slides(action, extra) { return send(Object.assign({ op: "slides", action: String(action) }, extra || {})) }
+  function music(action, extra) { return send(Object.assign({ op: "music", action: String(action) }, extra || {})) }
 
   function can(cap) {
     var caps = state.capabilities || []
     return caps.indexOf(cap) >= 0
+  }
+
+  onWatchersChanged: if (watchers > 0) watch()
+
+  Timer {
+    interval: 15000
+    repeat: true
+    running: root.watchers > 0 && proc.running
+    onTriggered: root.watch()
   }
 
   Process {
@@ -50,6 +86,7 @@ Singleton {
         var msg
         try { msg = JSON.parse(String(line || "")) } catch (e) { return }
         if (msg.event === "state" && msg.state) root.state = msg.state
+        else if (msg.event === "toast") root.toast(String(msg.message || ""))
         else if (msg.event === "log") root.lastLog = String(msg.message || "")
       }
     }
@@ -62,6 +99,7 @@ Singleton {
       root.state = s
       restart.restart()
     }
+    onRunningChanged: if (running && root.watchers > 0) Qt.callLater(root.watch)
   }
 
   Timer {

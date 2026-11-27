@@ -4,8 +4,12 @@ Pair your [Omarchy](https://omarchy.org) PC with the **OmarchyTV** Android TV la
 
 - **Theme sync**: `omarchy theme set …` turns the TV the same colours, with your wallpaper as a 4K JPEG. A PC
   without an Omarchy theme (macOS) sends none: the TV keeps the theme picked on the remote.
-- **Bar widget** with the TV's status (connected, the app on screen, screensaver). Click it for a
-  remote (home, back, play/pause, volume) and an app launcher.
+- **Bar widget** with the TV's status (accent icon when connected, the app on screen, a dot when an agent waits
+  for your OK; drop a file on it to cast). Click it for a remote with only the keys the TV lists, what is playing,
+  and sections for casting (files, clipboard pictures, links, a music folder, a photo slideshow, Cinemarchy,
+  Radiomarchy), the TV as a second Hyprland monitor (`omarchy-tv screen extend`), apps, theme sync, the AI
+  features (ask, approvals from the TV, agent monitor, credits) and the LG / Samsung bridge
+  (`omarchy-tv webos-serve`, which listens on port 8765 while it runs, started only from that button).
 - **Panes and shortcuts on the TV**: a live PC pane (CPU, RAM, uptime, now playing) plus your own panes and
   shortcuts (`widgets.json`), including "run on PC" shortcuts you whitelist.
 - **AI agents on the TV** (off by default): live status of Claude Code, Codex, Grok CLI and Hermes sessions (Grok Bot presence, Gemini best effort). Optionally, instructions from the TV with PC-side confirmation. `omarchy-link agents preview|enable`. See [docs/AGENTS.md](docs/AGENTS.md).
@@ -119,8 +123,10 @@ GrokBot Office (OmarchyTV 2.20): Claude and ChatGPT bots, their keys and spend a
 `omarchy-link status --waybar` prints Waybar-style JSON (`text`, `tooltip`, `class`:
 connected / screensaver / offline / unpaired) for custom bar modules. Exit code 3 means "not paired".
 
-Widget keyboard shortcuts while its panel is open: `H` home, `B` back, `P` play/pause, `+`/`-` volume,
-`M` mute, `A` apps, `T` sync theme, `R` rescan.
+Widget keyboard shortcuts while its panel is open: arrows D-pad (volume / tracks when the TV lists no arrow
+keys), `Enter` OK, `Backspace`/`Esc` back, `H` home, `B` back, `Space`/`P` play/pause, `+`/`-` volume, `M` mute,
+`,`/`.` rewind / forward, `S` stop, `A` apps, `/` ask, `T` sync theme, `C` send the clipboard, `Tab` or `1`-`8`
+sections, `Q` close; `R` rescans while pairing.
 
 ### Run it as a service
 
