@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Paneles Pulse</string>
     <string name="ss_pulse_racing">panel de carreras en Pulse</string>
     <string name="ss_pulse_graphics">Gráficos de Pulse</string>
+    <string name="rtc_title">Cámara del PC</string>
+    <string name="rtc_ask">Tu PC Omarchy quiere mostrar su cámara y su micrófono en este televisor, solo en esta pantalla. ¿Permitir para esta llamada?</string>
+    <string name="rtc_allow">Permitir</string>
+    <string name="rtc_deny">No permitir</string>
+    <string name="rtc_badge">CÁMARA Y MICRÓFONO DEL PC</string>
 </resources>

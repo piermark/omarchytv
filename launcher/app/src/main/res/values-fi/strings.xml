@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse-paneelit</string>
     <string name="ss_pulse_racing">kilpa-ajopaneeli Pulsessa</string>
     <string name="ss_pulse_graphics">Pulse-grafiikka</string>
+    <string name="rtc_title">Kamera tietokoneelta</string>
+    <string name="rtc_ask">Omarchy-tietokoneesi haluaa näyttää kameransa ja mikrofoninsa tässä televisiossa, vain tässä näkymässä. Sallitaanko tämä puhelu?</string>
+    <string name="rtc_allow">Salli</string>
+    <string name="rtc_deny">Älä salli</string>
+    <string name="rtc_badge">KAMERA JA MIKROFONI TIETOKONEELTA</string>
 </resources>

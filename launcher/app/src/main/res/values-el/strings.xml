@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Πάνελ Pulse</string>
     <string name="ss_pulse_racing">πάνελ αγώνων στο Pulse</string>
     <string name="ss_pulse_graphics">Γραφικά Pulse</string>
+    <string name="rtc_title">Κάμερα από τον υπολογιστή</string>
+    <string name="rtc_ask">Ο υπολογιστής Omarchy θέλει να δείξει την κάμερα και το μικρόφωνό του σε αυτή την τηλεόραση, μόνο σε αυτή την οθόνη. Να επιτραπεί για αυτή την κλήση;</string>
+    <string name="rtc_allow">Να επιτραπεί</string>
+    <string name="rtc_deny">Όχι</string>
+    <string name="rtc_badge">ΚΑΜΕΡΑ ΚΑΙ ΜΙΚΡΟΦΩΝΟ ΑΠΟ ΤΟΝ ΥΠΟΛΟΓΙΣΤΗ</string>
 </resources>

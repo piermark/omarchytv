@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse パネル</string>
     <string name="ss_pulse_racing">Pulse のレースパネル</string>
     <string name="ss_pulse_graphics">Pulse のグラフィック</string>
+    <string name="rtc_title">PC のカメラ</string>
+    <string name="rtc_ask">Omarchy PC がこのテレビのこの画面だけに、カメラとマイクを表示しようとしています。この通話を許可しますか?</string>
+    <string name="rtc_allow">許可</string>
+    <string name="rtc_deny">許可しない</string>
+    <string name="rtc_badge">PC のカメラとマイク</string>
 </resources>

@@ -41,16 +41,13 @@ capability, so an older TV keeps today's behaviour.
 
 ## Camera and microphone
 
-**The PC as the TV's webcam and microphone** (video calls, Meet on the TV).
-Today the link carries theme, panes, casts (files, links, text, an MPEG-TS screen stream) and events. Nothing on
-the TV takes a live camera or microphone feed, and Android TV apps read cameras through the system camera stack
-(USB UVC), not through an app.
-TV side needed:
-- A capability such as `media:camera-in` and a sink endpoint, for example a WebRTC offer/answer on
-  `POST /v1/rtc` or MPEG-TS over the existing upload channel.
-- A player that exposes the feed to other apps. That needs a virtual camera, which plain Android TV apps cannot
-  provide; it is realistic only inside OmarchyTV's own call or Office screens.
-- Explicit consent on the TV every session, plus a visible "camera from PC" indicator.
+**The PC's webcam and microphone on the TV**: done for the next version, inside OmarchyTV's own call screen
+(`media:camera-in`, `POST /v1/rtc`, `omarchy-link camera`, "Camera on the TV" in the Screen tab). The browser on
+the PC captures and sends WebRTC straight to the TV on the LAN; the TV asks its owner every call and shows a red
+badge while it runs.
+Still not possible: Meet, Zoom or any other TV app seeing the PC as the TV's webcam. That needs a virtual camera
+(a system camera HAL), which a normal Android TV app cannot provide. Not on LG / Samsung either (no WebRTC call
+screen in the webOS / Tizen app yet).
 
 **Voice from the PC's microphone into the TV's `> ask`.**
 Done the private way: the MIC key opens the TV's own microphone (above). Sending the PC's audio to the TV

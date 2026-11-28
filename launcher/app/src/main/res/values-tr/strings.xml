@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse panelleri</string>
     <string name="ss_pulse_racing">Pulse\'ta yarış paneli</string>
     <string name="ss_pulse_graphics">Pulse grafikleri</string>
+    <string name="rtc_title">Bilgisayardan kamera</string>
+    <string name="rtc_ask">Omarchy bilgisayarınız kamerasını ve mikrofonunu bu televizyonda, yalnızca bu ekranda göstermek istiyor. Bu görüşme için izin verilsin mi?</string>
+    <string name="rtc_allow">İzin ver</string>
+    <string name="rtc_deny">İzin verme</string>
+    <string name="rtc_badge">BİLGİSAYARDAN KAMERA VE MİKROFON</string>
 </resources>

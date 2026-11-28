@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse-panelen</string>
     <string name="ss_pulse_racing">racepaneel op Pulse</string>
     <string name="ss_pulse_graphics">Pulse-graphics</string>
+    <string name="rtc_title">Camera van de pc</string>
+    <string name="rtc_ask">Je Omarchy-pc wil zijn camera en microfoon op deze tv tonen, alleen in dit scherm. Toestaan voor dit gesprek?</string>
+    <string name="rtc_allow">Toestaan</string>
+    <string name="rtc_deny">Niet toestaan</string>
+    <string name="rtc_badge">CAMERA EN MICROFOON VAN DE PC</string>
 </resources>

@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Panele Pulse</string>
     <string name="ss_pulse_racing">panel wyścigów w Pulse</string>
     <string name="ss_pulse_graphics">Grafika Pulse</string>
+    <string name="rtc_title">Kamera z komputera</string>
+    <string name="rtc_ask">Twój komputer Omarchy chce pokazać kamerę i mikrofon na tym telewizorze, tylko na tym ekranie. Zezwolić na tę rozmowę?</string>
+    <string name="rtc_allow">Zezwól</string>
+    <string name="rtc_deny">Nie zezwalaj</string>
+    <string name="rtc_badge">KAMERA I MIKROFON Z KOMPUTERA</string>
 </resources>

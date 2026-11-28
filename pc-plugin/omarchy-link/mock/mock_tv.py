@@ -36,7 +36,7 @@ KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "
         "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute", "settings", "notifications", "sleep_lock"}
 # v2.23, off unless a test (or --tv-223) turns them on: what an Android 13 TV with a tuner and a lights hub reports
 TV_223 = ["key:up", "key:down", "key:left", "key:right", "key:select", "key:settings", "key:notifications", "key:sleep_lock",
-          "lights", "assistant:listen", "tv:channels", "tv:inputs"]
+          "lights", "assistant:listen", "tv:channels", "tv:inputs", "media:camera-in"]
 CHANNELS = [{"id": 11, "number": "1", "name": "Demo One", "input": "tuner.local"},
             {"id": 12, "number": "5-1", "name": "Demo Five", "input": "tuner.local"},
             {"id": 13, "number": "20", "name": "Demo Twenty", "input": "tuner.local"}]
@@ -214,6 +214,7 @@ class MockTV:
         self.channel = -1
         self.listened = 0
         self.lights_pushed = 0
+        self.rtc, self.rtc_seq, self.rtc_consent, self.hangups = None, 0, "allow", 0
         (self.data_dir / "internal").mkdir(parents=True, exist_ok=True, mode=0o700)
         (self.data_dir / "files" / "link").mkdir(parents=True, exist_ok=True)
         self.secrets_file = self.data_dir / "internal" / "link.json"   # = Context.getFilesDir() on Android
@@ -606,6 +607,7 @@ class Handler(BaseHTTPRequestHandler):
             ("POST", "/v1/assistant/listen"): self._listen,
             ("GET", "/v1/tv/channels"): self._channels, ("POST", "/v1/tv/channel"): self._channel,
             ("GET", "/v1/tv/inputs"): self._inputs, ("POST", "/v1/tv/input"): self._input,
+            ("POST", "/v1/rtc"): self._rtc_offer, ("GET", "/v1/rtc"): self._rtc_get, ("POST", "/v1/rtc/hangup"): self._rtc_hangup,
         }.get((method, path))
         if not handler and path.split("?")[0].split("/")[2:3] and path.split("?")[0].split("/")[2] in STUDIO_ROOTS:
             handler = lambda pc, a, b, m=method, p=path: self.tv.studio(m, p, a)
@@ -735,6 +737,33 @@ class Handler(BaseHTTPRequestHandler):
         if "tv:inputs" not in self.tv.extra_caps:
             return self._missing("TV Input Framework")
         return 200, {"inputs": INPUTS}
+
+    # v2.23 the PC's camera: the mock "owner" answers at once (rtc_consent: "allow" | "deny" | "wait")
+    def _rtc_offer(self, pc, a, b):
+        if "media:camera-in" not in self.tv.extra_caps:
+            return self._missing("WebRTC")
+        sdp = str(a.get("sdp", ""))
+        if not sdp.startswith("v=0"):
+            return 400, {"error": "bad_request"}
+        self.tv.rtc_seq += 1
+        cid = f"c{self.tv.rtc_seq}"
+        self.tv.rtc = {"id": cid, "state": "consent", "offer": sdp}
+        if self.tv.rtc_consent == "allow":
+            self.tv.rtc.update(state="answered", answer="v=0\r\na=mock-answer\r\n")
+        elif self.tv.rtc_consent == "deny":
+            self.tv.rtc.update(state="declined", reason="declined on the TV")
+        return 200, {"id": cid, "state": "consent"}
+
+    def _rtc_get(self, pc, a, b):
+        r = self.tv.rtc or {"state": "ended"}
+        return 200, {k: v for k, v in r.items() if k != "offer"}
+
+    def _rtc_hangup(self, pc, a, b):
+        if self.tv.rtc:
+            self.tv.rtc["state"] = "ended"
+            self.tv.rtc.pop("answer", None)
+        self.tv.hangups += 1
+        return 200, {"ok": True}
 
     def _input(self, pc, a, b):
         if "tv:inputs" not in self.tv.extra_caps:

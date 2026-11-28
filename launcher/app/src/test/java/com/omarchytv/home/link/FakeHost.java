@@ -397,4 +397,9 @@ class FakeHost implements LinkServer.Host {
         }
     }
     @Override public synchronized int tvInput(String id) { return !tif ? 409 : "hdmi1".equals(id) ? 200 : "tuner".equals(id) ? 409 : 404; }
+
+    // v2.23 the PC's camera
+    boolean rtc;
+    String rang;
+    @Override public synchronized boolean rtcRing(String callId) { if (!rtc) return false; rang = callId; return true; }
 }

@@ -198,6 +198,21 @@ public class LinkServerTest {
             signed("POST", "/v1/remote/key", "{\"key\":\"" + k + "\"}");
             assertTrue(k, host.keys.contains(k));
         }
+        // v2.23 the PC's camera: the offer rings the TV's call screen; the PC reads the answer back
+        String sdp = "v=0\\r\\no=- 1 2 IN IP4 127.0.0.1\\r\\ns=-\\r\\n";
+        assertEquals(409, signed("POST", "/v1/rtc", "{\"sdp\":\"" + sdp + "\"}").status);   // no WebRTC here
+        host.rtc = true;
+        assertEquals(400, signed("POST", "/v1/rtc", "{\"sdp\":\"hello\"}").status);
+        Resp rc = signed("POST", "/v1/rtc", "{\"sdp\":\"" + sdp + "\"}");
+        assertEquals(200, rc.status);
+        assertEquals(host.rang, rc.json().getString("id"));
+        assertEquals("consent", signed("GET", "/v1/rtc", "").json().getString("state"));
+        assertTrue(RtcCall.answered(host.rang, "v=0\r\na=answer\r\n"));
+        org.json.JSONObject v = signed("GET", "/v1/rtc", "").json();
+        assertEquals("answered", v.getString("state"));
+        assertTrue(v.getString("answer").contains("a=answer"));
+        assertEquals(200, signed("POST", "/v1/rtc/hangup", "{}").status);
+        assertEquals("ended", signed("GET", "/v1/rtc", "").json().getString("state"));
         assertEquals(404, signed("GET", "/v1/nope", "").status);
         assertEquals(200, signed("GET", "/v1/status", "").status);
     }

@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse panelek</string>
     <string name="ss_pulse_racing">versenypanel a Pulse-on</string>
     <string name="ss_pulse_graphics">Pulse grafika</string>
+    <string name="rtc_title">Kamera a számítógépről</string>
+    <string name="rtc_ask">Az Omarchy számítógéped meg szeretné jeleníteni a kameráját és a mikrofonját ezen a tévén, csak ezen a képernyőn. Engedélyezed ehhez a híváshoz?</string>
+    <string name="rtc_allow">Engedélyezés</string>
+    <string name="rtc_deny">Tiltás</string>
+    <string name="rtc_badge">KAMERA ÉS MIKROFON A SZÁMÍTÓGÉPRŐL</string>
 </resources>

@@ -113,4 +113,23 @@ Column {
       Act { w: v.w; width: (parent.width - 2 * parent.spacing) / 3; iconText: w.ic.stop; text: "Stop"; onClicked: w.hasOmarchyTv ? w.run("screen:stop") : w.session.castStop() }
     }
   }
+
+  // v2.23 this PC's camera and microphone on the TV, in an OmarchyTV screen only: the TV asks every time and shows
+  // a red badge while it runs. Meet or Zoom on the TV do not see it (no virtual camera there).
+  Card {
+    w: v.w
+    visible: w.can("media:camera-in")
+    title: "CAMERA ON THE TV"
+    icon: w.ic.monitorShare
+    Text {
+      width: parent.width; wrapMode: Text.Wrap
+      text: "Your webcam and microphone on the TV, for a call or to show something. The browser asks for the camera, the TV asks its owner."
+      color: w.dim; font.family: w.font; font.pixelSize: Style.font.caption
+    }
+    Row {
+      spacing: Style.space(6)
+      Act { w: v.w; primary: true; text: "Start"; onClicked: w.session.camera(false) }
+      Act { w: v.w; text: "Hang up"; onClicked: w.session.camera(true) }
+    }
+  }
 }

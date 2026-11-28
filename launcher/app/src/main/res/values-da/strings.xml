@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse-paneler</string>
     <string name="ss_pulse_racing">motorsportpanel i Pulse</string>
     <string name="ss_pulse_graphics">Pulse-grafik</string>
+    <string name="rtc_title">Kamera fra pc\'en</string>
+    <string name="rtc_ask">Din Omarchy-pc vil vise sit kamera og sin mikrofon på dette tv, kun på denne skærm. Tillad for dette opkald?</string>
+    <string name="rtc_allow">Tillad</string>
+    <string name="rtc_deny">Tillad ikke</string>
+    <string name="rtc_badge">KAMERA OG MIKROFON FRA PC\'EN</string>
 </resources>

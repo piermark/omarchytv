@@ -238,6 +238,20 @@ Signed like every route; each answers `409 capability_missing` when the TV canno
 | `GET /v1/tv/inputs` | `{inputs: [{id, label, type: hdmi \| tuner \| composite \| …, passthrough}]}` (TvInputManager) | `tv:inputs` |
 | `POST /v1/tv/input` | `{id}`: passthrough inputs only (`buildChannelUriForPassthroughInput`); 404 unknown, 409 not switchable | `tv:inputs` |
 
+### Camera from the PC (v2.23)
+
+Capability `media:camera-in` (Android 8+ with a WebView). One call at a time; the TV only receives.
+
+| Route | Body / answer |
+|---|---|
+| `POST /v1/rtc` | `{sdp}`: a WebRTC offer, plain SDP ≤ 48 KiB, all ICE candidates in it (no trickle). Answers `{id, state: "consent"}` and opens the call screen, which asks the owner. 409 without WebRTC |
+| `GET /v1/rtc` | `{id, state: consent \| answered \| declined \| ended, answer?, reason?}`; an ask left two minutes is `declined` |
+| `POST /v1/rtc/hangup` | ends the call; leaving the call screen (Back, Home) ends it too |
+
+`omarchy-link camera` serves the capture page on `127.0.0.1` behind a random path (Host checked), opens it in the
+browser and relays these three calls. Media goes browser to TV on the LAN, never through omarchy-link, never
+recorded. While the call runs the TV shows a red "camera and mic from the PC" badge.
+
 ### The LG / Samsung TV's own remote, on the bridge (v2.23)
 
 `omarchy-tv webos-serve` (port 8765), the agents' key (`X-Omarchy-Agent`), LAN peers only. The bridge talks to the

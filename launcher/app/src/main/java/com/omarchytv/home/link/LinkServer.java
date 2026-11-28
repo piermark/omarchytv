@@ -97,6 +97,11 @@ public final class LinkServer {
             return 409;
         }
 
+        /** v2.23 the PC's camera on the TV: open the call screen, which asks the owner first. False: no WebRTC here. */
+        default boolean rtcRing(String callId) {
+            return false;
+        }
+
         default boolean showStudio(String what, String arg) {
             return false;
         }
@@ -1324,6 +1329,21 @@ public final class LinkServer {
             int s = host.tvInput(id);
             return s == 200 ? new Response(200, ok()) : s == 404 ? new Response(404, err("no_such_input", "not on this TV"))
                     : new Response(409, err("capability_missing", "only passthrough inputs (HDMI, AV) can be switched to"));
+        }
+        if ("POST".equals(m) && "/v1/rtc".equals(p)) {   // v2.23 the PC's camera and microphone in an OmarchyTV screen
+            String sdp = body.optString("sdp", "");
+            if (!RtcCall.validSdp(sdp)) return new Response(400, err("bad_request", "sdp: a WebRTC offer"));
+            String id = RtcCall.offer(sdp, System.currentTimeMillis());
+            if (!host.rtcRing(id)) {
+                RtcCall.end(id);
+                return new Response(409, err("capability_missing", "no WebRTC on this TV"));
+            }
+            return new Response(200, new JSONObject().put("id", id).put("state", "consent"));
+        }
+        if ("GET".equals(m) && "/v1/rtc".equals(p)) return new Response(200, RtcCall.view(System.currentTimeMillis()));
+        if ("POST".equals(m) && "/v1/rtc/hangup".equals(p)) {
+            RtcCall.end(null);
+            return new Response(200, ok());
         }
         if ("PUT".equals(m) && "/v1/theme".equals(p)) return theme(body);
         if ("GET".equals(m) && "/v1/banners".equals(p)) return banners(m, null, req);

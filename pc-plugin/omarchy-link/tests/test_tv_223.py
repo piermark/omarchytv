@@ -91,6 +91,15 @@ class TvOwnControls(unittest.TestCase):
                 bar.channel_body(bad)
 
 
+    def test_camera_button_runs_the_camera_command(self):
+        from unittest import mock
+        self.assertIn("no camera screen", self.op(op="camera")["error"])
+        self.s.state["capabilities"] = ["media:camera-in"]
+        with mock.patch.object(session.subprocess, "Popen") as po:
+            self.assertEqual(self.op(op="camera")["error"], "")
+            self.op(op="camera_stop")
+        self.assertEqual([c.args[0][1:] for c in po.call_args_list], [["camera"], ["camera", "--stop"]])
+
 
 class NativeRemote(unittest.TestCase):
     """An LG / Samsung TV's own remote through the bridge (omarchy-tv native): with no Android TV paired, keys, apps,

@@ -253,6 +253,12 @@
 
         <!-- "> ask" voice assistant pane (answers come from the paired Omarchy Linux PC). -->
         <activity
+            android:name=".RtcActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.TvHome" />
+        <activity
             android:name=".AskActivity"
             android:exported="false"
             android:excludeFromRecents="true"

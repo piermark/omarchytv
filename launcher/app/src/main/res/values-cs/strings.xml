@@ -663,4 +663,9 @@
     <string name="ss_pulse_panels">Panely Pulse</string>
     <string name="ss_pulse_racing">panel závodů v Pulse</string>
     <string name="ss_pulse_graphics">Grafika Pulse</string>
+    <string name="rtc_title">Kamera z počítače</string>
+    <string name="rtc_ask">Váš počítač Omarchy chce na této televizi zobrazit svou kameru a mikrofon, jen na této obrazovce. Povolit pro tento hovor?</string>
+    <string name="rtc_allow">Povolit</string>
+    <string name="rtc_deny">Nepovolit</string>
+    <string name="rtc_badge">KAMERA A MIKROFON Z POČÍTAČE</string>
 </resources>

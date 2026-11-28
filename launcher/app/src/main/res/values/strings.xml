@@ -716,4 +716,9 @@
     <string name="radio_animated_auto">auto</string>
     <string name="radio_animated_on">yes</string>
     <string name="radio_animated_off">no</string>
+    <string name="rtc_title">Camera from the PC</string>
+    <string name="rtc_ask">Your Omarchy PC wants to show its camera and microphone on this TV, in this screen only. Allow for this call?</string>
+    <string name="rtc_allow">Allow</string>
+    <string name="rtc_deny">Don\'t allow</string>
+    <string name="rtc_badge">CAMERA AND MIC FROM THE PC</string>
 </resources>

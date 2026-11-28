@@ -1056,6 +1056,20 @@ def _warn_relay(cfg, item, say) -> None:
                 "`tailscale ping <tv>` shows when the direct path is up.")
 
 
+def cmd_camera(a, cfg):
+    """v2.23 the PC's camera and microphone in an OmarchyTV screen (docs/PROTOCOL.md "Camera from the PC")."""
+    from . import camera
+    c = _client(cfg)
+    if a.stop:
+        camera.Bridge(c).hangup()
+        print("hung up")
+        return 0
+    if "media:camera-in" not in (c.status().get("capabilities") or []):
+        print("omarchy-link: this TV has no camera screen (OmarchyTV 2.23 on Android 8 or later)", file=sys.stderr)
+        return 1
+    return camera.serve(c, open_page=not a.no_browser)
+
+
 def cmd_cast(a, cfg):
     """Send a link, a file, the clipboard, text or (experimental) the screen to the TV."""
     say = (lambda m: None) if a.json else print
@@ -1589,6 +1603,10 @@ def main(argv=None) -> int:
     s.add_argument("--daemon", action="store_true",
                    help="ignore stdin EOF: run until SIGTERM (for systemd, or stdin from /dev/null)")
     s.set_defaults(fn=cmd_session)
+    s = sub.add_parser("camera", help="v2.23: this PC's camera and microphone on the TV (an OmarchyTV screen, asked on the TV)")
+    s.add_argument("--stop", action="store_true", help="hang up")
+    s.add_argument("--no-browser", action="store_true", help="print the page's address instead of opening it")
+    s.set_defaults(fn=cmd_camera)
     s = sub.add_parser("cast", help="send a link, file, clipboard, text or the screen to the TV",
                        description="Send to the TV. Routes: Google Cast via catt (any Cast TV) first, the OmarchyTV "
                                    "Link channel for text, screen and as fallback. See docs/CAST.md.")

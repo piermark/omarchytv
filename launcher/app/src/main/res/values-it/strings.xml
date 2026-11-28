@@ -667,4 +667,9 @@
     <string name="ss_pulse_panels">Pannelli Pulse</string>
     <string name="ss_pulse_racing">pannello corse su Pulse</string>
     <string name="ss_pulse_graphics">Grafica di Pulse</string>
+    <string name="rtc_title">Fotocamera dal PC</string>
+    <string name="rtc_ask">Il tuo PC Omarchy vuole mostrare la sua fotocamera e il microfono su questa TV, solo in questa schermata. Consentire per questa chiamata?</string>
+    <string name="rtc_allow">Consenti</string>
+    <string name="rtc_deny">Non consentire</string>
+    <string name="rtc_badge">FOTOCAMERA E MICROFONO DAL PC</string>
 </resources>

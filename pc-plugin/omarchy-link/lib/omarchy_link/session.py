@@ -15,7 +15,7 @@ In:  {"op":"key","key":"home"} | {"op":"launch","package":..} | {"op":"apps"} |
      {"op":"run","action":<bar.ACTIONS id>}   (radio, open, screen extend, handoff, themes push...) |
      v2.23: {"op":"native","action":"status"|"pair"|"forget","kind":"lg"|"samsung","host":..} (the LG / Samsung
      remote via the bridge; key, launch, apps, channel go there with no Android TV) | {"op":"type","mode":"field"} |
-     {"op":"listen"} (the TV's own microphone) | {"op":"channels"} | {"op":"channel","id"|"number"|"step":..} |
+     {"op":"camera"} | {"op":"camera_stop"} (the PC's camera in an OmarchyTV screen) | {"op":"listen"} (the TV's own microphone) | {"op":"channels"} | {"op":"channel","id"|"number"|"step":..} |
      {"op":"inputs"} | {"op":"input","id":..} | {"op":"lights","action":"push"}
 Out also: {"event":"toast","message":..} after an op the user started from the popup.
 One session per shell process (the QML singleton starts it once).
@@ -849,6 +849,15 @@ class Session:
             elif op == "refresh" and c:
                 self.publish(**self._status_fields(c.status()))
                 self._now_playing(force=True)
+            elif op in ("camera", "camera_stop"):   # v2.23 the PC's camera in an OmarchyTV screen (asked on the TV)
+                if not c:
+                    raise ValueError("not paired")
+                exe = os.environ.get("OMARCHY_LINK_BIN", sys.argv[0])
+                if op == "camera" and "media:camera-in" not in (self.state.get("capabilities") or []):
+                    raise ValueError("this TV has no camera screen (OmarchyTV 2.23)")
+                subprocess.Popen([exe, "camera"] + (["--stop"] if op == "camera_stop" else []), stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                self.emit("toast", message="Allow the camera in the browser, then on the TV" if op == "camera" else "Hanging up")
             elif op in ("cast", "cast_stop", "cast_control"):
                 # Share to TV runs as its own process: it may serve a file or follow playback for a while
                 exe = os.environ.get("OMARCHY_LINK_BIN", sys.argv[0])

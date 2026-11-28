@@ -1070,6 +1070,7 @@ public final class OmarchyLink implements LinkServer.Host {
             if (android.speech.SpeechRecognizer.isRecognitionAvailable(app)) caps.put("assistant:listen");
             if (TvTuner.listingsAllowed(app)) caps.put("tv:channels");
             if (TvTuner.hasTif(app)) caps.put("tv:inputs");
+            if (rtcAvailable()) caps.put("media:camera-in");
             if (OmarchyRemote.enabled()) caps.put("key:back").put("key:notifications");
             if (OmarchyRemote.lockAvailable()) caps.put("key:sleep_lock");
             if (OmarchyRemote.dpadAvailable()) caps.put("key:up").put("key:down").put("key:left").put("key:right").put("key:select");
@@ -1179,6 +1180,32 @@ public final class OmarchyLink implements LinkServer.Host {
         });
         log("listen on the TV");
         return true;
+    }
+
+    /** v2.23 the PC's camera: open the call screen (it asks the owner, then answers the PC's offer). */
+    @Override
+    public boolean rtcRing(String callId) {
+        if (!rtcAvailable()) return false;
+        main.post(() -> {
+            try {
+                app.startActivity(new Intent(app, RtcActivity.class).putExtra(RtcActivity.EXTRA_ID, callId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "rtc: " + e);
+                com.omarchytv.home.link.RtcCall.declined(callId, "the TV could not open the call screen");
+            }
+        });
+        log("camera from the PC: asking on the TV");
+        return true;
+    }
+
+    /** A WebView with WebRTC (Android 8+ ships a Chromium WebView that has it). */
+    private boolean rtcAvailable() {
+        if (android.os.Build.VERSION.SDK_INT < 26) return false;
+        try {
+            return android.webkit.WebView.getCurrentWebViewPackage() != null;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     @Override
