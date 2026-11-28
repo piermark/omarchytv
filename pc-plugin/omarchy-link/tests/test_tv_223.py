@@ -91,5 +91,60 @@ class TvOwnControls(unittest.TestCase):
                 bar.channel_body(bad)
 
 
+
+class NativeRemote(unittest.TestCase):
+    """An LG / Samsung TV's own remote through the bridge (omarchy-tv native): with no Android TV paired, keys, apps,
+    channel up / down and typing in the TV's field go to the bridge's /v1/native routes with the agents' key."""
+    def setUp(self):
+        helpers.reset_pc_state()
+        self.out = Out()
+        self.s = session.Session(out=self.out)
+        self.calls = []
+        nat = {"paired": True, "kind": "lg", "host": "tv.local", "capabilities": ["key:up", "key:0", "key:text", "tv:channels"]}
+
+        def fake(method, path, body=None, timeout=8):
+            self.calls.append((method, path, body))
+            if path == "/v1/native":
+                return nat
+            if path == "/v1/native/apps":
+                return {"apps": [{"id": "netflix", "label": "Netflix"}]}
+            return {"ok": True}
+        self.s._bridge_call = fake
+
+    def op(self, **req):
+        self.s.handle_op(req)
+        states = [e["state"] for e in self.out.events() if e["event"] == "state"]
+        return states[-1] if states else {"error": ""}
+
+    def test_status_then_keys_apps_channel_text(self):
+        st = self.op(op="native", action="status")
+        self.assertTrue(st["native"]["paired"])
+        self.assertIn("key:0", st["capabilities"])   # the widget shows the number keys
+        self.assertEqual(set(st["native"]), {"paired", "kind", "host", "capabilities"})   # no secret in the state
+        self.assertEqual(self.op(op="key", key="up")["error"], "")
+        self.assertEqual(self.op(op="key", key="7")["error"], "")
+        self.assertIn("unknown key", self.op(op="key", key="power")["error"])
+        self.assertIn("unknown key", self.op(op="key", key="sleep_lock")["error"])
+        self.assertEqual(self.op(op="apps")["apps"], [{"package": "netflix", "label": "Netflix"}])
+        self.op(op="launch", package="netflix")
+        self.op(op="channel", step=-1)
+        self.assertIn("up / down", self.op(op="channel", number="5")["error"])
+        self.op(op="type", mode="field", text="  breaking  bad ", enter=True)
+        sent = [(m, p, b) for m, p, b in self.calls if m == "POST"]
+        self.assertEqual(sent, [("POST", "/v1/native/key", {"key": "up"}), ("POST", "/v1/native/key", {"key": "7"}),
+                                ("POST", "/v1/native/launch", {"id": "netflix"}), ("POST", "/v1/native/channel", {"step": -1}),
+                                ("POST", "/v1/native/text", {"text": "breaking bad", "enter": True})])
+
+    def test_pair_asks_the_tv(self):
+        self.assertIn("LG or Samsung", self.op(op="native", action="pair", kind="sony", host="tv.local")["error"])
+        self.op(op="native", action="pair", kind="samsung", host="tv.local")
+        self.assertIn(("POST", "/v1/native/pair", {"kind": "samsung", "host": "tv.local"}), self.calls)
+        self.assertIn("Answer the prompt on the TV…", self.out.toasts())
+
+    def test_not_paired_means_not_routed(self):
+        self.s.state["native"] = {"paired": False}
+        self.assertIn("not paired", self.op(op="key", key="up")["error"])
+        self.assertEqual(self.calls, [])
+
 if __name__ == "__main__":
     unittest.main()

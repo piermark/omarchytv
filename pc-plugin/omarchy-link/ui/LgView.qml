@@ -106,4 +106,40 @@ Column {
       color: w.dim; font.family: w.font; font.pixelSize: Style.font.caption
     }
   }
+
+  // v2.23 the TV's own remote (LG SSAP, Samsung remote channel): keys in every app, apps, channels, typing
+  Card {
+    id: nat
+    w: v.w
+    visible: v.on
+    title: "THE TV'S OWN REMOTE"
+    icon: w.ic.remote
+    property string kind: "lg"
+    readonly property var n: w.st.native
+    readonly property bool paired: !!(n && n.paired)
+    trailing: Chip { w: v.w; dot: true; tint: nat.paired ? w.good : w.dim; text: nat.paired ? (nat.n.kind === "lg" ? "LG" : "Samsung") + " · " + nat.n.host : "not paired" }
+    Text {
+      width: parent.width; wrapMode: Text.Wrap
+      text: nat.paired ? "Remote and Apps now drive the TV itself: arrows and OK in every app, volume, channels, typing in its search fields."
+                       : "Pair once and the bar becomes the TV's remote. The TV asks to allow OmarchyTV: answer on the TV."
+      color: w.dim; font.family: w.font; font.pixelSize: Style.font.caption
+    }
+    Flow {
+      width: parent.width
+      spacing: Style.space(4)
+      visible: !nat.paired
+      Repeater {
+        model: [["lg", "LG webOS"], ["samsung", "Samsung Tizen"]]
+        Chip { required property var modelData; w: v.w; text: modelData[1]; on: nat.kind === modelData[0]; clickable: true; onClicked: nat.kind = modelData[0] }
+      }
+    }
+    Row {
+      width: parent.width
+      spacing: Style.space(6)
+      visible: !nat.paired
+      Field { id: host; w: v.w; width: parent.width - goNat.width - parent.spacing; placeholderText: "TV name or address, e.g. tv.local"; onAccepted: goNat.clicked() }
+      Act { id: goNat; w: v.w; primary: true; width: Style.space(64); text: "Pair"; onClicked: if (host.text.trim()) w.session.native("pair", nat.kind, host.text.trim()) }
+    }
+    Act { w: v.w; visible: nat.paired; text: "Forget this TV"; onClicked: w.session.native("forget") }
+  }
 }

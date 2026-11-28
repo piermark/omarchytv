@@ -30,6 +30,10 @@ capability, so an older TV keeps today's behaviour.
   standby. The remote's BLANK key.
 - **The lights hub**: `GET /v1/lights` (hub, mode, a status line, no secrets) and `POST /v1/lights/push`
   (`lights`). "Paint now" in Ambilight · Lights.
+- **LG webOS / Samsung Tizen: the TV's own remote** (PC side only, any OmarchyTV version): `omarchy-tv native pair
+  --lg | --samsung HOST` once (the TV's prompt), then the bridge's `/v1/native/*` routes. With the bridge on and no
+  Android TV paired, the bar gets Remote and Apps tabs that drive the TV itself: arrows and OK in every app,
+  volume, channel up / down, number keys, its inputs key, other apps, and typing into the TV's focused field.
 
 ## Camera and microphone
 
@@ -74,17 +78,9 @@ Done as a CLI only: `omarchy-tv adb-key KEY --tv HOST:5555 [--lock]` connects on
 and this PC is authorised, sends one `input keyevent` (also `input`, `guide`, `channel_up`, digits, `power`) and
 disconnects; `--lock` closes network ADB afterwards. The widget does not show it: leaving ADB open on a TV is unsafe.
 
-**LG webOS / Samsung Tizen: native keys and apps.**
-The bridge (`omarchy-tv webos-serve`) serves the OmarchyTV app on the TV: themes, wallpaper, Televideo, the Guide,
-AI LIVE, the night shift, skills, the briefing, debates, notify / page / ask. It has no SSAP (webOS) or SmartThings
-/ WebSocket (Tizen) client. That means no native keys, no `launch` of other apps, no inputs and no channels; the
-bar shows the bridge, Televideo and the AI features for these TVs.
-TV side (and `omarchy-tv`) needed:
-- An SSAP client paired once with the TV's own prompt (`ssap://com.webos.service.ime/sendEnterKey`,
-  `ssap://system.launcher/launch`, `ssap://tv/channelUp`, the pointer input socket for arrows).
-- Tizen: the `samsung.remote.control` WebSocket with its token.
-- Bridge routes `POST /v1/remote/key` and `POST /v1/apps/launch` that forward to them, so the widget's remote
-  works unchanged.
+**LG webOS / Samsung Tizen: native keys and apps.** Done for the next version (above). Still missing there: the
+channel list and tuning by number (LG `ssap://tv/getChannelList` needs a permission an unsigned manifest may not
+get), and power (never).
 
 ## AI features the TV decides on its own (by design)
 

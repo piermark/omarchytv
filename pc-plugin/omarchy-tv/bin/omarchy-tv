@@ -10,6 +10,7 @@
   omarchy-tv wg push <wg0.conf> | up NAME | down NAME [--tv IP:5555]   WireGuard on the TV (official app)
   omarchy-tv adb-pair HOST:PAIRPORT CODE [--connect HOST:PORT]   Android 11+ Wireless debugging pairing (wraps adb pair)
   omarchy-tv adb-lock --tv IP:5555 [--yes]   close network ADB on the TV when done
+  omarchy-tv native pair --lg HOST | --samsung HOST   the LG / Samsung TV's own remote: then native key | launch | apps | channel | text
   omarchy-tv adb-key KEY --tv IP:5555 [--lock]   advanced: one key over ADB (Wireless debugging on), then disconnect
   omarchy-tv plugins list | items ID | play ID N   sandboxed media-feed plugins (SpaceX TV built in)
   omarchy-tv screen start [--audio] | screen extend [1920x1080@30] [--audio] | screen stop     live "Schermo PC" (opt-in, H.264 MPEG-TS over the link)
@@ -437,6 +438,9 @@ def main(argv):
     if cmd == "adb-lock":
         from omarchy_tv import adb_lock
         return adb_lock.run(rest, say=ui.say, confirm=ui.confirm)
+    if cmd == "native":   # v2.23 the LG / Samsung TV's own remote (keys, apps, channels, text)
+        from omarchy_tv import native
+        return native.run(rest, say=ui.say)
     if cmd == "adb-key":   # v2.23 advanced: one key over ADB, only while Wireless debugging is on
         from omarchy_tv import adb_key
         return adb_key.run(rest, say=ui.say)

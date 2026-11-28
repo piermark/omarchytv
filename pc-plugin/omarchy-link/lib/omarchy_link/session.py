@@ -13,7 +13,9 @@ In:  {"op":"key","key":"home"} | {"op":"launch","package":..} | {"op":"apps"} |
      {"op":"music","action":"start"|"next"|"prev"|"stop","folder"?} |
      {"op":"extend","action":"start"|"stop"|"side"|"move","mode"?,"side"?}   (TV as a second Hyprland output) |
      {"op":"run","action":<bar.ACTIONS id>}   (radio, open, screen extend, handoff, themes push...) |
-     v2.23: {"op":"listen"} (the TV's own microphone) | {"op":"channels"} | {"op":"channel","id"|"number"|"step":..} |
+     v2.23: {"op":"native","action":"status"|"pair"|"forget","kind":"lg"|"samsung","host":..} (the LG / Samsung
+     remote via the bridge; key, launch, apps, channel go there with no Android TV) | {"op":"type","mode":"field"} |
+     {"op":"listen"} (the TV's own microphone) | {"op":"channels"} | {"op":"channel","id"|"number"|"step":..} |
      {"op":"inputs"} | {"op":"input","id":..} | {"op":"lights","action":"push"}
 Out also: {"event":"toast","message":..} after an op the user started from the popup.
 One session per shell process (the QML singleton starts it once).
@@ -37,6 +39,8 @@ from . import liftoff, living, media, omastorm, power
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause",
         "stop", "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute",
         "settings", "notifications", "sleep_lock"}   # v2.23: the TV's settings, quick settings, blank the screen
+NATIVE_KEYS = KEYS - {"notifications", "sleep_lock"} | {"input", "info", "channel_up", "channel_down"} | set("0123456789")
+# v2.23 an LG / Samsung TV's own remote through the bridge (omarchy-tv native): no notifications or blanking there
 # power / sleep / wakeup: not in the protocol (PROTOCOL.md §4 "never"), so the bar never sends them
 
 
@@ -60,7 +64,7 @@ class Session:
             # bar popup only (ui/Widget.qml); filled while the popup is open ("watch"), never sent to the TV
             "nowPlaying": None, "screen": None, "devicesAt": None,
             "agents": {"enabled": False, "preview": False, "agents": [], "at": None}, "approvals": [],
-            "aiSettings": None, "credits": None, "assistant": None, "themePreview": None, "bridge": None,
+            "aiSettings": None, "credits": None, "assistant": None, "themePreview": None, "bridge": None, "native": None,
             "tools": None, "radio": None, "askReply": None, "cast": None, "grokbot": None, "extend": None, "slides": None, "music": None, "listing": None,
             "studio": None, "teletextPage": None, "debate": None, "lights": None, "extras": None, "grokReply": None, "grokInfo": None,
         }
@@ -827,7 +831,9 @@ class Session:
         op = req.get("op")
         c = self._client()
         try:
-            if op == "key":
+            if not c and op in ("key", "launch", "apps", "channel", "native") and self._native_on(op):
+                self._native(op, req)   # v2.23 the LG / Samsung TV's own remote, through the bridge
+            elif op == "key":
                 key = str(req.get("key", ""))
                 if key not in KEYS:
                     raise ValueError(f"unknown key {key}")
@@ -988,6 +994,12 @@ class Session:
                 self._tv_own(c, op, req)
             elif op == "grokbot":
                 self._grokbot(str(req.get("action", "refresh")), req)
+            elif op == "type" and req.get("mode") == "field":   # v2.23 into the TV's text field (LG / Samsung)
+                text = " ".join(str(req.get("text", "")).split())[:500]
+                if not text:
+                    return
+                self._bridge_call("POST", "/v1/native/text", {"text": text, "enter": bool(req.get("enter"))})
+                self.emit("toast", message="Typed on the TV")
             elif op == "type":
                 self._type(str(req.get("mode", "text")), req.get("text", ""))
             elif op == "pair":
@@ -1276,6 +1288,11 @@ class Session:
         elif action == "copy_code":
             self.emit("toast", message="Ask code copied" if bar.copy_ask_code() else "No ask code yet: start the bridge")
         self.publish(bridge=bar.bridge_view(pid is not None))
+        if not self._client() and bar.bridge_running() and action in ("status", "start"):
+            try:   # v2.23 is an LG / Samsung TV's own remote paired on the bridge?
+                self._native("native", {"action": "status"})
+            except ValueError as e:
+                self.log(f"native: {e}")
 
     # ------------------------------------------------------------- the TV's AI features, lights, tools
     def _tv_request(self, call: str, args: dict | None = None):
@@ -1292,11 +1309,15 @@ class Session:
                 raise ValueError(str(e)[:160]) from e
         if where == "android":
             raise ValueError("Android TV only (pair one with Omarchy Link)")
+        return self._bridge_call(method, path, body)
+
+    def _bridge_call(self, method: str, path: str, body: dict | None = None, timeout: float = 8):
+        """One call to the LG / Samsung bridge on this PC, with the agents' key (127.0.0.1 only)."""
         token = bar.ensure_bridge_agent_token()
         if not (token and bar.bridge_running()):
             raise ValueError("no TV: pair an Android TV, or start the LG / Samsung bridge")
         import http.client
-        h = http.client.HTTPConnection("127.0.0.1", bar.BRIDGE_PORT, timeout=8)
+        h = http.client.HTTPConnection("127.0.0.1", bar.BRIDGE_PORT, timeout=timeout)
         try:
             h.request(method, path, body=json.dumps(body).encode() if body is not None else None,
                       headers={"X-Omarchy-Agent": token, "Content-Type": "text/plain"})
@@ -1409,6 +1430,42 @@ class Session:
         except ValueError as e:
             view["errors"]["ha"] = str(e)[:120]
         self.publish(lights=view)
+
+    def _native_on(self, op: str) -> bool:
+        return op == "native" or bool((self.state.get("native") or {}).get("paired"))
+
+    def _native(self, op: str, req: dict) -> None:
+        """v2.23 the LG / Samsung TV's own remote (omarchy-tv native, through the bridge): keys, apps, channel
+        up/down, pairing with the TV's own prompt. Publishes state.native and, with no Android TV, its capabilities."""
+        if op == "native":
+            action = str(req.get("action", "status"))
+            if action == "pair":
+                kind, host = str(req.get("kind", "")), str(req.get("host", "")).strip()
+                if kind not in ("lg", "samsung") or not host:
+                    raise ValueError("LG or Samsung, and the TV's name or address")
+                self.emit("toast", message="Answer the prompt on the TV…")
+                self._bridge_call("POST", "/v1/native/pair", {"kind": kind, "host": host}, timeout=75)
+            elif action == "forget":
+                self._bridge_call("POST", "/v1/native/forget", {})
+            elif action != "status":
+                raise ValueError("status, pair or forget")
+            nat = self._bridge_call("GET", "/v1/native")
+            nat = {k: nat.get(k) for k in ("paired", "kind", "host", "capabilities")}
+            self.publish(native=nat, **({} if self._client() else {"capabilities": nat.get("capabilities") or []}))
+        elif op == "key":
+            key = str(req.get("key", ""))
+            if key not in NATIVE_KEYS:
+                raise ValueError(f"unknown key {key}")
+            self._bridge_call("POST", "/v1/native/key", {"key": key})
+        elif op == "launch":
+            self._bridge_call("POST", "/v1/native/launch", {"id": str(req.get("package", ""))[:120]})
+        elif op == "apps":
+            got = self._bridge_call("GET", "/v1/native/apps", timeout=15).get("apps") or []
+            self.publish(apps=[{"package": a.get("id", ""), "label": a.get("label", "")} for a in got][:200])
+        elif op == "channel":
+            if req.get("step") not in (1, -1):
+                raise ValueError("this TV takes channel up / down from the PC")
+            self._bridge_call("POST", "/v1/native/channel", {"step": req["step"]})
 
     def _tv_own(self, c, op: str, req: dict) -> None:
         """v2.23 the TV's microphone, channels and inputs. The TV answers 409 when it cannot (no recognizer, no

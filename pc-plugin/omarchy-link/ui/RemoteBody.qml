@@ -89,6 +89,18 @@ Item {
         Rocker { w: body.w; label: "CH"; cap: "tv:channels"; upKey: "ch_up"; downKey: "ch_down" }   // the TV's tuner (TvContract)
       }
 
+      Flow {   // v2.23 an LG / Samsung TV's own remote: the number keys, its input and info keys
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: Style.space(6)
+        visible: w.can("key:0")
+        Repeater {
+          model: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
+          RemoteKey { required property var modelData; w: body.w; key: modelData; label: modelData; size: Style.space(28); tip: "Channel " + modelData }
+        }
+        RemoteKey { w: body.w; key: "input"; icon: w.ic.lan; label: "INPUT"; size: Style.space(28); tip: "The TV's inputs (HDMI…)" }
+        RemoteKey { w: body.w; key: "info"; icon: w.ic.tv; label: "INFO"; size: Style.space(28); tip: "What is on" }
+      }
+
       Flow {   // the TV's HDMI and AV inputs (TV Input Framework): a click switches to it
         width: parent.width
         spacing: Style.space(6)

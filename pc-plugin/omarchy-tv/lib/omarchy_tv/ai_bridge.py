@@ -704,9 +704,10 @@ STUDIO: dict = {}   # "show": when an agent asked to put the briefing on air now
 
 
 def handles(path: str) -> bool:
-    return path in ("/v1/live", "/v1/shift", "/v1/tvlive", "/v1/skills", "/v1/briefing", "/v1/debate", "/v1/teletext", "/v1/guide") or \
+    return path in ("/v1/live", "/v1/shift", "/v1/tvlive", "/v1/skills", "/v1/briefing", "/v1/debate", "/v1/teletext", "/v1/guide",
+                    "/v1/native") or \
         path.startswith(("/v1/shift/", "/v1/skills/", "/v1/tvskills/", "/v1/briefing/", "/v1/debate/", "/v1/tvstudio/",
-                         "/v1/teletext/", "/v1/guide/"))
+                         "/v1/teletext/", "/v1/guide/", "/v1/native/"))
 
 
 def tv_only(path: str) -> bool:
@@ -715,10 +716,47 @@ def tv_only(path: str) -> bool:
 
 def route(store, method: str, path: str, body: dict, who: str = "agent", now=None) -> tuple[int, dict]:
     now = time.time() if now is None else now
+    if path == "/v1/native" or path.startswith("/v1/native/"):
+        return native_route(method, path, body)
     try:
         return _route(store, method, path, body, who, now)
     except (Bad, hg.Bad) as e:
         return e.status, e.answer()
+
+
+def native_route(m: str, p: str, body: dict, dial=None) -> tuple[int, dict]:
+    """v2.23 the LG / Samsung TV's own remote, for the bar and agents (the agents' key): status, pair (the TV shows
+    its prompt), key, launch, apps, channel step, text. The pairing secret never leaves native-remote.json."""
+    from . import native, wsclient
+    dial = dial or wsclient.connect
+    try:
+        if p == "/v1/native" and m == "GET":
+            return 200, native.public()
+        if p == "/v1/native/pair" and m == "POST":
+            kind = body.get("kind")
+            if kind not in ("lg", "samsung"):
+                return 400, {"error": "bad_request", "message": "kind: lg or samsung"}
+            return 200, {"ok": True, **native.pair(kind, str(body.get("host", "")), dial)}
+        if p == "/v1/native/forget" and m == "POST":
+            native.forget()
+            return 200, {"ok": True}
+        if p == "/v1/native/key" and m == "POST":
+            native.call("key", body.get("key"), dial=dial)
+        elif p == "/v1/native/launch" and m == "POST":
+            native.call("launch", body.get("id"), dial=dial)
+        elif p == "/v1/native/apps" and m == "GET":
+            return 200, {"apps": native.call("apps", dial=dial) or []}
+        elif p == "/v1/native/channel" and m == "POST":
+            native.call("channel", body.get("step"), dial=dial)
+        elif p == "/v1/native/text" and m == "POST":
+            native.call("text", body.get("text"), enter=bool(body.get("enter")), dial=dial)
+        else:
+            return 404, {"error": "not_found"}
+        return 200, {"ok": True}
+    except native.NativeError as e:
+        return (409 if "paired" in str(e) or "said no" in str(e) or "permission" in str(e) else 400), {"error": "native", "message": str(e)[:160]}
+    except OSError as e:
+        return 502, {"error": "tv_unreachable", "message": str(e)[:160]}
 
 
 def _route(store, m, p, body, who, now):

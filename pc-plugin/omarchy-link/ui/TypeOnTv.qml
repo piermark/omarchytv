@@ -9,13 +9,16 @@ Card {
   title: "TYPE ON TV"
   icon: w.ic.keyboard
   property string mode: "text"
-  readonly property var modes: [["text", w.ic.textBox, "on screen"], ["notify", w.ic.bell, "notification"], ["search", w.ic.youtube, "YouTube search"]]
+  readonly property var modes: w.can("key:text") ? [["field", w.ic.keyboard, "in the TV's field"]].concat(w.nativeMode ? [] : c.base) : c.base
+  readonly property var base: [["text", w.ic.textBox, "on screen"], ["notify", w.ic.bell, "notification"], ["search", w.ic.youtube, "YouTube search"]]
+  Component.onCompleted: if (w.nativeMode) c.mode = "field"
   function focusInput() { input.forceActiveFocus() }
   function send() {
     var t = input.text.trim()
     if (!t || !w.connected) return
     w.session.typeText(c.mode, t)
     input.text = ""
+    if (c.mode === "field") return
     w.toastMsg(c.mode === "notify" ? "Sending the message…" : c.mode === "search" ? "Searching on the TV…" : "Showing it on the TV…")
   }
   Flow {

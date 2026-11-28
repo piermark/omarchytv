@@ -16,7 +16,9 @@ BarWidget {
   readonly property var session: LinkSession
   readonly property var st: LinkSession.state
   readonly property bool paired: !!st.paired
-  readonly property bool connected: !!st.connected
+  // v2.23 an LG / Samsung TV's own remote, paired on the bridge: the Remote and Apps tabs work through it
+  readonly property bool nativeMode: bridgeMode && !!(st.native && st.native.paired)
+  readonly property bool connected: !!st.connected || nativeMode
   readonly property bool sleeping: !!st.screensaver
   readonly property string tvName: st.tv && st.tv.name ? String(st.tv.name) : "OmarchyTV"
   readonly property string appLabel: st.foreground && st.foreground.label ? String(st.foreground.label)
@@ -171,8 +173,9 @@ BarWidget {
     { id: "grok", icon: ic.grok, label: "Grok" }, { id: "televideo", icon: ic.teletext, label: "Televideo" },
     { id: "lights", icon: ic.bulbOn, label: "Ambilight · Lights" },
     { id: "lg", icon: ic.lan, label: "LG · Samsung" }, { id: "settings", icon: ic.cog, label: "Settings" }]
-    : bridgeMode ? [{ id: "pair", icon: ic.lan, label: "LG · Samsung" }, { id: "ai", icon: ic.robot, label: "AI" },
-                    { id: "grok", icon: ic.grok, label: "Grok" }, { id: "televideo", icon: ic.teletext, label: "Televideo" }]
+    : bridgeMode ? (nativeMode ? [{ id: "remote", icon: ic.remote, label: "Remote" }, { id: "apps", icon: ic.apps, label: "Apps" }] : [])
+                   .concat([{ id: "pair", icon: ic.lan, label: "LG · Samsung" }, { id: "ai", icon: ic.robot, label: "AI" },
+                    { id: "grok", icon: ic.grok, label: "Grok" }, { id: "televideo", icon: ic.teletext, label: "Televideo" }])
     : []
   // what each section reads from the TV when it opens (the session keeps nothing running for it)
   onTabChanged: {

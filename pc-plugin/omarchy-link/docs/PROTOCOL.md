@@ -238,6 +238,27 @@ Signed like every route; each answers `409 capability_missing` when the TV canno
 | `GET /v1/tv/inputs` | `{inputs: [{id, label, type: hdmi \| tuner \| composite \| …, passthrough}]}` (TvInputManager) | `tv:inputs` |
 | `POST /v1/tv/input` | `{id}`: passthrough inputs only (`buildChannelUriForPassthroughInput`); 404 unknown, 409 not switchable | `tv:inputs` |
 
+### The LG / Samsung TV's own remote, on the bridge (v2.23)
+
+`omarchy-tv webos-serve` (port 8765), the agents' key (`X-Omarchy-Agent`), LAN peers only. The bridge talks to the
+TV paired with `omarchy-tv native pair --lg HOST | --samsung HOST`: LG SSAP on wss :3001 (ws :3000) with an
+unsigned PROMPT manifest, Samsung's `samsung.remote.control` channel on wss :8002. The TV's certificate is
+pinned at pairing (SHA-256); the client key or token and the pin stay in `~/.config/omarchy-tv/native-remote.json`
+(0600) and are never answered.
+
+| Route | Body / answer |
+|---|---|
+| `GET /v1/native` | `{paired, kind: lg \| samsung, host, capabilities}` |
+| `POST /v1/native/pair` | `{kind, host}`: the TV shows its allow prompt (up to a minute) |
+| `POST /v1/native/forget` | drops the pairing |
+| `POST /v1/native/key` | `{key}`: home back up down left right select play pause stop next previous rewind fast_forward volume_up volume_down mute settings input info channel_up channel_down 0-9. Never power |
+| `POST /v1/native/launch` | `{id}`: an app id from `GET /v1/native/apps` (`{apps: [{id, label}]}`) |
+| `POST /v1/native/channel` | `{step: 1 \| -1}` |
+| `POST /v1/native/text` | `{text ≤ 500, enter}`: into the focused text field (LG `insertText`, Samsung `SendInputString`) |
+
+400 bad input, 409 not paired or refused by the TV (an LG TV may refuse a permission of the unsigned manifest),
+502 the TV did not answer.
+
 ### Theme (`PUT /v1/theme`)
 
 ```json

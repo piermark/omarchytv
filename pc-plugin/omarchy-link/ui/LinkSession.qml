@@ -69,6 +69,7 @@ Singleton {
   function lights(action, extra) { return send(Object.assign({ op: "lights", action: String(action || "refresh") }, extra || {})) }
   function tool(name, args) { return send({ op: "tool", tool: String(name), args: args || {} }) }   // bar.tool_argv only
   function grokbot(action, extra) { return send(Object.assign({ op: "grokbot", action: String(action || "refresh") }, extra || {})) }
+  function native(action, kind, host) { return send({ op: "native", action: String(action || "status"), kind: String(kind || ""), host: String(host || "") }) }
   function typeText(mode, text) { return send({ op: "type", mode: String(mode), text: String(text) }) }
   // v2.23 the TV's own microphone, channels and inputs (shown only with tv:channels, tv:inputs, assistant:listen)
   function listen() { return send({ op: "listen" }) }
