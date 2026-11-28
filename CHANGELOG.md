@@ -24,6 +24,12 @@
   Android and webOS; DeepSeek and OpenRouter as ask entries of their own.
 - `omarchy-tv adb-key`: one key over ADB, advanced and opt-in (CLI only).
 
+### Fixed
+
+- **Casting a photo or a file, and pushing a theme ZIP, failed on TVs with encryption on** (415, since 2.13): the PC
+  sealed those uploads, but the TV writes them to disk as they arrive and never decrypts them. They now go signed,
+  not sealed; everything else stays encrypted. PC side only: works with every OmarchyTV version.
+
 ### Protocol
 
 `POST /v1/assistant/listen`, `GET /v1/lights`, `POST /v1/lights/push`, `GET/POST /v1/tv/channels|channel`,
