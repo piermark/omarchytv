@@ -1,5 +1,7 @@
 # Bar widget: what it cannot do yet
 
+How to use the widget, with screenshots of every tab, is in [GUIDE.md](GUIDE.md).
+
 The Omarchy bar widget (`ui/`, `lib/omarchy_link/bar.py`) only runs what OmarchyTV and its PC tools already
 support: the signed link protocol ([PROTOCOL.md](PROTOCOL.md)), the TV App API v2.22 and the `omarchy-link` /
 `omarchy-tv` commands. The features below were asked for but have no TV-side path today, so the widget leaves
