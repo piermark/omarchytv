@@ -162,6 +162,10 @@ class FakeHost implements LinkServer.Host {
                     "key:play", "key:pause", "key:stop", "key:next", "key:previous", "key:rewind", "key:fast_forward",
                     "key:volume_up", "key:volume_down", "key:mute"}) caps.put(c);
             if (back) caps.put("key:back");
+            if (v223) {   // the harness's "v223 on": an Android 13 TV with a tuner, a lights hub and WebRTC
+                for (String c : new String[]{"key:up", "key:down", "key:left", "key:right", "key:select", "key:settings",
+                        "key:notifications", "key:sleep_lock", "lights", "assistant:listen", "tv:channels", "tv:inputs", "media:camera-in"}) caps.put(c);
+            }
             JSONObject link = readConfig().optJSONObject("link");
             if (link != null && link.optJSONArray("aiProviders") != null && link.optJSONArray("aiProviders").length() > 0) caps.put("ai-ask");
             return new JSONObject().put("tvId", server.store().tvId()).put("name", tvName()).put("protocol", 1).put("launcherVersion", "2.14.0")
@@ -212,6 +216,7 @@ class FakeHost implements LinkServer.Host {
         }
         if ("back".equals(key)) return back ? 200 : 409;
         if (key.matches("play_pause|play|pause|stop|next|previous|rewind|fast_forward|volume_up|volume_down|mute")) return 200;
+        if (v223 && key.matches("up|down|left|right|select|settings|notifications|sleep_lock")) return 200;   // as OmarchyLink.key on Android 13
         return 409;
     }
 
@@ -399,6 +404,7 @@ class FakeHost implements LinkServer.Host {
     @Override public synchronized int tvInput(String id) { return !tif ? 409 : "hdmi1".equals(id) ? 200 : "tuner".equals(id) ? 409 : 404; }
 
     // v2.23 the PC's camera
+    volatile boolean v223;
     boolean rtc;
     String rang;
     @Override public synchronized boolean rtcRing(String callId) { if (!rtc) return false; rang = callId; return true; }

@@ -61,6 +61,18 @@ public final class LinkHarness {
                     for (LinkStore.Pc pc : server.store().list()) server.forget(pc.id);
                     break;
                 case "clients": reply = String.valueOf(server.connectedClients()); break;
+                case "v223":   // v2.23 TV: D-pad keys, tuner and inputs, lights hub, the camera screen
+                    synchronized (host) {
+                        host.v223 = host.tif = host.rtc = "on".equals(p[1]);
+                        host.lights = host.v223 ? new JSONObject().put("hub", "hue").put("configured", true).put("mode", "theme").put("status", "3 lights") : null;
+                    }
+                    break;
+                case "rtcanswer": reply = String.valueOf(RtcCall.answered(host.rang, "v=0\r\na=harness-answer\r\n")); break;   // the owner said yes
+                case "rtcdecline": RtcCall.declined(host.rang, "declined on the TV"); break;
+                case "keys": reply = String.join(",", host.keys); break;
+                case "tuned": reply = String.join("|", host.tuned); break;
+                case "listened": reply = String.valueOf(host.listened); break;
+                case "pushed": reply = String.valueOf(host.pushed); break;
                 case "shortcut": server.shortcut(rest); break;
                 case "rawframe": server.debugRawFrame(rest); break;
                 case "idle": reply = String.valueOf(server.idle()); break;

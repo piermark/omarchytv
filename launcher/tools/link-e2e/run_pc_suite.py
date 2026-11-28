@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LINK = Path(os.environ.get("OMARCHY_LINK", "/workspace/omarchy-link"))
+LINK = Path(os.environ.get("OMARCHY_LINK") or (HERE.parents[2] / "pc-plugin/omarchy-link"))   # the plugin in this repo
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(LINK / "tests"))
 sys.path.insert(0, str(LINK / "lib"))
