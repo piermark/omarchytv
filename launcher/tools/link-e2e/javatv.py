@@ -165,6 +165,16 @@ class JavaTV:
         n = int(self._cmd("clients"))
         return [(_Conn(self), b"", self._seq, threading.Lock()) for _ in range(n)]
 
+    def update_config(self, fn):
+        """Read-modify-write of omarchytv.json, like the mock's (FakeHost reads the file on every request)."""
+        j = self.config()
+        j.setdefault("version", 1)
+        fn(j)
+        f = self.files / "omarchytv.json"
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(j))
+        os.replace(tmp, f)
+
     def config(self) -> dict:
         try:
             return json.loads((self.files / "omarchytv.json").read_text())

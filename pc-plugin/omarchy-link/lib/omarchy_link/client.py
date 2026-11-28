@@ -8,6 +8,7 @@ import hmac
 import http.client
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -22,6 +23,9 @@ def _hp(host: str, port: int) -> str:
     """host:port for messages, [v6]:port for an IPv6 address."""
     return f"[{host}]:{port}" if ":" in str(host) else f"{host}:{port}"
 
+
+# PUT /v1/themes/<name>: a theme ZIP, streamed to disk on the TV like a cast file
+STREAMED_THEME = re.compile(r"^/v1/themes/[^/?#]+$")
 
 class LinkError(Exception):
     def __init__(self, message: str, status: int = 0, code: str = ""):
@@ -122,7 +126,11 @@ class Client:
                 content_type: str = "application/json", timeout: float = 8.0, _retry: bool = True):
         body = raw if raw is not None else (json.dumps(payload).encode() if payload is not None else b"")
         ts = int(time.time()) + self.skew
-        enc = bool(self.encrypt) and crypto.HAVE_AES
+        # The TV writes these two uploads to disk as they arrive and never decrypts them (LinkServer: enc only when
+        # req.upload == null): sealed, they reached the type check as ciphertext and got 415 (since 2.13). They go
+        # signed (the HMAC covers the bytes) but not encrypted; every other body, the wallpaper too, stays sealed.
+        streamed = raw is not None and method == "PUT" and (path == "/v1/cast/file" or STREAMED_THEME.match(path) is not None)
+        enc = bool(self.encrypt) and crypto.HAVE_AES and not streamed
         nonce = crypto.b64u(os.urandom(16))
         if enc and body:   # the HMAC signs the ciphertext; the AAD binds it to this request's nonce
             body = crypto.seal(self.token, "OTV1-E\n" + nonce, body)

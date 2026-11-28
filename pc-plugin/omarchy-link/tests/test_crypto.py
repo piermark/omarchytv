@@ -71,5 +71,45 @@ class AuthTest(unittest.TestCase):
             c.open_message(b"x" * 32, frame)
 
 
+class StreamedUploads(unittest.TestCase):
+    """The TV writes PUT /v1/cast/file and PUT /v1/themes/<name> to disk as they arrive and never decrypts them:
+    those two go signed but not sealed (they got 415 before); everything else stays sealed."""
+    def test_which_bodies_are_sealed(self):
+        from unittest import mock
+        from omarchy_link import client as link, crypto
+        if not crypto.HAVE_AES:
+            self.skipTest("no AES here")
+        c = link.Client.__new__(link.Client)
+        c.host, c.port, c.token, c.pc_id, c.skew, c.encrypt = "127.0.0.1", 1, b"k" * 32, "pc", 0, True
+        sent = []
+
+        class Conn:
+            def request(self, method, path, body=None, headers=None):
+                sent.append((path, body, dict(headers)))
+
+            def getresponse(self):
+                r = mock.Mock(status=200)
+                r.read.return_value = b""
+                r.getheader.side_effect = lambda h, d="": d
+                return r
+
+            def close(self):
+                pass
+        with mock.patch.object(link, "_conn", lambda *a: Conn()):
+            for method, path, raw in (("PUT", "/v1/cast/file", b"\x89PNG...."), ("PUT", "/v1/themes/tokyo-night", b"PK\x03\x04"),
+                                      ("PUT", "/v1/wallpaper", b"\xff\xd8\xff..."), ("POST", "/v1/notify", None)):
+                try:
+                    c.request(method, path, {"text": "hi"} if raw is None else None, raw=raw)
+                except link.LinkError:
+                    pass
+        plain = {p: (crypto.ENC_HEADER not in h, b) for p, b, h in sent}
+        self.assertEqual(plain["/v1/cast/file"], (True, b"\x89PNG...."))
+        self.assertEqual(plain["/v1/themes/tokyo-night"], (True, b"PK\x03\x04"))
+        self.assertFalse(plain["/v1/wallpaper"][0])   # read in memory on the TV: still sealed
+        self.assertFalse(plain["/v1/notify"][0])
+        for p, b, h in sent:
+            self.assertIn("Authorization", h)   # all signed
+
+
 if __name__ == "__main__":
     unittest.main()
