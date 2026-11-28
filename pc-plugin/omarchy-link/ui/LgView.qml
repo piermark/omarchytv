@@ -138,8 +138,8 @@ Column {
       spacing: Style.space(6)
       visible: !nat.paired
       Field { id: host; w: v.w; width: parent.width - goNat.width - parent.spacing; placeholderText: "TV name or address, e.g. tv.local"; onAccepted: goNat.clicked() }
-      Act { id: goNat; w: v.w; primary: true; width: Style.space(64); text: "Pair"; onClicked: if (host.text.trim()) w.session.native("pair", nat.kind, host.text.trim()) }
+      Act { id: goNat; w: v.w; primary: true; width: Style.space(64); text: "Pair"; onClicked: if (host.text.trim()) w.session.nativeRemote("pair", nat.kind, host.text.trim()) }
     }
-    Act { w: v.w; visible: nat.paired; text: "Forget this TV"; onClicked: w.session.native("forget") }
+    Act { w: v.w; visible: nat.paired; text: "Forget this TV"; onClicked: w.session.nativeRemote("forget") }
   }
 }

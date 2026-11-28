@@ -215,5 +215,28 @@ class Music(unittest.TestCase):
         self.assertEqual(out.last_state()["music"]["album"], "Album")
 
 
+
+class QmlIdentifiers(unittest.TestCase):
+    """v2.23: `function native(...)` made Qt 6.4 refuse LinkSession.qml whole. No QML function, property or id may
+    use a JavaScript reserved word (ES3's future reserved words included: some Qt parsers still know them)."""
+    RESERVED = {"abstract", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "debugger",
+                "default", "delete", "do", "double", "else", "enum", "export", "extends", "final", "finally", "float", "for",
+                "goto", "if", "implements", "import", "in", "instanceof", "int", "interface", "let", "long", "native", "new",
+                "package", "private", "protected", "public", "return", "short", "static", "super", "switch", "synchronized",
+                "this", "throw", "throws", "transient", "try", "typeof", "var", "void", "volatile", "while", "with", "yield"}
+
+    def test_no_reserved_word_names(self):
+        import re
+        from pathlib import Path
+        bad = []
+        for f in sorted((Path(__file__).resolve().parents[1] / "ui").glob("*.qml")):
+            for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+                for m in re.finditer(r"\bfunction\s+([A-Za-z_]\w*)\s*\(|\bproperty\s+\w+(?:<\w+>)?\s+([A-Za-z_]\w*)|\bid:\s*([A-Za-z_]\w*)", line):
+                    name = next(g for g in m.groups() if g)
+                    if name in self.RESERVED:
+                        bad.append(f"{f.name}:{n} {name}")
+        self.assertEqual(bad, [])
+
+
 if __name__ == "__main__":
     unittest.main()

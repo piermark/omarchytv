@@ -51,7 +51,10 @@ class SameKeysAsTheTv(unittest.TestCase):
     def test_every_tv_key_name_is_known_here(self):
         import re
         from pathlib import Path
-        java = (Path(__file__).resolve().parents[3] / "launcher/app/src/main/java/com/omarchytv/home/OmastormKeys.java").read_text()
+        f = Path(__file__).resolve().parents[3] / "launcher/app/src/main/java/com/omarchytv/home/OmastormKeys.java"
+        if not f.exists():   # the plugin's own repository has no launcher next to it
+            self.skipTest("needs the OmarchyTV repository (launcher/) around the plugin")
+        java = f.read_text()
         names = set(re.findall(r'return "([a-z_]+)";', java))
         self.assertTrue(names)
         self.assertEqual(names - set(omastorm.KEYS), set())
