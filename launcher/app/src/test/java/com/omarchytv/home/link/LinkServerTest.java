@@ -169,6 +169,10 @@ public class LinkServerTest {
         assertEquals(400, bad.status);
         assertNotNull(bad.headers.get("x-otv-sig"));
         assertEquals(409, signed("POST", "/v1/remote/key", "{\"key\":\"back\"}").status);
+        for (String k : new String[]{"settings", "notifications", "up", "select"}) {   // the TV's own menus reach the TV
+            signed("POST", "/v1/remote/key", "{\"key\":\"" + k + "\"}");
+            assertTrue(k, host.keys.contains(k));
+        }
         assertEquals(404, signed("GET", "/v1/nope", "").status);
         assertEquals(200, signed("GET", "/v1/status", "").status);
     }

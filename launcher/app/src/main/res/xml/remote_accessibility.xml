@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No events, no window content: the service only performs the global Back action for a paired PC. -->
+<!-- No events, no window content: the service only performs global actions (Back, the D-pad on Android 13+, the
+     quick settings) for a paired PC. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeAnnouncement"
     android:accessibilityFeedbackType="feedbackGeneric"

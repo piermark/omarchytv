@@ -214,8 +214,11 @@ Anything else returns `404` (signed).
 | `home` | `startActivity` of the launcher (`FLAG_ACTIVITY_NEW_TASK \| CLEAR_TOP`) | always |
 | `play_pause` `play` `pause` `stop` `next` `previous` `rewind` `fast_forward` | `AudioManager.dispatchMediaKeyEvent` (down+up) | always |
 | `volume_up` `volume_down` `mute` | `AudioManager.adjustSuggestedStreamVolume(ADJUST_RAISE/LOWER/TOGGLE_MUTE, USE_DEFAULT_STREAM_TYPE, FLAG_SHOW_UI)` | always |
-| `back` (and later `up/down/left/right/select`) | `AccessibilityService.performGlobalAction(GLOBAL_ACTION_BACK)`. Needs the user to enable an "OmarchyTV remote" accessibility service. | only while enabled |
-| `power` `sleep` `wakeup` | not in v1 (needs system privileges or HDMI-CEC) | never |
+| `back` | `AccessibilityService.performGlobalAction(GLOBAL_ACTION_BACK)`. Needs the user to enable an "OmarchyTV remote" accessibility service. | only while enabled |
+| `up` `down` `left` `right` `select` | the same service, `GLOBAL_ACTION_DPAD_UP/DOWN/LEFT/RIGHT/CENTER` (API 33). Older Android TVs have no D-pad global action and answer 409. | only while enabled, Android 13+ |
+| `notifications` | the same service, `GLOBAL_ACTION_NOTIFICATIONS` (the quick settings panel) | only while enabled |
+| `settings` | `startActivity(Settings.ACTION_SETTINGS)`: the TV's own settings | always |
+| `power` `sleep` `wakeup` | never: real standby needs system privileges or HDMI-CEC | never |
 
 A normal app cannot inject key events into other apps (`INJECT_EVENTS` is
 signature-only), so this is the exact set the launcher can honour.

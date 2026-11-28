@@ -1064,7 +1064,9 @@ public final class OmarchyLink implements LinkServer.Host {
             for (String c : new String[]{"theme", "wallpaper", "widgets", "ai", "apps", "launch", "events", "key:home",
                     "key:play_pause", "key:play", "key:pause", "key:stop", "key:next", "key:previous", "key:rewind",
                     "key:fast_forward", "key:volume_up", "key:volume_down", "key:mute"}) caps.put(c);
-            if (OmarchyRemote.enabled()) caps.put("key:back");
+            caps.put("key:settings");
+            if (OmarchyRemote.enabled()) caps.put("key:back").put("key:notifications");
+            if (OmarchyRemote.dpadAvailable()) caps.put("key:up").put("key:down").put("key:left").put("key:right").put("key:select");
             if (!LauncherConfig.get(app).aiProviders.isEmpty()) caps.put("ai-ask");
             JSONObject fg = null;
             String pkg = null, source = "launcher";
@@ -1154,9 +1156,26 @@ public final class OmarchyLink implements LinkServer.Host {
                 return 200;
             case "back":
                 return OmarchyRemote.back() ? 200 : 409;
+            case "up":
+            case "down":
+            case "left":
+            case "right":
+            case "select":   // the accessibility service's D-pad actions, Android 13+
+                return OmarchyRemote.dpad(key) ? 200 : 409;
+            case "notifications":
+                return OmarchyRemote.notifications() ? 200 : 409;
+            case "settings":
+                main.post(() -> {
+                    try {
+                        app.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (RuntimeException e) {
+                        Log.w(TAG, "settings: " + e);
+                    }
+                });
+                return 200;
             default:
                 int code = mediaKey(key);
-                if (code == 0 || am == null) return 409;   // up/down/left/right/select, power...: not in v1
+                if (code == 0 || am == null) return 409;   // power, sleep, wakeup: never (system privileges or HDMI-CEC)
                 long t = SystemClock.uptimeMillis();
                 am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
                 am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
