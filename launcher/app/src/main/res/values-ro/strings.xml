@@ -251,6 +251,7 @@
     <string name="home_service_desc">Deschide OmarchyTV când Acasă afișează ecranul de pornire original al televizorului. Vede doar ce ecran de pornire s-a deschis și nu citește nimic de pe ecran.</string>
     <string name="set_home_override">Butonul Acasă deschide OmarchyTV</string>
     <string name="link_usage">Acces la utilizare (aplicația curentă)</string>
+    <string name="link_channels">Canale pentru PC</string>
     <string name="link_share_theme">Partajează tema cu aplicațiile din rețea</string>
     <string name="link_keep_alive">Link accesibil după pornire</string>
     <string name="link_tailscale">Permite Tailscale (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">Panouri Pulse</string>
     <string name="ss_pulse_racing">panou curse pe Pulse</string>
     <string name="ss_pulse_graphics">Grafică Pulse</string>
+    <string name="rtc_title">Camera de la PC</string>
+    <string name="rtc_ask">PC-ul tău Omarchy vrea să arate camera și microfonul pe acest televizor, doar în acest ecran. Permiți pentru acest apel?</string>
+    <string name="rtc_allow">Permite</string>
+    <string name="rtc_deny">Nu permite</string>
+    <string name="rtc_badge">CAMERĂ ȘI MICROFON DE LA PC</string>
 </resources>

@@ -1,11 +1,36 @@
-# Omarchy Link
+# OmarchyTV
 
-Pair your [Omarchy](https://omarchy.org) PC with the **OmarchyTV** Android TV launcher over your home network.
+The [Omarchy](https://omarchy.org) bar widget that pairs your PC with **OmarchyTV** on the
+TV (`com.omarchytv.link`). The CLI is `omarchy-link`.
+
+This is an unofficial community plugin, built on Omarchy. Omarchy is © its authors.
+
+[Usage guide](docs/GUIDE.md) · [What it cannot do yet](docs/plugin-roadmap.md) ·
+[Open an issue](https://github.com/piermark/omarchytv-plugin/issues)
+
+![The remote, once the TV is paired](docs/screenshots/02-remote.png)
 
 - **Theme sync**: `omarchy theme set …` turns the TV the same colours, with your wallpaper as a 4K JPEG. A PC
   without an Omarchy theme (macOS) sends none: the TV keeps the theme picked on the remote.
-- **Bar widget** with the TV's status (connected, the app on screen, screensaver). Click it for a
-  remote (home, back, play/pause, volume) and an app launcher.
+- **Bar widget** with the TV's status (accent icon when connected, the app on screen, a dot when an agent waits
+  for your OK; drop a file on it to cast). Click it for a popup with **11 tabs**: Remote, Cast, Screen, Apps,
+  Theme, AI, Grok, Televideo, Ambilight · Lights, LG · Samsung, and Settings. The
+  [usage guide](docs/GUIDE.md) walks through every tab, with screenshots and keyboard shortcuts (`K` type on TV,
+  `L` lights, `1`–`9` and `0` for the first ten tabs, `Tab` to move, `R` to scan again while pairing).
+- **AI**: ask, approvals from the TV, the agent monitor, credits, and one card for every AI OmarchyTV already
+  supports (Claude, ChatGPT/Codex, Grok, Grok Bot, Hermes, Gemini, Ollama, T3 Code, DeepSeek/OpenRouter) and
+  what each one does. The TV's own studio (TV App API 2.22) is on the same tab: **Televideo**, the **Guide**,
+  **AI LIVE**, the night shift, the morning briefing, debates and skills.
+- **Grok**: the Grok Bot companion asked from the bar, its roster, Grok CLI sessions, the GrokBot Office, X status.
+- **Lights**: Ambilight mode and brightness, plus Home Assistant lights and scenes through the TV.
+- **Type on TV**, the TV's own Live TV and settings apps, reminders, rooms, the TV prompt, agent pages, backup
+  and keep-alive.
+- **Marketplace note (network)**: the widget opens no port by itself. The LG / Samsung bridge
+  (`omarchy-tv webos-serve`) listens on port **8765 only while it runs**, and it starts only from the bar's
+  LG · Samsung button. The bar keeps its pid (0600, checked against `/proc`) so it can stop a bridge it started
+  even after the shell restarted, and never touches one started elsewhere.
+- What the TV cannot do yet (camera / microphone, channel keys, typing into other apps, power, and the rest)
+  is listed with what the TV would need in [docs/plugin-roadmap.md](docs/plugin-roadmap.md).
 - **Panes and shortcuts on the TV**: a live PC pane (CPU, RAM, uptime, now playing) plus your own panes and
   shortcuts (`widgets.json`), including "run on PC" shortcuts you whitelist.
 - **AI agents on the TV** (off by default): live status of Claude Code, Codex, Grok CLI and Hermes sessions (Grok Bot presence, Gemini best effort). Optionally, instructions from the TV with PC-side confirmation. `omarchy-link agents preview|enable`. See [docs/AGENTS.md](docs/AGENTS.md).
@@ -21,8 +46,10 @@ The TV never contacts AI services and never holds credentials. Everything stays 
 
 ## Install
 
-From the Omarchy plugin marketplace ([plugins.omarchy.org](https://plugins.omarchy.org)), or by hand with the same
-repository ([piermark/omarchytv-plugin](https://github.com/piermark/omarchytv-plugin), this folder on its own):
+From this plugin repository
+([GitHub](https://github.com/piermark/omarchytv-plugin),
+[GitLab](https://gitlab.com/piermark/omarchytv-plugin)) or, when it is listed, from the
+[Omarchy plugin marketplace](https://plugins.omarchy.org):
 
 ```bash
 omarchy plugin add https://github.com/piermark/omarchytv-plugin.git   # lands disabled, so you can read the code
@@ -34,30 +61,32 @@ omarchy-link hook add      # optional: sync the theme to the TV on every `omarch
 
 `omarchy plugin update` keeps it current (it shows the diff first).
 
-Or from the OmarchyTV repository:
+Or, if you already have the OmarchyTV source tree, you can link this folder in place:
 
 ```bash
-git clone https://github.com/piermark/omarchytv.git && cd omarchytv/pc-plugin
-# (or the GitLab mirror: https://gitlab.com/piermark/omarchytv.git)
+# from the OmarchyTV repository, in pc-plugin/
 mkdir -p ~/.local/share ~/.local/bin ~/.config/omarchy/plugins
 cp -r omarchy-link ~/.local/share/omarchy-link
 ln -sf ~/.local/share/omarchy-link/bin/omarchy-link ~/.local/bin/omarchy-link
-# the OmarchyTV bar widget (Omarchy 4.5 shell plugins): the plugin lives in a folder of this repository,
-# so link it instead of `omarchy plugin add` (which wants a repository of its own)
+# the plugin lives in a folder of that repository, so link it instead of `omarchy plugin add`
 ln -sfn ~/.local/share/omarchy-link ~/.config/omarchy/plugins/com.omarchytv.link
 omarchy-shell shell rescanPlugins && omarchy plugin enable com.omarchytv.link
 # (if it times out on a busy desktop: OMARCHY_SHELL_IPC_TIMEOUT=20s omarchy plugin enable com.omarchytv.link)
-omarchy-link hook add      # sync the theme to the TV on every `omarchy theme set`
+omarchy-link hook add
 ```
 
 The widget sits on the right of the bar by default; move it from the bar settings. Every release also ships
 `omarchy-link-<version>.tar.gz` with the same folder.
 
-Requirements: `python3` (standard library only), `ffmpeg` or ImageMagick for the wallpaper,
+Requirements: Omarchy 4.5, `python3` (standard library only), `ffmpeg` or ImageMagick for the wallpaper,
 `playerctl` (optional, for "now playing"). All of these ship with Omarchy. The plugin opens no
-port and needs no firewall change.
+port and needs no firewall change, except port 8765 while you have started the LG / Samsung
+bridge from its button. See the [usage guide](docs/GUIDE.md) for the full list (Android TV vs
+LG / Samsung).
 
 ## Pair
+
+![If a scan finds no TV: the empty state, with pair-by-IP and a link to the LG / Samsung bridge](docs/screenshots/01a-unpaired-empty.png)
 
 1. On the TV: logo menu → **Connect Omarchy Linux**. It shows its address and a 6-digit code.
 2. On the PC: click the widget → Pair, or run:
@@ -69,6 +98,43 @@ omarchy-link pair --code 123456      # or: omarchy-link pair 192.168.1.40 --code
 
 The code is never sent over the network. Both sides prove they know it (SPAKE2) and derive
 a shared token. Every later request is signed with that token.
+
+If the scan says **No TV answered**, open “Connect Omarchy Linux” on the TV and scan again
+(`R`), or pair by IP with the address the TV shows. LG and Samsung TVs never appear in this
+list: use the [LG · Samsung](docs/GUIDE.md#lg-and-samsung-webos--tizen) tab (port 8765 starts
+only from that button). More detail is in the [usage guide](docs/GUIDE.md#if-scan-says-no-tv-answered).
+
+## The widget
+
+Once paired, the popup has eleven tabs. A shorter tour, with a screenshot of each, is in
+the [usage guide](docs/GUIDE.md#the-11-tabs).
+
+| Tab | What it is for | Shortcut |
+|---|---|---|
+| Remote | Keys the TV lists, type on TV | `1`, `K` to type |
+| Cast | Files, clipboard, links, music, photos, Cinemarchy, radio | `2`, `C` clipboard |
+| Screen | The TV as a second Hyprland monitor | `3` |
+| Apps | Installed apps, plus the TV's own Live TV, settings and inputs | `4`, `A` |
+| Theme | Sync the Omarchy theme and wallpaper | `5`, `T` |
+| AI | Ask, every supported AI, approvals, agents, credits, TV studio | `6`, `/` to ask |
+| Grok | Grok Bot companion, Office, X status | `7` |
+| Televideo | Teletext pages, publish and remove | `8` |
+| Ambilight · Lights | Ambilight, Home Assistant, TV scenes | `9`, `L` |
+| LG · Samsung | Bridge for webOS / Tizen (port 8765 only from this button) | `0` |
+| Settings | Reminders, rooms, prompt, pages, backup, keep-alive | (icon or `Tab`) |
+
+Widget keyboard shortcuts while its panel is open: arrows D-pad (volume / tracks when the TV lists no arrow
+keys), `Enter` OK, `Backspace`/`Esc` back, `H` home, `B` back, `Space`/`P` play/pause, `+`/`-` volume, `M` mute,
+`,`/`.` rewind / forward, `S` stop, `A` apps, `/` ask, `T` sync theme, `C` send the clipboard, `K` type on TV,
+`L` Ambilight and lights, `Tab` or `1`–`9`, `0` sections, `Q` close; `R` rescans while pairing.
+
+![AI: every supported provider, and the TV studio](docs/screenshots/07-ai.png)
+
+![Televideo](docs/screenshots/11-televideo.png)
+
+![Ambilight and lights](docs/screenshots/12-ambilight-lights.png)
+
+![LG · Samsung bridge (demo address `pc.local`; yours is this PC's LAN address)](docs/screenshots/08-lg-bridge-on.png)
 
 ## Use
 
@@ -110,17 +176,12 @@ omarchy-link tailscale on|off|status|acl
 omarchy-link tv logs | diagnostics | backup [FILE] | restore FILE | keepalive [auto|on|off] | home
 ```
 
-Guides: [OmarchyTV 2.21](../../docs/OMARCHYTV-2.21-GUIDE.md), [remote access and AI agents](../../docs/REMOTE-AND-AI-GUIDE.md),
-[integrations reference](../../docs/INTEGRATIONS.md).
-
 GrokBot Office (OmarchyTV 2.20): Claude and ChatGPT bots, their keys and spend are in
-[docs/OFFICE.md](docs/OFFICE.md).
+[docs/OFFICE.md](docs/OFFICE.md). Broader OmarchyTV guides (2.21, remote access, integrations)
+live in the [OmarchyTV repository](https://github.com/piermark/omarchytv/tree/main/docs).
 
 `omarchy-link status --waybar` prints Waybar-style JSON (`text`, `tooltip`, `class`:
 connected / screensaver / offline / unpaired) for custom bar modules. Exit code 3 means "not paired".
-
-Widget keyboard shortcuts while its panel is open: `H` home, `B` back, `P` play/pause, `+`/`-` volume,
-`M` mute, `A` apps, `T` sync theme, `R` rescan.
 
 ### Run it as a service
 
@@ -176,7 +237,9 @@ Keys, when you choose to use API providers, are referenced (`env:NAME`, `file:PA
   (see PROTOCOL.md §9).
 - The TV can't run commands on the PC. "PC" shortcuts are ids mapped to commands you wrote, and
   they ask for confirmation by default. The assistant runs AI CLIs with tools and MCP off, in an empty temp dir.
+- The pairing code and the LG/Samsung ask code are never shown whole in the widget (two characters, then dots).
 - State: `~/.local/state/omarchy-link/pairing.json` (chmod 600).
+- Port 8765 is opened only while the LG / Samsung bridge, started from its button, is running.
 
 ## Remove
 
@@ -191,11 +254,20 @@ rm -rf ~/.config/omarchy-link ~/.local/state/omarchy-link ~/.cache/omarchy-link
 
 ## For the TV side and contributors
 
+- [docs/GUIDE.md](docs/GUIDE.md) is the widget tour (all 11 tabs, screenshots, pairing, the
+  bridge, troubleshooting and privacy).
+- [docs/plugin-roadmap.md](docs/plugin-roadmap.md) is what the widget cannot do yet, and what
+  the TV would need first.
 - [docs/PROTOCOL.md](docs/PROTOCOL.md) is the exact wire spec the launcher implements, with test vectors in `docs/vectors.json`.
 - `mock/mock_tv.py` is a complete mock TV implementing PROTOCOL.md:
   `python3 mock/mock_tv.py --data /tmp/tv --port 47800 --mdns --simulate` prints its pairing code.
-- Tests: `tests/run.sh` covers crypto vectors, pairing, auth, theme, widgets, credits, the assistant over the link, and mDNS.
+- Tests: `tests/run.sh` covers crypto vectors, pairing, auth, theme, widgets, credits, the assistant over the link, and mDNS;
+  `tests/test_bar_features.py` runs every bar widget action end to end against the mock TV (or the real LG bridge,
+  or the CLI with recording stand-ins where only systemd / Hyprland could run it).
+
+Something missing or broken? [Open a GitHub issue](https://github.com/piermark/omarchytv-plugin/issues).
+The same repository is on [GitLab](https://gitlab.com/piermark/omarchytv-plugin).
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Omarchy is © its authors. This is an independent community plugin.
+MIT. See [LICENSE](LICENSE). Omarchy is © its authors. This is an unofficial community plugin, built on Omarchy.

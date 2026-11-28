@@ -1,5 +1,42 @@
 # Changelog
 
+## [2.23.0] — not released yet (`versionCode 32`; webOS 2.23.0, Tizen 2.23.0, PC plugins 2.23.0)
+
+### The bar becomes the TV's remote
+
+- **Arrows and OK on the whole TV** (Android 13+, the OmarchyTV remote service), the TV's settings and quick
+  settings, **blank the screen** (not standby), the **TV's own microphone** from the PC (the words go to the ask).
+- **Channels and inputs**: channel up / down and by number on TVs with a tuner (allow "Channels for the PC" in
+  Settings › PC link), HDMI and other passthrough inputs. The **lights hub**: its status and "Paint now".
+- **LG and Samsung: the TV's own remote.** `omarchy-tv native pair --lg | --samsung HOST` once (answer the TV's
+  prompt), then the bar's Remote and Apps tabs drive the TV itself: arrows and OK in every app, volume, channels,
+  number keys, other apps, typing into its search fields. The pairing secret and the pinned TV certificate stay in a
+  0600 file on the PC.
+- **TV mode**: SUPER+ALT+T and the PC keyboard is the remote until Esc (`omarchy-link tv-keys install --apply`).
+- **Tell the TV**: "metti Netflix e abbassa le luci" becomes a plan you see before it runs; plain words work
+  without an AI, the PC's AI plans the rest, and it can only use the remote's steps (never power).
+- **Macros**: Cinema, Night, Party, Pause all and your own, one click in the bar or `omarchy-link macro run`.
+- **Agents drive the TV**: MCP `tv_remote_steps`, `tv_macro_run` (control), `tv_remote_plan`, `tv_macro_list` (read).
+- **Camera from the PC**: the webcam and microphone in an OmarchyTV call screen (Screen › Camera on the TV,
+  `omarchy-link camera`). WebRTC straight from the PC's browser to the TV on the LAN, never recorded; the TV asks
+  every call (Don't allow has the focus) and shows a red badge while it runs. Other TV apps do not see it.
+- **More AIs**: Gemini, Hermes and Ollama bots in the GrokBot Office (no key, on the tools set up on the PC), on
+  Android and webOS; DeepSeek and OpenRouter as ask entries of their own.
+- `omarchy-tv adb-key`: one key over ADB, advanced and opt-in (CLI only).
+
+### Fixed
+
+- **Casting a photo or a file, and pushing a theme ZIP, failed on TVs with encryption on** (415, since 2.13): the PC
+  sealed those uploads, but the TV writes them to disk as they arrive and never decrypts them. They now go signed,
+  not sealed; everything else stays encrypted. PC side only: works with every OmarchyTV version.
+
+### Protocol
+
+`POST /v1/assistant/listen`, `GET /v1/lights`, `POST /v1/lights/push`, `GET/POST /v1/tv/channels|channel`,
+`GET/POST /v1/tv/inputs|input`, `POST /v1/rtc`, `GET /v1/rtc`, `POST /v1/rtc/hangup`; keys `up` … `select`,
+`settings`, `notifications`, `sleep_lock`; capabilities `lights`, `assistant:listen`, `tv:channels`, `tv:inputs`,
+`media:camera-in`. The bridge: `/v1/native/*`. See `pc-plugin/omarchy-link/docs/PROTOCOL.md`.
+
 ## [2.22.0] — 2026-11-25 (`versionCode 31`; webOS 2.22.0, Tizen 2.22.0, PC plugins 2.22.0)
 
 ### The TV that runs your AI

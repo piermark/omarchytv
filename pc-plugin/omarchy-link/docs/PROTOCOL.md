@@ -214,11 +214,64 @@ Anything else returns `404` (signed).
 | `home` | `startActivity` of the launcher (`FLAG_ACTIVITY_NEW_TASK \| CLEAR_TOP`) | always |
 | `play_pause` `play` `pause` `stop` `next` `previous` `rewind` `fast_forward` | `AudioManager.dispatchMediaKeyEvent` (down+up) | always |
 | `volume_up` `volume_down` `mute` | `AudioManager.adjustSuggestedStreamVolume(ADJUST_RAISE/LOWER/TOGGLE_MUTE, USE_DEFAULT_STREAM_TYPE, FLAG_SHOW_UI)` | always |
-| `back` (and later `up/down/left/right/select`) | `AccessibilityService.performGlobalAction(GLOBAL_ACTION_BACK)`. Needs the user to enable an "OmarchyTV remote" accessibility service. | only while enabled |
-| `power` `sleep` `wakeup` | not in v1 (needs system privileges or HDMI-CEC) | never |
+| `back` | `AccessibilityService.performGlobalAction(GLOBAL_ACTION_BACK)`. Needs the user to enable an "OmarchyTV remote" accessibility service. | only while enabled |
+| `up` `down` `left` `right` `select` | the same service, `GLOBAL_ACTION_DPAD_UP/DOWN/LEFT/RIGHT/CENTER` (API 33). Older Android TVs have no D-pad global action and answer 409. | only while enabled, Android 13+ |
+| `notifications` | the same service, `GLOBAL_ACTION_NOTIFICATIONS` (the quick settings panel) | only while enabled |
+| `settings` | `startActivity(Settings.ACTION_SETTINGS)`: the TV's own settings | always |
+| `sleep_lock` | the same service, `GLOBAL_ACTION_LOCK_SCREEN` (API 28): blanks the TV. It is not standby: the TV stays on and wakes with any key | only while enabled, Android 9+ |
+| `power` `sleep` `wakeup` | never: real standby needs system privileges or HDMI-CEC; waking from the PC would need the TV's MAC, which Android hides from apps (Android 11+) | never |
 
 A normal app cannot inject key events into other apps (`INJECT_EVENTS` is
 signature-only), so this is the exact set the launcher can honour.
+
+### The TV's own lights, microphone, channels and inputs (v2.23)
+
+Signed like every route; each answers `409 capability_missing` when the TV cannot do it right now.
+
+| Route | Body / answer | Capability |
+|---|---|---|
+| `GET /v1/lights` | `{hub: "hue" \| "homeassistant", configured, mode, brightness, status}`; no addresses, tokens or keys | `lights` |
+| `POST /v1/lights/push` | the TV's "Push" row: the lights wear the theme now (409 when Ambilight is off) | `lights` |
+| `POST /v1/assistant/listen` | opens the TV's own voice prompt; the audio stays on the TV and the words arrive as the usual `ask` event | `assistant:listen` |
+| `GET /v1/tv/channels` | `{channels: [{id, number, name, input}]}`, ≤ 500, browsable only (TvContract, `READ_TV_LISTINGS` allowed by the owner) | `tv:channels` |
+| `POST /v1/tv/channel` | exactly one of `{id}`, `{number: "5" \| "5-1"}`, `{step: 1 \| -1}`; tunes with `ACTION_VIEW` on the channel URI. 404 unknown, 409 for a step with no channel tuned by OmarchyTV yet | `tv:channels` |
+| `GET /v1/tv/inputs` | `{inputs: [{id, label, type: hdmi \| tuner \| composite \| …, passthrough}]}` (TvInputManager) | `tv:inputs` |
+| `POST /v1/tv/input` | `{id}`: passthrough inputs only (`buildChannelUriForPassthroughInput`); 404 unknown, 409 not switchable | `tv:inputs` |
+
+### Camera from the PC (v2.23)
+
+Capability `media:camera-in` (Android 8+ with a WebView). One call at a time; the TV only receives.
+
+| Route | Body / answer |
+|---|---|
+| `POST /v1/rtc` | `{sdp}`: a WebRTC offer, plain SDP ≤ 48 KiB, all ICE candidates in it (no trickle). Answers `{id, state: "consent"}` and opens the call screen, which asks the owner. 409 without WebRTC |
+| `GET /v1/rtc` | `{id, state: consent \| answered \| declined \| ended, answer?, reason?}`; an ask left two minutes is `declined` |
+| `POST /v1/rtc/hangup` | ends the call; leaving the call screen (Back, Home) ends it too |
+
+`omarchy-link camera` serves the capture page on `127.0.0.1` behind a random path (Host checked), opens it in the
+browser and relays these three calls. Media goes browser to TV on the LAN, never through omarchy-link, never
+recorded. While the call runs the TV shows a red "camera and mic from the PC" badge.
+
+### The LG / Samsung TV's own remote, on the bridge (v2.23)
+
+`omarchy-tv webos-serve` (port 8765), the agents' key (`X-Omarchy-Agent`), LAN peers only. The bridge talks to the
+TV paired with `omarchy-tv native pair --lg HOST | --samsung HOST`: LG SSAP on wss :3001 (ws :3000) with an
+unsigned PROMPT manifest, Samsung's `samsung.remote.control` channel on wss :8002. The TV's certificate is
+pinned at pairing (SHA-256); the client key or token and the pin stay in `~/.config/omarchy-tv/native-remote.json`
+(0600) and are never answered.
+
+| Route | Body / answer |
+|---|---|
+| `GET /v1/native` | `{paired, kind: lg \| samsung, host, capabilities}` |
+| `POST /v1/native/pair` | `{kind, host}`: the TV shows its allow prompt (up to a minute) |
+| `POST /v1/native/forget` | drops the pairing |
+| `POST /v1/native/key` | `{key}`: home back up down left right select play pause stop next previous rewind fast_forward volume_up volume_down mute settings input info channel_up channel_down 0-9. Never power |
+| `POST /v1/native/launch` | `{id}`: an app id from `GET /v1/native/apps` (`{apps: [{id, label}]}`) |
+| `POST /v1/native/channel` | `{step: 1 \| -1}` |
+| `POST /v1/native/text` | `{text ≤ 500, enter}`: into the focused text field (LG `insertText`, Samsung `SendInputString`) |
+
+400 bad input, 409 not paired or refused by the TV (an LG TV may refuse a permission of the unsigned manifest),
+502 the TV did not answer.
 
 ### Theme (`PUT /v1/theme`)
 

@@ -251,6 +251,7 @@
     <string name="home_service_desc">Avaa OmarchyTV:n, kun Koti näyttää television oman aloitusnäytön. Se näkee vain, mikä aloitusnäyttö avautui, eikä lue näytöltä mitään.</string>
     <string name="set_home_override">Koti-painike avaa OmarchyTV:n</string>
     <string name="link_usage">Käyttötietojen käyttöoikeus (nykyinen sovellus)</string>
+    <string name="link_channels">Kanavat tietokoneelle</string>
     <string name="link_share_theme">Jaa teema verkon sovelluksille</string>
     <string name="link_keep_alive">Pidä Link tavoitettavissa käynnistyksen jälkeen</string>
     <string name="link_tailscale">Salli Tailscale (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse-paneelit</string>
     <string name="ss_pulse_racing">kilpa-ajopaneeli Pulsessa</string>
     <string name="ss_pulse_graphics">Pulse-grafiikka</string>
+    <string name="rtc_title">Kamera tietokoneelta</string>
+    <string name="rtc_ask">Omarchy-tietokoneesi haluaa näyttää kameransa ja mikrofoninsa tässä televisiossa, vain tässä näkymässä. Sallitaanko tämä puhelu?</string>
+    <string name="rtc_allow">Salli</string>
+    <string name="rtc_deny">Älä salli</string>
+    <string name="rtc_badge">KAMERA JA MIKROFONI TIETOKONEELTA</string>
 </resources>

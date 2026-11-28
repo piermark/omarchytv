@@ -3847,6 +3847,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
             return false;
         });
+        if (TvTuner.hasTif(this) && android.os.Build.VERSION.SDK_INT >= 26) {   // v2.23 channels from the PC: the owner's yes on the TV
+            p.add(str(R.string.link_channels), str(TvTuner.listingsAllowed(this) ? R.string.on : R.string.off), r -> {
+                if (!TvTuner.listingsAllowed(this)) requestPermissions(new String[]{"android.permission.READ_TV_LISTINGS"}, REQ_TV_LISTINGS);
+                else open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())));
+                return false;
+            });
+        }
         return p;
     }
 
@@ -5665,9 +5672,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         voiceSearch.start();
     }
 
+    static final int REQ_TV_LISTINGS = 61;
+
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
+        if (req == REQ_TV_LISTINGS) OmarchyLink.statusChanged();
         if (voiceSearch != null) voiceSearch.onRequestPermissionsResult(req, res);
     }
 

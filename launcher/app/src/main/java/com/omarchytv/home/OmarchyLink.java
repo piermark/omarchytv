@@ -1064,7 +1064,16 @@ public final class OmarchyLink implements LinkServer.Host {
             for (String c : new String[]{"theme", "wallpaper", "widgets", "ai", "apps", "launch", "events", "key:home",
                     "key:play_pause", "key:play", "key:pause", "key:stop", "key:next", "key:previous", "key:rewind",
                     "key:fast_forward", "key:volume_up", "key:volume_down", "key:mute"}) caps.put(c);
-            if (OmarchyRemote.enabled()) caps.put("key:back");
+            caps.put("key:settings");
+            com.omarchytv.home.lights.LightsHub lh = com.omarchytv.home.lights.Lights.current(app);   // v2.23
+            if (lh != null && lh.configured()) caps.put("lights");
+            if (android.speech.SpeechRecognizer.isRecognitionAvailable(app)) caps.put("assistant:listen");
+            if (TvTuner.listingsAllowed(app)) caps.put("tv:channels");
+            if (TvTuner.hasTif(app)) caps.put("tv:inputs");
+            if (rtcAvailable()) caps.put("media:camera-in");
+            if (OmarchyRemote.enabled()) caps.put("key:back").put("key:notifications");
+            if (OmarchyRemote.lockAvailable()) caps.put("key:sleep_lock");
+            if (OmarchyRemote.dpadAvailable()) caps.put("key:up").put("key:down").put("key:left").put("key:right").put("key:select");
             if (!LauncherConfig.get(app).aiProviders.isEmpty()) caps.put("ai-ask");
             JSONObject fg = null;
             String pkg = null, source = "launcher";
@@ -1136,6 +1145,89 @@ public final class OmarchyLink implements LinkServer.Host {
         return true;
     }
 
+    // ---- v2.23 lights, the microphone, channels and inputs for the paired PC ----
+    @Override
+    public JSONObject lights() {
+        com.omarchytv.home.lights.LightsHub h = com.omarchytv.home.lights.Lights.current(app);
+        if (h == null) return null;
+        LauncherConfig cfg = LauncherConfig.get(app);
+        try {
+            return new JSONObject().put("hub", h.id()).put("configured", h.configured()).put("mode", cfg.ambilightMode)
+                    .put("brightness", cfg.ambilightBrightness).put("status", h.configured() ? com.omarchytv.home.link.ChannelPick.clean(h.test(), 80) : "not set up");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Override
+    public boolean lightsPush() {
+        com.omarchytv.home.lights.LightsHub h = com.omarchytv.home.lights.Lights.current(app);
+        if (h == null || !h.configured() || "off".equals(LauncherConfig.get(app).ambilightMode)) return false;
+        AmbilightController.paintHub(app, false);
+        return true;
+    }
+
+    @Override
+    public boolean listen() {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(app)
+                && new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(app.getPackageManager()) == null) return false;
+        main.post(() -> {
+            try {
+                app.startActivity(new Intent(app, AskActivity.class).putExtra("voice", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "listen: " + e);
+            }
+        });
+        log("listen on the TV");
+        return true;
+    }
+
+    /** v2.23 the PC's camera: open the call screen (it asks the owner, then answers the PC's offer). */
+    @Override
+    public boolean rtcRing(String callId) {
+        if (!rtcAvailable()) return false;
+        main.post(() -> {
+            try {
+                app.startActivity(new Intent(app, RtcActivity.class).putExtra(RtcActivity.EXTRA_ID, callId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "rtc: " + e);
+                com.omarchytv.home.link.RtcCall.declined(callId, "the TV could not open the call screen");
+            }
+        });
+        log("camera from the PC: asking on the TV");
+        return true;
+    }
+
+    /** A WebView with WebRTC (Android 8+ ships a Chromium WebView that has it). */
+    private boolean rtcAvailable() {
+        if (android.os.Build.VERSION.SDK_INT < 26) return false;
+        try {
+            return android.webkit.WebView.getCurrentWebViewPackage() != null;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    @Override
+    public JSONArray tvChannels() {
+        return TvTuner.channels(app);
+    }
+
+    @Override
+    public int tvChannel(JSONObject b) {
+        return TvTuner.tune(app, b);
+    }
+
+    @Override
+    public JSONArray tvInputs() {
+        return TvTuner.inputs(app);
+    }
+
+    @Override
+    public int tvInput(String id) {
+        return TvTuner.switchTo(app, id);
+    }
+
     @Override
     public int key(String key) {
         AudioManager am = app.getSystemService(AudioManager.class);
@@ -1154,9 +1246,28 @@ public final class OmarchyLink implements LinkServer.Host {
                 return 200;
             case "back":
                 return OmarchyRemote.back() ? 200 : 409;
+            case "up":
+            case "down":
+            case "left":
+            case "right":
+            case "select":   // the accessibility service's D-pad actions, Android 13+
+                return OmarchyRemote.dpad(key) ? 200 : 409;
+            case "notifications":
+                return OmarchyRemote.notifications() ? 200 : 409;
+            case "sleep_lock":   // blanks the screen; "sleep" stays "never" (real standby)
+                return OmarchyRemote.lock() ? 200 : 409;
+            case "settings":
+                main.post(() -> {
+                    try {
+                        app.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (RuntimeException e) {
+                        Log.w(TAG, "settings: " + e);
+                    }
+                });
+                return 200;
             default:
                 int code = mediaKey(key);
-                if (code == 0 || am == null) return 409;   // up/down/left/right/select, power...: not in v1
+                if (code == 0 || am == null) return 409;   // power, sleep, wakeup: never (system privileges or HDMI-CEC)
                 long t = SystemClock.uptimeMillis();
                 am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
                 am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));

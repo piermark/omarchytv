@@ -251,6 +251,7 @@
     <string name="home_service_desc">Открывает OmarchyTV, когда «Домой» показывает родной главный экран телевизора. Видит только, какой главный экран открылся, и ничего не считывает с экрана.</string>
     <string name="set_home_override">Кнопка «Домой» открывает OmarchyTV</string>
     <string name="link_usage">Доступ к истории использования (текущее приложение)</string>
+    <string name="link_channels">Каналы для компьютера</string>
     <string name="link_share_theme">Делиться темой с приложениями в сети</string>
     <string name="link_keep_alive">Link доступен после запуска</string>
     <string name="link_tailscale">Разрешить Tailscale (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">Панели Pulse</string>
     <string name="ss_pulse_racing">панель гонок в Pulse</string>
     <string name="ss_pulse_graphics">Графика Pulse</string>
+    <string name="rtc_title">Камера с компьютера</string>
+    <string name="rtc_ask">Ваш компьютер Omarchy хочет показать свою камеру и микрофон на этом телевизоре, только на этом экране. Разрешить для этого звонка?</string>
+    <string name="rtc_allow">Разрешить</string>
+    <string name="rtc_deny">Не разрешать</string>
+    <string name="rtc_badge">КАМЕРА И МИКРОФОН С КОМПЬЮТЕРА</string>
 </resources>

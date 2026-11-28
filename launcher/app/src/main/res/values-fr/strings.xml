@@ -251,6 +251,7 @@
     <string name="home_service_desc">Ouvre OmarchyTV quand Accueil affiche l\'écran d\'accueil d\'origine du téléviseur. Il voit seulement quel écran d\'accueil s\'est ouvert et ne lit rien à l\'écran.</string>
     <string name="set_home_override">Le bouton Accueil ouvre OmarchyTV</string>
     <string name="link_usage">Accès à l\'utilisation (app en cours)</string>
+    <string name="link_channels">Chaînes pour le PC</string>
     <string name="link_share_theme">Partager le thème avec les apps du réseau</string>
     <string name="link_keep_alive">Garder Link joignable après le démarrage</string>
     <string name="link_tailscale">Autoriser Tailscale (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">Panneaux Pulse</string>
     <string name="ss_pulse_racing">panneau courses sur Pulse</string>
     <string name="ss_pulse_graphics">Graphismes Pulse</string>
+    <string name="rtc_title">Caméra du PC</string>
+    <string name="rtc_ask">Votre PC Omarchy veut afficher sa caméra et son micro sur ce téléviseur, dans cet écran uniquement. Autoriser pour cet appel ?</string>
+    <string name="rtc_allow">Autoriser</string>
+    <string name="rtc_deny">Ne pas autoriser</string>
+    <string name="rtc_badge">CAMÉRA ET MICRO DU PC</string>
 </resources>

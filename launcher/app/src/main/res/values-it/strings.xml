@@ -251,6 +251,7 @@
     <string name="home_service_desc">Apre OmarchyTV quando Home mostra la home della TV. Vede solo quale home si è aperta e non legge nulla dallo schermo.</string>
     <string name="set_home_override">Il tasto Home apre OmarchyTV</string>
     <string name="link_usage">Accesso utilizzo (app attuale)</string>
+    <string name="link_channels">Canali per il PC</string>
     <string name="link_share_theme">Condividi il tema con le app della rete</string>
     <string name="link_keep_alive">Link raggiungibile dopo l\'avvio</string>
     <string name="link_tailscale">Consenti Tailscale (tailnet)</string>
@@ -666,4 +667,9 @@
     <string name="ss_pulse_panels">Pannelli Pulse</string>
     <string name="ss_pulse_racing">pannello corse su Pulse</string>
     <string name="ss_pulse_graphics">Grafica di Pulse</string>
+    <string name="rtc_title">Fotocamera dal PC</string>
+    <string name="rtc_ask">Il tuo PC Omarchy vuole mostrare la sua fotocamera e il microfono su questa TV, solo in questa schermata. Consentire per questa chiamata?</string>
+    <string name="rtc_allow">Consenti</string>
+    <string name="rtc_deny">Non consentire</string>
+    <string name="rtc_badge">FOTOCAMERA E MICROFONO DAL PC</string>
 </resources>

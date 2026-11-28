@@ -251,6 +251,7 @@
     <string name="home_service_desc">Åbner OmarchyTV, når Hjem viser tv\'ets egen startskærm. Den ser kun, hvilken startskærm der åbnede, og læser intet på skærmen.</string>
     <string name="set_home_override">Hjem-knappen åbner OmarchyTV</string>
     <string name="link_usage">Adgang til forbrug (aktuel app)</string>
+    <string name="link_channels">Kanaler til pc\'en</string>
     <string name="link_share_theme">Del temaet med apps på netværket</string>
     <string name="link_keep_alive">Hold Link tilgængelig efter opstart</string>
     <string name="link_tailscale">Tillad Tailscale (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse-paneler</string>
     <string name="ss_pulse_racing">motorsportpanel i Pulse</string>
     <string name="ss_pulse_graphics">Pulse-grafik</string>
+    <string name="rtc_title">Kamera fra pc\'en</string>
+    <string name="rtc_ask">Din Omarchy-pc vil vise sit kamera og sin mikrofon på dette tv, kun på denne skærm. Tillad for dette opkald?</string>
+    <string name="rtc_allow">Tillad</string>
+    <string name="rtc_deny">Tillad ikke</string>
+    <string name="rtc_badge">KAMERA OG MIKROFON FRA PC\'EN</string>
 </resources>

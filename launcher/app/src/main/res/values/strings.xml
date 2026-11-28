@@ -284,6 +284,7 @@
     <string name="home_service_desc">Opens OmarchyTV when Home shows the TV\'s own home screen. It only sees which home screen opened and reads nothing on screen.</string>
     <string name="set_home_override">Home button opens OmarchyTV</string>
     <string name="link_usage">Usage access (current app)</string>
+    <string name="link_channels">Channels for the PC</string>
     <string name="link_share_theme">Share theme with apps on the network</string>
     <string name="link_keep_alive">Keep Link reachable after boot</string>
     <string name="link_tailscale">Allow Tailscale (tailnet)</string>
@@ -715,4 +716,9 @@
     <string name="radio_animated_auto">auto</string>
     <string name="radio_animated_on">yes</string>
     <string name="radio_animated_off">no</string>
+    <string name="rtc_title">Camera from the PC</string>
+    <string name="rtc_ask">Your Omarchy PC wants to show its camera and microphone on this TV, in this screen only. Allow for this call?</string>
+    <string name="rtc_allow">Allow</string>
+    <string name="rtc_deny">Don\'t allow</string>
+    <string name="rtc_badge">CAMERA AND MIC FROM THE PC</string>
 </resources>

@@ -33,11 +33,175 @@ JSON_MAX = 64 * 1024
 JPEG_MAX = 8 * 1024 * 1024
 SKEW = 120
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause", "stop",
-        "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute"}
+        "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute", "settings", "notifications", "sleep_lock"}
+# v2.23, off unless a test (or --tv-223) turns them on: what an Android 13 TV with a tuner and a lights hub reports
+TV_223 = ["key:up", "key:down", "key:left", "key:right", "key:select", "key:settings", "key:notifications", "key:sleep_lock",
+          "lights", "assistant:listen", "tv:channels", "tv:inputs", "media:camera-in"]
+CHANNELS = [{"id": 11, "number": "1", "name": "Demo One", "input": "tuner.local"},
+            {"id": 12, "number": "5-1", "name": "Demo Five", "input": "tuner.local"},
+            {"id": 13, "number": "20", "name": "Demo Twenty", "input": "tuner.local"}]
+INPUTS = [{"id": "hdmi1", "label": "HDMI 1", "type": "hdmi", "passthrough": True},
+          {"id": "hdmi2", "label": "HDMI 2", "type": "hdmi", "passthrough": True},
+          {"id": "tuner.local", "label": "TV", "type": "tuner", "passthrough": False}]
 CAPS = ["theme", "wallpaper", "widgets", "ai", "apps", "launch",
         "key:home", "key:back", "key:play_pause", "key:play", "key:pause", "key:stop", "key:next",
         "key:previous", "key:rewind", "key:fast_forward", "key:volume_up", "key:volume_down", "key:mute",
         "events"]
+
+
+STUDIO_ROOTS = {"teletext", "guide", "live", "shift", "briefing", "debate", "skills", "scenes", "scene", "ha"}
+TT_COLORS = {"white", "red", "green", "yellow", "blue", "magenta", "cyan"}
+
+
+class Studio:
+    """v2.22 AI features kept by the launcher (docs/PROTOCOL.md §6): Televideo AI, the Guide, AI LIVE, the night
+    shift, the morning briefing, skills, scenes and Home Assistant. Memory only, the same bodies and errors."""
+
+    def __init__(self):
+        self.teletext = {}       # "101" -> {page, title, lines, by, at}
+        self.guide = []          # [{id, kind, agent, title, detail, start, end, state}]
+        self.live = {"agents": [], "events": []}
+        self.shift = {"state": "none"}
+        self.briefing = {"state": "none"}
+        self.skills_catalog = [
+            {"id": "night-shift", "name": "Night shift", "author": "omarchytv", "version": "1",
+             "description": "The TV as a night worker", "permissions": ["notify", "widgets"]},
+            {"id": "homelab", "name": "Homelab dashboard", "author": "omarchytv", "version": "1",
+             "description": "Your servers on a Home page", "permissions": ["widgets"]},
+            {"id": "movie-night", "name": "Movie night", "author": "omarchytv", "version": "1",
+             "description": "Lights down, Cinemarchy up", "permissions": ["ha", "apps"]}]
+        self.skills_installed = {}
+        self.skill_asks = []      # install requests shown on the TV (the owner answers there)
+        self.scenes = {}
+        self.scene_runs = []
+        self.ha = {"configured": False, "reachable": False, "version": None, "host": None, "entities": []}
+        self.ha_runs = []
+        self.debates = {}
+        self.seq = 0
+
+    def handle(self, m: str, path: str, a: dict):
+        p, _, q = path.partition("?")
+        parts = p.split("/")[2:]
+        root, rest = parts[0], parts[1:]
+        now = int(time.time() * 1000)
+        if root == "teletext":
+            if not rest and m == "GET":
+                return 200, {"pages": [{k: v[k] for k in ("page", "title", "by", "at")} for _, v in sorted(self.teletext.items())],
+                             "max": 60}
+            if len(rest) == 1 and rest[0].isdigit():
+                n = int(rest[0])
+                if m == "GET":
+                    if n == 100:
+                        return 200, {"page": 100, "title": "INDEX", "by": "tv", "at": now,
+                                     "lines": [{"text": f"{k} {v['title']}"[:40], "color": "white"} for k, v in sorted(self.teletext.items())]}
+                    pg = self.teletext.get(str(n))
+                    return (200, pg) if pg else (404, {"error": "no_such_page"})
+                if not 101 <= n <= 899:
+                    return 400, {"error": "bad_page", "message": "101-899"}
+                if m == "DELETE":
+                    return (200, {"ok": True}) if self.teletext.pop(str(n), None) else (404, {"error": "no_such_page"})
+                if m == "PUT":
+                    title, lines = str(a.get("title", ""))[:32], a.get("lines")
+                    if not title or not isinstance(lines, list) or not 1 <= len(lines) <= 22:
+                        return 400, {"error": "bad_page"}
+                    out = []
+                    for x in lines:
+                        x = {"text": x} if isinstance(x, str) else x
+                        if not isinstance(x, dict) or len(str(x.get("text", ""))) > 40 or x.get("color", "white") not in TT_COLORS:
+                            return 400, {"error": "bad_line"}
+                        out.append({"text": str(x.get("text", "")), "color": x.get("color", "white")})
+                    if str(n) not in self.teletext and len(self.teletext) >= 60:
+                        return 409, {"error": "too_many_pages"}
+                    self.teletext[str(n)] = {"page": n, "title": title, "lines": out, "by": "pc", "at": now}
+                    return 200, {"ok": True, "page": n}
+        if root == "guide":
+            if not rest and m == "GET":
+                return 200, {"programmes": self.guide, "now": now}
+            if not rest and m == "POST":
+                title = str(a.get("title", ""))[:60]
+                if not title:
+                    return 400, {"error": "bad_programme"}
+                self.seq += 1
+                pr = {"id": f"p{self.seq}", "kind": "agent", "agent": a.get("from") or "pc", "title": title,
+                      "detail": str(a.get("detail", ""))[:200], "start": now, "end": now + 3600_000, "state": "next",
+                      "now": "on_air"}
+                self.guide.append(pr)
+                return 200, {"programme": {"id": pr["id"]}}
+            if len(rest) == 1:
+                pr = next((x for x in self.guide if x["id"] == rest[0]), None)
+                if not pr:
+                    return 404, {"error": "no_such_programme"}
+                if m == "DELETE":
+                    self.guide.remove(pr)
+                    return 200, {"ok": True}
+                if m == "POST" and a.get("state") in ("on_air", "done", "failed", "cancelled"):
+                    pr["state"] = a["state"]
+                    return 200, {"ok": True}
+        if root == "live" and m == "GET":
+            return 200, self.live
+        if root == "shift":
+            if not rest and m == "GET":
+                return 200, self.shift
+            if rest == ["end"] and m == "POST":
+                if self.shift.get("state") != "running":
+                    return 409, {"error": "no_shift"}
+                self.shift = dict(self.shift, state="ended")
+                return 200, {"ok": True}
+        if root == "briefing":
+            if not rest and m == "GET":
+                return 200, self.briefing
+            if rest == ["show"] and m == "POST":
+                if self.briefing.get("state") == "none":
+                    return 409, {"error": "no_briefing"}
+                self.briefing["shownAt"] = now
+                return 200, {"ok": True}
+        if root == "skills":
+            if not rest and m == "GET":
+                return 200, {"catalog": self.skills_catalog, "installed": self.skills_installed}
+            if len(rest) == 2 and rest[1] == "install" and m == "POST":
+                if rest[0] not in {x["id"] for x in self.skills_catalog}:
+                    return 404, {"error": "no_such_skill"}
+                self.skill_asks.append(rest[0])        # the TV shows it; only the owner installs
+                return 200, {"ok": True, "state": "asked"}
+            if len(rest) == 1 and m == "DELETE":
+                return (200, {"ok": True}) if self.skills_installed.pop(rest[0], None) else (404, {"error": "not_installed"})
+        if root == "debate":
+            if not rest and m == "POST":
+                topic = str(a.get("topic", ""))[:160]
+                if not topic:
+                    return 400, {"error": "bad_debate"}
+                self.seq += 1
+                d = {"id": f"d{self.seq}", "topic": topic, "state": "open", "entries": []}
+                self.debates[d["id"]] = d
+                return 200, {"debate": {"id": d["id"], "state": "open", "entries": []}}
+            if len(rest) == 1 and m == "GET":
+                d = self.debates.get(rest[0])
+                return (200, d) if d else (404, {"error": "no_such_debate"})
+        if root == "scenes" and m == "GET":
+            return 200, {"scenes": self.scenes}
+        if root == "scene" and rest == ["run"] and m == "POST":
+            name = a.get("name")
+            if name not in self.scenes:
+                return 404, {"error": "no_such_scene"}
+            self.scene_runs.append(name)
+            return 200, {"results": [{"step": i, "ok": True} for i, _ in enumerate(self.scenes[name]["steps"])]}
+        if root == "ha":
+            if rest == ["status"] and m == "GET":
+                return 200, {k: self.ha[k] for k in ("configured", "reachable", "version", "host")}
+            if rest == ["states"] and m == "GET":
+                if not self.ha["configured"]:
+                    return 409, {"error": "ha_not_configured"}
+                dom = dict(x.split("=", 1) for x in q.split("&") if "=" in x).get("domain", "")
+                return 200, {"entities": [e for e in self.ha["entities"] if not dom or e["entity_id"].startswith(dom + ".")]}
+            if rest == ["run"] and m == "POST":
+                e = next((x for x in self.ha["entities"] if x["entity_id"] == a.get("entity_id")), None)
+                if not e:
+                    return 404, {"error": "no_such_entity"}
+                self.ha_runs.append(e["entity_id"])
+                if e["entity_id"].split(".")[0] in ("light", "switch", "fan", "input_boolean"):
+                    e["state"] = "off" if e["state"] == "on" else "on"
+                return 200, {"ok": True}
+        return 404, {"error": "not_found"}
 
 
 class MockTV:
@@ -46,6 +210,11 @@ class MockTV:
                  cast_kinds=("url", "youtube", "video", "audio", "image", "text"), cast_play: bool = True,
                  pair_limit: bool = False):
         self.data_dir = Path(data_dir)
+        self.extra_caps: list = []   # v2.23: TV_223 or a part of it
+        self.channel = -1
+        self.listened = 0
+        self.lights_pushed = 0
+        self.rtc, self.rtc_seq, self.rtc_consent, self.hangups = None, 0, "allow", 0
         (self.data_dir / "internal").mkdir(parents=True, exist_ok=True, mode=0o700)
         (self.data_dir / "files" / "link").mkdir(parents=True, exist_ok=True)
         self.secrets_file = self.data_dir / "internal" / "link.json"   # = Context.getFilesDir() on Android
@@ -74,6 +243,8 @@ class MockTV:
         self.cast_controls: list = []
         self.cast_fetched: dict = {}        # id -> bytes the "player" got from the PC
         self.cast_live_bytes = 4096         # a live stream is read this far, then "stopped"
+        self.studio_data = Studio()
+        self.now_playing = None             # GET /v1/state nowPlaying {title, artist, source}, set by --now-playing
         self.state = {"foreground": {"package": "com.omarchytv.home", "label": "OmarchyTV"},
                       "homeVisible": True, "screensaver": False, "screenOn": True}
         self.apps = [
@@ -234,9 +405,13 @@ class MockTV:
                 return msg
         return {"type": "timeout"}
 
+    def studio(self, m: str, path: str, a: dict):
+        with self.lock:
+            return self.studio_data.handle(m, path, a)
+
     def status(self) -> dict:
         return {**self.state, "tvId": self.tv_id, "name": self.name, "launcherVersion": "mock",
-                "protocol": 1, "capabilities": CAPS + (["ai-ask"] if self.config().get("link", {}).get("aiProviders") else [])
+                "protocol": 1, "capabilities": CAPS + list(self.extra_caps) + (["ai-ask"] if self.config().get("link", {}).get("aiProviders") else [])
                 + (["cast", "cast-upload"] if self.cast_enabled else []) + ["agents"],
                 "time": int(time.time()),
                 **({"castKinds": self.cast_kinds, "castUploadMax": self.cast_upload_max} if self.cast_enabled else {})}
@@ -416,15 +591,26 @@ class Handler(BaseHTTPRequestHandler):
             ("POST", "/v1/cast"): self._cast, ("PUT", "/v1/cast/file"): self._cast_file,
             ("POST", "/v1/cast/control"): self._cast_control,
             ("PUT", "/v1/plugins/grokbot"): self._grokbot_put,
-            ("POST", "/v1/notify"): self._notify,
+            ("POST", "/v1/notify"): self._notify, ("GET", "/v1/state"): self._state_get,
             ("POST", "/v1/tokens"): self._token_add, ("GET", "/v1/tokens"): self._token_list,
             ("POST", "/v1/ask"): self._ask, ("GET", "/v1/diagnostics"): self._diag,
             ("PUT", "/v1/link/keepalive"): self._keepalive,
             ("POST", "/v1/page"): self._page, ("DELETE", "/v1/page"): self._page_close,
             ("GET", "/v1/config"): lambda pc, a, b: (200, {"config": self.tv.config()}),
             ("PUT", "/v1/config"): self._config_put,
+            ("PUT", "/v1/office"): lambda pc, a, b: (setattr(self.tv, "office", a), (200, {"ok": True}))[1],
+            ("GET", "/v1/cinemarchy/library"): lambda pc, a, b: (200, {"items": getattr(self.tv, "library", [])}),
+            ("GET", "/v1/cinemarchy/iptv"): lambda pc, a, b: (200, getattr(self.tv, "iptv", {"playlists": [], "epg": ""})),
+            ("PUT", "/v1/cinemarchy/iptv"): lambda pc, a, b: (setattr(self.tv, "iptv", a), (200, {"ok": True}))[1],
             ("GET", "/v1/radio"): self._radio, ("POST", "/v1/radio"): self._radio, ("POST", "/v1/open"): self._open,
+            ("GET", "/v1/lights"): self._lights_get, ("POST", "/v1/lights/push"): self._lights_push,
+            ("POST", "/v1/assistant/listen"): self._listen,
+            ("GET", "/v1/tv/channels"): self._channels, ("POST", "/v1/tv/channel"): self._channel,
+            ("GET", "/v1/tv/inputs"): self._inputs, ("POST", "/v1/tv/input"): self._input,
+            ("POST", "/v1/rtc"): self._rtc_offer, ("GET", "/v1/rtc"): self._rtc_get, ("POST", "/v1/rtc/hangup"): self._rtc_hangup,
         }.get((method, path))
+        if not handler and path.split("?")[0].split("/")[2:3] and path.split("?")[0].split("/")[2] in STUDIO_ROOTS:
+            handler = lambda pc, a, b, m=method, p=path: self.tv.studio(m, p, a)
         if not handler and path == "/v1/pages" and method == "GET":
             handler = lambda pc, a, b: (200, {"pages": getattr(self.tv, "agent_pages", [])})
         if not handler and path.startswith("/v1/pages/"):
@@ -496,12 +682,107 @@ class Handler(BaseHTTPRequestHandler):
         return (200, {"ok": True}) if self.tv.open_app(str(payload.get("package", ""))) else \
             (404, {"error": "no_such_app"})
 
+    # ---- v2.23 lights, the TV's microphone, channels and inputs (PROTOCOL.md) ----
+    def _missing(self, what):
+        return 409, {"error": "capability_missing", "message": f"the TV has no {what}"}
+
+    def _lights_get(self, pc, a, b):
+        if "lights" not in self.tv.extra_caps:
+            return self._missing("lights hub")
+        amb = (self.tv.config().get("ambilight") or {})
+        return 200, {"hub": "homeassistant", "configured": True, "mode": amb.get("mode", "theme"),
+                     "brightness": amb.get("brightness", 70), "status": "ok · 3 lights"}
+
+    def _lights_push(self, pc, a, b):
+        if "lights" not in self.tv.extra_caps:
+            return self._missing("lights hub")
+        self.tv.lights_pushed += 1
+        return 200, {"ok": True}
+
+    def _listen(self, pc, a, b):
+        if "assistant:listen" not in self.tv.extra_caps:
+            return self._missing("speech recognizer")
+        self.tv.listened += 1
+        return 200, {"ok": True}
+
+    def _channels(self, pc, a, b):
+        if "tv:channels" not in self.tv.extra_caps:
+            return self._missing("channel listings")
+        return 200, {"channels": CHANNELS}
+
+    def _channel(self, pc, a, b):
+        if "tv:channels" not in self.tv.extra_caps:
+            return self._missing("channel listings")
+        given = [k for k in ("id", "number", "step") if k in a]
+        if len(given) != 1 or ("step" in a and a["step"] not in (1, -1)):
+            return 400, {"error": "bad_request", "message": "one of id, number or step (1 or -1)"}
+        ids = [c["id"] for c in CHANNELS]
+        if "id" in a:
+            if a["id"] not in ids:
+                return 404, {"error": "no_such_channel"}
+            self.tv.channel = a["id"]
+        elif "number" in a:
+            want = str(a["number"]).replace(".", "-")
+            hit = [c for c in CHANNELS if c["number"] == want or c["number"].startswith(want + "-")]
+            if not hit:
+                return 404, {"error": "no_such_channel"}
+            self.tv.channel = hit[0]["id"]
+        else:
+            if self.tv.channel not in ids:
+                return 409, {"error": "capability_missing", "message": "no current channel to step from"}
+            self.tv.channel = ids[(ids.index(self.tv.channel) + a["step"]) % len(ids)]
+        return 200, {"ok": True}
+
+    def _inputs(self, pc, a, b):
+        if "tv:inputs" not in self.tv.extra_caps:
+            return self._missing("TV Input Framework")
+        return 200, {"inputs": INPUTS}
+
+    # v2.23 the PC's camera: the mock "owner" answers at once (rtc_consent: "allow" | "deny" | "wait")
+    def _rtc_offer(self, pc, a, b):
+        if "media:camera-in" not in self.tv.extra_caps:
+            return self._missing("WebRTC")
+        sdp = str(a.get("sdp", ""))
+        if not sdp.startswith("v=0"):
+            return 400, {"error": "bad_request"}
+        self.tv.rtc_seq += 1
+        cid = f"c{self.tv.rtc_seq}"
+        self.tv.rtc = {"id": cid, "state": "consent", "offer": sdp}
+        if self.tv.rtc_consent == "allow":
+            self.tv.rtc.update(state="answered", answer="v=0\r\na=mock-answer\r\n")
+        elif self.tv.rtc_consent == "deny":
+            self.tv.rtc.update(state="declined", reason="declined on the TV")
+        return 200, {"id": cid, "state": "consent"}
+
+    def _rtc_get(self, pc, a, b):
+        r = self.tv.rtc or {"state": "ended"}
+        return 200, {k: v for k, v in r.items() if k != "offer"}
+
+    def _rtc_hangup(self, pc, a, b):
+        if self.tv.rtc:
+            self.tv.rtc["state"] = "ended"
+            self.tv.rtc.pop("answer", None)
+        self.tv.hangups += 1
+        return 200, {"ok": True}
+
+    def _input(self, pc, a, b):
+        if "tv:inputs" not in self.tv.extra_caps:
+            return self._missing("TV Input Framework")
+        hit = [i for i in INPUTS if i["id"] == a.get("id")]
+        if not hit:
+            return 404, {"error": "no_such_input"}
+        if not hit[0]["passthrough"]:
+            return 409, {"error": "capability_missing", "message": "only passthrough inputs"}
+        self.tv.input = hit[0]["id"]
+        return 200, {"ok": True}
+
     def _key(self, pc, payload, body):
         key = payload.get("key")
         if key not in KEYS:
             return 400, {"error": "bad_key"}
-        if "key:" + key not in CAPS:
+        if "key:" + key not in CAPS and "key:" + key not in self.tv.extra_caps:
             return 409, {"error": "capability_missing", "message": f"TV cannot send {key}"}
+        self.tv.keys = getattr(self.tv, "keys", []) + [key]
         if key == "home":
             self.tv.set_state(foreground={"package": "com.omarchytv.home", "label": "OmarchyTV"},
                               homeVisible=True, screensaver=False)
@@ -588,6 +869,13 @@ class Handler(BaseHTTPRequestHandler):
         self.tv.update_config(lambda j: j.setdefault("link", {}).update(agents=a, agentsAt=int(time.time())))
         return 200, {"ok": True}
 
+    def _state_get(self, pc, a, body):   # v2.21: what is on screen (docs/PROTOCOL.md §6, App API)
+        st = self.tv.state
+        screen = "off" if not st.get("screenOn", True) else "screensaver" if st.get("screensaver") \
+            else "home" if st.get("homeVisible") else "app"
+        return 200, {"screen": screen, "app": None if st.get("homeVisible") else st.get("foreground"),
+                     "nowPlaying": self.tv.now_playing, "launcherVersion": "mock", "time": int(time.time())}
+
     def _notify(self, pc, a, body):   # v2.21: shown only with agent alerts on (agentAlert)
         text = " ".join(str(a.get("text", "")).split())[:200]
         if not text:
@@ -672,7 +960,8 @@ class Handler(BaseHTTPRequestHandler):
         return 200, getattr(self.tv, "radio", None) or {"playing": False, "title": None, "artist": None}
 
     def _open(self, pc, a, body):
-        if a.get("target") not in ("home", "radiomarchy", "cinemarchy", "arcade", "office"):
+        if a.get("target") not in ("home", "radiomarchy", "cinemarchy", "arcade", "office",
+                                   "skill", "live", "replay", "teletext", "guide"):   # v2.22 targets
             return 400, {"error": "no_such_target"}
         self.tv.opened = a["target"]
         return 200, {"ok": True, "target": a["target"]}
@@ -859,9 +1148,16 @@ def main():
     ap.add_argument("--name", default="Mock BRAVIA KD-55XE9005")
     ap.add_argument("--mdns", action="store_true", help="answer _omarchytv._tcp on 224.0.0.251:5353")
     ap.add_argument("--simulate", action="store_true", help="cycle apps and the screensaver every 20 s")
+    ap.add_argument("--now-playing", default="", metavar="TITLE|ARTIST|SOURCE", help="what GET /v1/state reports")
     ap.add_argument("--ask", action="store_true", help="read questions from stdin and send them like '> ask'")
+    ap.add_argument("--tv-223", action="store_true", help="report the v2.23 extras: D-pad, settings, lights, listen, channels, inputs")
     a = ap.parse_args()
     tv = MockTV(Path(a.data), a.code, a.name, a.host, a.port).start(mdns_responder=a.mdns)
+    if a.tv_223:
+        tv.extra_caps = list(TV_223)
+    if a.now_playing:
+        t, ar, src = (a.now_playing.split("|") + ["", "", ""])[:3]
+        tv.now_playing = {"title": t, "artist": ar, "source": src}
     print(f"Mock OmarchyTV on {tv.host}:{tv.port}  code {tv.code[:3]} {tv.code[3:]}  id {tv.tv_id}", flush=True)
     if a.ask:
         threading.Thread(target=_ask_loop, args=(tv,), daemon=True).start()

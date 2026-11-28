@@ -52,7 +52,7 @@ public final class LinkServer {
 
     static final Set<String> KEYS = new HashSet<>(Arrays.asList("home", "back", "up", "down", "left", "right", "select",
             "play_pause", "play", "pause", "stop", "next", "previous", "rewind", "fast_forward",
-            "volume_up", "volume_down", "mute", "power", "sleep", "wakeup"));
+            "volume_up", "volume_down", "mute", "power", "sleep", "wakeup", "settings", "notifications", "sleep_lock"));
     static final Pattern WIDGET_ID = Pattern.compile("^[a-z0-9][a-z0-9._-]{0,47}$");
     static final Pattern PROVIDER_ID = Pattern.compile("^[a-z0-9][a-z0-9._-]{0,31}$");
     static final Pattern HEX_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
@@ -61,6 +61,47 @@ public final class LinkServer {
     /** What the server needs from the launcher. Called on server threads; implementations must be thread-safe. */
     public interface Host {
         /** v2.22 the studio: put the briefing or a debate on AI LIVE now ("briefing" | "debate", the debate's id). */
+        // ---- v2.23 the TV's own lights, microphone, channels and inputs (PROTOCOL.md) ----
+        /** {hub, configured, mode, brightness, status}: no secrets. Null: no lights hub on this TV. */
+        default JSONObject lights() {
+            return null;
+        }
+
+        /** Paint the lights with the theme now, as the TV's "Push" row. False: no hub, or Ambilight off. */
+        default boolean lightsPush() {
+            return false;
+        }
+
+        /** Open the TV's own voice prompt: the audio stays on the TV, the words come back as the usual ask. */
+        default boolean listen() {
+            return false;
+        }
+
+        /** [{id, number, name, input}] from TvContract; null when the TV has no listings or no permission. */
+        default JSONArray tvChannels() {
+            return null;
+        }
+
+        /** {id} | {number} | {step: 1 | -1}: 200, 404 unknown channel, 409 no channels or no current one. */
+        default int tvChannel(JSONObject b) {
+            return 409;
+        }
+
+        /** [{id, label, type, passthrough}] from TvInputManager; null on a TV without the TV Input Framework. */
+        default JSONArray tvInputs() {
+            return null;
+        }
+
+        /** 200, 404 unknown input, 409 not switchable (only passthrough inputs such as HDMI are). */
+        default int tvInput(String id) {
+            return 409;
+        }
+
+        /** v2.23 the PC's camera on the TV: open the call screen, which asks the owner first. False: no WebRTC here. */
+        default boolean rtcRing(String callId) {
+            return false;
+        }
+
         default boolean showStudio(String what, String arg) {
             return false;
         }
@@ -1251,6 +1292,58 @@ public final class LinkServer {
             if (!KEYS.contains(key)) return new Response(400, err("bad_key", "unknown key"));
             int s = host.key(key);
             return s == 200 ? new Response(200, ok()) : new Response(409, err("capability_missing", "the TV cannot send " + key + " right now"));
+        }
+        if ("GET".equals(m) && "/v1/lights".equals(p)) {   // v2.23
+            JSONObject l = host.lights();
+            return l == null ? new Response(409, err("capability_missing", "no lights hub on this TV")) : new Response(200, l);
+        }
+        if ("POST".equals(m) && "/v1/lights/push".equals(p)) {
+            return host.lightsPush() ? new Response(200, ok()) : new Response(409, err("capability_missing", "no lights hub, or Ambilight is off"));
+        }
+        if ("POST".equals(m) && "/v1/assistant/listen".equals(p)) {
+            return host.listen() ? new Response(200, ok()) : new Response(409, err("capability_missing", "no speech recognizer on this TV"));
+        }
+        if ("GET".equals(m) && "/v1/tv/channels".equals(p)) {
+            JSONArray ch = host.tvChannels();
+            return ch == null ? new Response(409, err("capability_missing", "no channel listings on this TV, or the permission is off"))
+                    : new Response(200, new JSONObject().put("channels", ch));
+        }
+        if ("POST".equals(m) && "/v1/tv/channel".equals(p)) {
+            int n = (body.has("id") ? 1 : 0) + (body.has("number") ? 1 : 0) + (body.has("step") ? 1 : 0);
+            if (n != 1) return new Response(400, err("bad_request", "one of id, number or step"));
+            if (body.has("step") && Math.abs(body.optInt("step", 0)) != 1) return new Response(400, err("bad_request", "step: 1 or -1"));
+            if (body.has("number") && !String.valueOf(body.opt("number")).matches("[0-9]{1,5}([.-][0-9]{1,3})?")) return new Response(400, err("bad_request", "number: like 5 or 5-1"));
+            if (body.has("id") && body.optLong("id", -1) < 0) return new Response(400, err("bad_request", "id: a channel id"));
+            int s = host.tvChannel(body);
+            return s == 200 ? new Response(200, ok()) : s == 404 ? new Response(404, err("no_such_channel", "not in the TV's listings"))
+                    : new Response(409, err("capability_missing", "no channels, or no current channel to step from"));
+        }
+        if ("GET".equals(m) && "/v1/tv/inputs".equals(p)) {
+            JSONArray in = host.tvInputs();
+            return in == null ? new Response(409, err("capability_missing", "this TV has no TV Input Framework"))
+                    : new Response(200, new JSONObject().put("inputs", in));
+        }
+        if ("POST".equals(m) && "/v1/tv/input".equals(p)) {
+            String id = body.optString("id", "");
+            if (id.isEmpty() || id.length() > 200 || !printable(id, 200).equals(id)) return new Response(400, err("bad_request", "id: an input id"));
+            int s = host.tvInput(id);
+            return s == 200 ? new Response(200, ok()) : s == 404 ? new Response(404, err("no_such_input", "not on this TV"))
+                    : new Response(409, err("capability_missing", "only passthrough inputs (HDMI, AV) can be switched to"));
+        }
+        if ("POST".equals(m) && "/v1/rtc".equals(p)) {   // v2.23 the PC's camera and microphone in an OmarchyTV screen
+            String sdp = body.optString("sdp", "");
+            if (!RtcCall.validSdp(sdp)) return new Response(400, err("bad_request", "sdp: a WebRTC offer"));
+            String id = RtcCall.offer(sdp, System.currentTimeMillis());
+            if (!host.rtcRing(id)) {
+                RtcCall.end(id);
+                return new Response(409, err("capability_missing", "no WebRTC on this TV"));
+            }
+            return new Response(200, new JSONObject().put("id", id).put("state", "consent"));
+        }
+        if ("GET".equals(m) && "/v1/rtc".equals(p)) return new Response(200, RtcCall.view(System.currentTimeMillis()));
+        if ("POST".equals(m) && "/v1/rtc/hangup".equals(p)) {
+            RtcCall.end(null);
+            return new Response(200, ok());
         }
         if ("PUT".equals(m) && "/v1/theme".equals(p)) return theme(body);
         if ("GET".equals(m) && "/v1/banners".equals(p)) return banners(m, null, req);

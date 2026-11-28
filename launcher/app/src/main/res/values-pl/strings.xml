@@ -251,6 +251,7 @@
     <string name="home_service_desc">Otwiera OmarchyTV, gdy Home pokazuje fabryczny ekran główny telewizora. Widzi tylko, który ekran główny się otworzył, i niczego nie odczytuje z ekranu.</string>
     <string name="set_home_override">Przycisk Home otwiera OmarchyTV</string>
     <string name="link_usage">Dostęp do użycia (bieżąca aplikacja)</string>
+    <string name="link_channels">Kanały dla komputera</string>
     <string name="link_share_theme">Udostępniaj motyw aplikacjom w sieci</string>
     <string name="link_keep_alive">Link dostępny po uruchomieniu</string>
     <string name="link_tailscale">Zezwól na Tailscale (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">Panele Pulse</string>
     <string name="ss_pulse_racing">panel wyścigów w Pulse</string>
     <string name="ss_pulse_graphics">Grafika Pulse</string>
+    <string name="rtc_title">Kamera z komputera</string>
+    <string name="rtc_ask">Twój komputer Omarchy chce pokazać kamerę i mikrofon na tym telewizorze, tylko na tym ekranie. Zezwolić na tę rozmowę?</string>
+    <string name="rtc_allow">Zezwól</string>
+    <string name="rtc_deny">Nie zezwalaj</string>
+    <string name="rtc_badge">KAMERA I MIKROFON Z KOMPUTERA</string>
 </resources>

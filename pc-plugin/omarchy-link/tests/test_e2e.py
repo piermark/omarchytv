@@ -2,6 +2,7 @@
 import base64
 import http.client
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -179,22 +180,24 @@ class E2E(unittest.TestCase):
     def test_app_tokens_ask_page_and_logs(self):   # v2.21
         self.pair()
         out = cli("token", "add", "My", "dashboard", "--scope", "notify").stdout.splitlines()
+        first = re.search(r"id ([0-9a-f]{8})", out[0]).group(1)
         self.assertIn("My dashboard (notify, expires after 90 days unused)", out[0])
         self.assertTrue(out[1].startswith("otva_"))
         self.assertIn("My dashboard", cli("token").stdout)
         # v2.22: a token can be held to a level ("hermes-nas" may warn, never alert)
         out = cli("token", "add", "hermes-nas", "--scope", "notify", "--max-level", "warn").stdout
         self.assertIn("hermes-nas (notify, at most warn, expires after 90 days unused)", out)
+        tid = re.search(r"id ([0-9a-f]{8})", out).group(1)   # the mock counts, a real TV picks a random id
         self.assertIn("(at most warn)", cli("token").stdout)
-        self.assertIn("00000002: at most info", cli("token", "level", "00000002", "info").stdout)
+        self.assertIn(tid + ": at most info", cli("token", "level", tid, "info").stdout)
         self.assertIn("(at most info)", cli("token").stdout)
-        self.assertEqual(cli("token", "level", "00000002", "loud", check=False).returncode, 2)
-        self.assertEqual(cli("token", "floor", "00000002", "alert", check=False).returncode, 1)   # above the ceiling (info)
-        cli("token", "level", "00000002", "alert")
-        cli("token", "floor", "00000002", "warn")
+        self.assertEqual(cli("token", "level", tid, "loud", check=False).returncode, 2)
+        self.assertEqual(cli("token", "floor", tid, "alert", check=False).returncode, 1)   # above the ceiling (info)
+        cli("token", "level", tid, "alert")
+        cli("token", "floor", tid, "warn")
         self.assertIn("(at least warn)", cli("token").stdout)
-        cli("token", "revoke", "00000002")
-        cli("token", "revoke", "00000001")
+        cli("token", "revoke", tid)
+        cli("token", "revoke", first)
         self.assertIn("No app tokens", cli("token").stdout)
         self.assertEqual(cli("ask", "Deploy?", check=False).returncode, 4)
         self.tv.update_config(lambda j: j.update(agentAlert=True))

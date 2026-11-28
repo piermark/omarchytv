@@ -20,17 +20,24 @@ LAUNCHER = Path(__file__).resolve().parents[2]
 BUILD = LAUNCHER / "app/build/intermediates/javac"
 MAIN = BUILD / "debug/compileDebugJavaWithJavac/classes"
 TEST = BUILD / "debugUnitTest/compileDebugUnitTestJavaWithJavac/classes"
-JAVA = os.environ.get("JAVA", "/workspace/toolchain/jdk-17.0.20.1+1/bin/java")
+JAVA = os.environ.get("JAVA") or next((j for j in ("/workspace/toolchain/jdk-17.0.20.1+1/bin/java", "/usr/bin/java") if os.path.exists(j)), "java")
 
 
 # Resolved at import: the PC tests replace HOME with a temporary one.
 _JARS = sorted(str(p) for p in (Path.home() / ".gradle/caches/modules-2/files-2.1/org.json/json").rglob("json-*.jar"))
 
 
+# Gradle's unit-test android.jar (the "mockable" one: every method returns a default, Build.VERSION.SDK_INT is 0).
+# Without it the first android.* class the server touches (ApiCompat reads SDK_INT) kills the request.
+_ANDROID = sorted(str(p) for p in (Path.home() / ".gradle/caches").glob("*/transforms/*/transformed/android.jar"))
+
+
 def _json_jar() -> str:
-    if _JARS:
-        return _JARS[-1]
-    raise RuntimeError("org.json jar not in the Gradle cache: run ./gradlew testDebugUnitTest once")
+    if not _JARS:
+        raise RuntimeError("org.json jar not in the Gradle cache: run ./gradlew testDebugUnitTest once")
+    if not _ANDROID:
+        raise RuntimeError("Gradle's unit-test android.jar not in the cache: run ./gradlew testDebugUnitTest once")
+    return os.pathsep.join([_JARS[-1], _ANDROID[-1]])
 
 
 class _Conn:
@@ -157,6 +164,16 @@ class JavaTV:
     def clients(self) -> list:
         n = int(self._cmd("clients"))
         return [(_Conn(self), b"", self._seq, threading.Lock()) for _ in range(n)]
+
+    def update_config(self, fn):
+        """Read-modify-write of omarchytv.json, like the mock's (FakeHost reads the file on every request)."""
+        j = self.config()
+        j.setdefault("version", 1)
+        fn(j)
+        f = self.files / "omarchytv.json"
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(j))
+        os.replace(tmp, f)
 
     def config(self) -> dict:
         try:

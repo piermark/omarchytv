@@ -1,4 +1,5 @@
-"""GrokBot Office (OmarchyTV 2.20): Claude and ChatGPT bots that live on this PC.
+"""GrokBot Office (OmarchyTV 2.20): Claude and ChatGPT bots that live on this PC (v2.23: also Gemini, Hermes and
+Ollama bots, on the CLI or the local models already set up here: no key, no usage number).
 
 The TV's office shows Grok Bot's bots (omarchy-tv office push), and with this module also assistants you hire
 for Claude (Anthropic API) or ChatGPT (OpenAI API). A hired bot is an entry in assistant.json (mode 600):
@@ -28,11 +29,17 @@ from . import ai, assistant, config
 PROVIDERS = {
     "claude": ("anthropic_api", "Claude", "anthropic", "ANTHROPIC_ADMIN_KEY"),
     "chatgpt": ("openai_api", "ChatGPT", "openai", "OPENAI_ADMIN_KEY"),
+    # v2.23 the AIs already installed here: no key to store or check, the tool must answer on this PC; no usage API
+    "gemini": ("gemini_cli", "Gemini", None, None),
+    "hermes": ("hermes_cli", "Hermes", None, None),
+    "ollama": ("ollama", "Ollama", None, None),
 }
-ALIASES = {"anthropic": "claude", "claude-api": "claude", "openai": "chatgpt", "gpt": "chatgpt", "chatgpt-api": "chatgpt"}
+LOCAL_TYPES = {"gemini_cli", "hermes_cli", "ollama"}
+ALIASES = {"anthropic": "claude", "claude-api": "claude", "openai": "chatgpt", "gpt": "chatgpt", "chatgpt-api": "chatgpt",
+           "google": "gemini", "gemini-cli": "gemini", "local": "ollama", "hermes-cli": "hermes"}
 MODELS_URL = {"anthropic_api": "{base}/v1/models", "openai_api": "{base}/models"}
 NAME_RE = re.compile(r"[\x00-\x1f\x7f<>]")
-COLORS = {"claude": "#ff9e64", "chatgpt": "#9ece6a"}
+COLORS = {"claude": "#ff9e64", "chatgpt": "#9ece6a", "gemini": "#bb9af7", "hermes": "#e0af68", "ollama": "#7dcfff"}
 MAX_HIRED = 12
 
 
@@ -51,6 +58,10 @@ def provider_of(kind: str) -> str:
         return "chatgpt"
     if k.startswith("grok") or k == "xai_api" or k == "xai":
         return "grok"
+    if k.startswith("gemini"):
+        return "gemini"
+    if k.startswith("hermes"):
+        return "hermes"
     return re.sub(r"[^a-z0-9._-]+", "", k)[:16] or "grok"
 
 
@@ -104,6 +115,15 @@ def _inherit(settings: dict, kind: str) -> dict:
 def check_key(kind: str, cfg: dict, ctx: ai.Context) -> None:
     """GET the provider's model list: proves the key works without spending tokens. Raises HireError."""
     mod = assistant.load_type(kind)
+    if kind in LOCAL_TYPES:   # a CLI or ollama: it must be installed (and ollama have a model) on this PC
+        try:
+            ok = mod.available(dict(cfg))
+        except Exception:   # a broken install answers like a missing one
+            ok = None
+        if not ok:
+            raise HireError("not_set_up", f"{PROVIDERS_BY_TYPE[kind]} is not set up on this PC"
+                            + (" (no ollama model)" if kind == "ollama" else " (its CLI was not found)"))
+        return
     c = {**mod.DEFAULTS, **cfg}
     try:
         key = ctx.secret(c["key"], PROVIDERS_BY_TYPE[kind])
@@ -125,7 +145,7 @@ def hire(name, provider, role="", description="", model=None, path: Path | None 
     path = path or assistant.ASSISTANT_FILE
     prov = normalize(provider)
     if prov not in PROVIDERS:
-        raise HireError("bad_provider", "hire on the PC is for claude or chatgpt (Grok Bot hires through its webhook)")
+        raise HireError("bad_provider", "hire on the PC is for claude, chatgpt, gemini, hermes or ollama (Grok Bot hires through its webhook)")
     name = _clean(name, 24)
     if not name:
         raise HireError("bad_request", "the new bot needs a name")
@@ -138,7 +158,8 @@ def hire(name, provider, role="", description="", model=None, path: Path | None 
     pid = "office-" + (_slug(name) or "bot")
     if any(str(p.get("id")) == pid for p in entries):
         raise HireError("exists", f"there is already a bot called {name}")
-    cfg = {"type": kind, "id": pid, "name": name, "key": assistant.load_type(kind).DEFAULTS["key"], **_inherit(settings, kind)}
+    cfg = {"type": kind, "id": pid, "name": name, **({} if kind in LOCAL_TYPES else {"key": assistant.load_type(kind).DEFAULTS["key"]}),
+           **_inherit(settings, kind)}
     if model:
         cfg["model"] = _clean(model, 64)
     private = path.exists() and config.is_private_file(path)
@@ -181,7 +202,7 @@ def usage(ai_file: Path | None = None) -> list[dict]:
         if isinstance(p, dict) and p.get("type") in ("anthropic", "openai") and p.get("enabled") is not False:
             want.append(p)
     for prov, (_, label, kind, env) in PROVIDERS.items():
-        if kind not in listed and os.environ.get(env):
+        if kind and kind not in listed and os.environ.get(env):
             want.append({"type": kind, "key": "env:" + env, "name": label + " API"})
     if not want:
         return []

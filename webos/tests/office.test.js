@@ -52,6 +52,9 @@ test("what the user asked: open the office, hire (name and role from their words
   assert.deepStrictEqual(O.intent("Hire a bot called Trimmer to trim my tokens"), { type: "hire", name: "Trimmer", role: "trim my tokens", provider: "grok" });
   assert.deepStrictEqual(O.intent("assumi un bot chiamato Ragioniere per controllare le spese"), { type: "hire", name: "Ragioniere", role: "controllare le spese", provider: "grok" });
   assert.deepStrictEqual(O.intent("hire someone who watches CI"), { type: "hire", name: "", role: "someone who watches CI", provider: "grok" });
+  assert.deepStrictEqual(O.intent("hire a bot called Scout on Gemini to find deals"), { type: "hire", name: "Scout", role: "find deals", provider: "gemini" });   // v2.23
+  assert.strictEqual(O.intent("hire a hermes bot called Pilot").provider, "hermes");
+  assert.strictEqual(O.intent("assumi un bot chiamato Locale su ollama per i riassunti").provider, "ollama");
   assert.strictEqual(O.intent("what's the weather tomorrow?").type, "ask");
   assert.strictEqual(O.intent("how is my office doing?").type, "ask");
   assert.strictEqual(O.intent("   ").type, "none");

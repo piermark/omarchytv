@@ -251,6 +251,7 @@
     <string name="home_service_desc">Ανοίγει το OmarchyTV όταν η Αρχική δείχνει την αρχική οθόνη της τηλεόρασης. Βλέπει μόνο ποια αρχική οθόνη άνοιξε και δεν διαβάζει τίποτα στην οθόνη.</string>
     <string name="set_home_override">Το κουμπί Αρχικής ανοίγει το OmarchyTV</string>
     <string name="link_usage">Πρόσβαση χρήσης (τρέχουσα εφαρμογή)</string>
+    <string name="link_channels">Κανάλια για τον υπολογιστή</string>
     <string name="link_share_theme">Κοινή χρήση θέματος με εφαρμογές του δικτύου</string>
     <string name="link_keep_alive">Link διαθέσιμο μετά την εκκίνηση</string>
     <string name="link_tailscale">Να επιτρέπεται το Tailscale (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">Πάνελ Pulse</string>
     <string name="ss_pulse_racing">πάνελ αγώνων στο Pulse</string>
     <string name="ss_pulse_graphics">Γραφικά Pulse</string>
+    <string name="rtc_title">Κάμερα από τον υπολογιστή</string>
+    <string name="rtc_ask">Ο υπολογιστής Omarchy θέλει να δείξει την κάμερα και το μικρόφωνό του σε αυτή την τηλεόραση, μόνο σε αυτή την οθόνη. Να επιτραπεί για αυτή την κλήση;</string>
+    <string name="rtc_allow">Να επιτραπεί</string>
+    <string name="rtc_deny">Όχι</string>
+    <string name="rtc_badge">ΚΑΜΕΡΑ ΚΑΙ ΜΙΚΡΟΦΩΝΟ ΑΠΟ ΤΟΝ ΥΠΟΛΟΓΙΣΤΗ</string>
 </resources>

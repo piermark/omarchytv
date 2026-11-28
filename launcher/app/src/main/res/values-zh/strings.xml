@@ -251,6 +251,7 @@
     <string name="home_service_desc">当主页键显示电视自带的主屏幕时打开 OmarchyTV。它只能看到打开了哪个主屏幕，不读取屏幕上的任何内容。</string>
     <string name="set_home_override">主页键打开 OmarchyTV</string>
     <string name="link_usage">使用情况访问权限（当前应用）</string>
+    <string name="link_channels">供电脑使用的频道</string>
     <string name="link_share_theme">与网络中的应用共享主题</string>
     <string name="link_keep_alive">开机后保持 Link 可连接</string>
     <string name="link_tailscale">允许 Tailscale (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse 面板</string>
     <string name="ss_pulse_racing">Pulse 上的赛车面板</string>
     <string name="ss_pulse_graphics">Pulse 图形</string>
+    <string name="rtc_title">来自电脑的摄像头</string>
+    <string name="rtc_ask">你的 Omarchy 电脑想在这台电视上（仅在此界面）显示它的摄像头和麦克风。允许这次通话吗？</string>
+    <string name="rtc_allow">允许</string>
+    <string name="rtc_deny">不允许</string>
+    <string name="rtc_badge">来自电脑的摄像头和麦克风</string>
 </resources>

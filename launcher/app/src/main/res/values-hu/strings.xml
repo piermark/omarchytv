@@ -251,6 +251,7 @@
     <string name="home_service_desc">Megnyitja az OmarchyTV-t, ha a Kezdőlap a tévé saját kezdőképernyőjét mutatja. Csak azt látja, melyik kezdőképernyő nyílt meg, és semmit sem olvas a képernyőről.</string>
     <string name="set_home_override">A Kezdőlap gomb az OmarchyTV-t nyitja meg</string>
     <string name="link_usage">Használati hozzáférés (aktuális alkalmazás)</string>
+    <string name="link_channels">Csatornák a számítógépnek</string>
     <string name="link_share_theme">Téma megosztása a hálózat alkalmazásaival</string>
     <string name="link_keep_alive">Link elérhető indítás után</string>
     <string name="link_tailscale">Tailscale engedélyezése (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">Pulse panelek</string>
     <string name="ss_pulse_racing">versenypanel a Pulse-on</string>
     <string name="ss_pulse_graphics">Pulse grafika</string>
+    <string name="rtc_title">Kamera a számítógépről</string>
+    <string name="rtc_ask">Az Omarchy számítógéped meg szeretné jeleníteni a kameráját és a mikrofonját ezen a tévén, csak ezen a képernyőn. Engedélyezed ehhez a híváshoz?</string>
+    <string name="rtc_allow">Engedélyezés</string>
+    <string name="rtc_deny">Tiltás</string>
+    <string name="rtc_badge">KAMERA ÉS MIKROFON A SZÁMÍTÓGÉPRŐL</string>
 </resources>

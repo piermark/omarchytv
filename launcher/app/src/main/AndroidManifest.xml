@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- v2.13.8: Grok Bot diretto listens with the in-app SpeechRecognizer (the remote mic). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- v2.23 the channel list for the paired PC (TvContract); the owner allows it on the TV, off by default -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
     <!-- Lets "Uninstall" in the tile menu open the system uninstall dialog (the system always asks). -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- v2.14 "Update OmarchyTV": hands the official release APK to Android's installer (the system always asks). -->
@@ -250,6 +252,12 @@
         </activity-alias>
 
         <!-- "> ask" voice assistant pane (answers come from the paired Omarchy Linux PC). -->
+        <activity
+            android:name=".RtcActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.TvHome" />
         <activity
             android:name=".AskActivity"
             android:exported="false"

@@ -251,6 +251,7 @@
     <string name="home_service_desc">يفتح OmarchyTV عندما يعرض زر الصفحة الرئيسية الشاشة الرئيسية الأصلية للتلفاز. يرى فقط أي شاشة رئيسية فُتحت ولا يقرأ أي شيء على الشاشة.</string>
     <string name="set_home_override">زر الصفحة الرئيسية يفتح OmarchyTV</string>
     <string name="link_usage">الوصول إلى الاستخدام (التطبيق الحالي)</string>
+    <string name="link_channels">القنوات للكمبيوتر</string>
     <string name="link_share_theme">مشاركة السمة مع تطبيقات الشبكة</string>
     <string name="link_keep_alive">إبقاء Link متاحًا بعد التشغيل</string>
     <string name="link_tailscale">السماح بـ Tailscale (tailnet)</string>
@@ -662,4 +663,9 @@
     <string name="ss_pulse_panels">لوحات Pulse</string>
     <string name="ss_pulse_racing">لوحة السباقات في Pulse</string>
     <string name="ss_pulse_graphics">رسوميات Pulse</string>
+    <string name="rtc_title">كاميرا من الكمبيوتر</string>
+    <string name="rtc_ask">يريد كمبيوتر Omarchy عرض الكاميرا والميكروفون على هذا التلفزيون، في هذه الشاشة فقط. هل تسمح بهذه المكالمة؟</string>
+    <string name="rtc_allow">سماح</string>
+    <string name="rtc_deny">عدم السماح</string>
+    <string name="rtc_badge">الكاميرا والميكروفون من الكمبيوتر</string>
 </resources>
