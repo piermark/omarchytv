@@ -365,4 +365,36 @@ class FakeHost implements LinkServer.Host {
     String sceneAsked;
     @Override public synchronized boolean showStudio(String what, String arg) { studio.add(what + ":" + arg); return true; }
     @Override public synchronized boolean askScene(String id, String from, String name, org.json.JSONArray steps, boolean save) { sceneAsked = id; return true; }
+
+    // v2.23 lights, listen, channels, inputs
+    org.json.JSONObject lights;
+    boolean pushed, listened, tif;
+    final java.util.List<String> tuned = new java.util.ArrayList<>();
+    @Override public synchronized org.json.JSONObject lights() { return lights; }
+    @Override public synchronized boolean lightsPush() { if (lights == null) return false; pushed = true; return true; }
+    @Override public synchronized boolean listen() { listened = true; return true; }
+    @Override public synchronized org.json.JSONArray tvChannels() {
+        if (!tif) return null;
+        try {
+            return new org.json.JSONArray().put(new org.json.JSONObject().put("id", 11).put("number", "1").put("name", "Demo One").put("input", "tuner.local"));
+        } catch (org.json.JSONException e) {
+            return null;
+        }
+    }
+    @Override public synchronized int tvChannel(org.json.JSONObject b) {
+        if (!tif) return 409;
+        if (b.has("id") && b.optLong("id") != 11) return 404;
+        tuned.add(b.toString());
+        return 200;
+    }
+    @Override public synchronized org.json.JSONArray tvInputs() {
+        if (!tif) return null;
+        try {
+            return new org.json.JSONArray().put(new org.json.JSONObject().put("id", "hdmi1").put("label", "HDMI 1").put("type", "hdmi").put("passthrough", true))
+                    .put(new org.json.JSONObject().put("id", "tuner").put("label", "TV").put("type", "tuner").put("passthrough", false));
+        } catch (org.json.JSONException e) {
+            return null;
+        }
+    }
+    @Override public synchronized int tvInput(String id) { return !tif ? 409 : "hdmi1".equals(id) ? 200 : "tuner".equals(id) ? 409 : 404; }
 }

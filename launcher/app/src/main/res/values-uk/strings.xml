@@ -251,6 +251,7 @@
     <string name="home_service_desc">Відкриває OmarchyTV, коли «Додому» показує рідний головний екран телевізора. Бачить лише, який головний екран відкрився, і нічого не зчитує з екрана.</string>
     <string name="set_home_override">Кнопка «Додому» відкриває OmarchyTV</string>
     <string name="link_usage">Доступ до історії використання (поточний застосунок)</string>
+    <string name="link_channels">Канали для комп’ютера</string>
     <string name="link_share_theme">Ділитися темою з застосунками в мережі</string>
     <string name="link_keep_alive">Link доступний після запуску</string>
     <string name="link_tailscale">Дозволити Tailscale (tailnet)</string>

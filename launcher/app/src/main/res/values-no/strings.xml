@@ -251,6 +251,7 @@
     <string name="home_service_desc">Åpner OmarchyTV når Hjem viser TV-ens egen startskjerm. Den ser bare hvilken startskjerm som åpnet seg, og leser ingenting på skjermen.</string>
     <string name="set_home_override">Hjem-knappen åpner OmarchyTV</string>
     <string name="link_usage">Brukstilgang (gjeldende app)</string>
+    <string name="link_channels">Kanaler for PC-en</string>
     <string name="link_share_theme">Del temaet med apper på nettverket</string>
     <string name="link_keep_alive">Hold Link tilgjengelig etter oppstart</string>
     <string name="link_tailscale">Tillat Tailscale (tailnet)</string>

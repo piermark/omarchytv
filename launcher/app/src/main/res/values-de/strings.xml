@@ -251,6 +251,7 @@
     <string name="home_service_desc">Öffnet OmarchyTV, wenn die Home-Taste den Startbildschirm des Fernsehers zeigt. Sieht nur, welcher Startbildschirm geöffnet wurde, und liest nichts vom Bildschirm.</string>
     <string name="set_home_override">Home-Taste öffnet OmarchyTV</string>
     <string name="link_usage">Nutzungszugriff (aktuelle App)</string>
+    <string name="link_channels">Sender für den PC</string>
     <string name="link_share_theme">Theme mit Apps im Netzwerk teilen</string>
     <string name="link_keep_alive">Link nach dem Start erreichbar halten</string>
     <string name="link_tailscale">Tailscale erlauben (Tailnet)</string>

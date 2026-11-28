@@ -169,6 +169,31 @@ public class LinkServerTest {
         assertEquals(400, bad.status);
         assertNotNull(bad.headers.get("x-otv-sig"));
         assertEquals(409, signed("POST", "/v1/remote/key", "{\"key\":\"back\"}").status);
+        // v2.23 lights, the TV's microphone, channels and inputs
+        server.limits = false;
+        assertEquals(409, signed("GET", "/v1/lights", "").status);
+        assertEquals(409, signed("POST", "/v1/lights/push", "{}").status);
+        host.lights = new JSONObject().put("hub", "hue").put("configured", true).put("mode", "theme").put("brightness", 70).put("status", "ok · 3 lights");
+        assertEquals("hue", signed("GET", "/v1/lights", "").json().getString("hub"));
+        assertEquals(200, signed("POST", "/v1/lights/push", "{}").status);
+        assertTrue(host.pushed);
+        assertEquals(200, signed("POST", "/v1/assistant/listen", "{}").status);
+        assertTrue(host.listened);
+        assertEquals(409, signed("GET", "/v1/tv/channels", "").status);
+        assertEquals(409, signed("GET", "/v1/tv/inputs", "").status);
+        host.tif = true;
+        assertEquals("Demo One", signed("GET", "/v1/tv/channels", "").json().getJSONArray("channels").getJSONObject(0).getString("name"));
+        assertEquals(200, signed("POST", "/v1/tv/channel", "{\"id\":11}").status);
+        assertEquals(404, signed("POST", "/v1/tv/channel", "{\"id\":12}").status);
+        assertEquals(400, signed("POST", "/v1/tv/channel", "{\"id\":11,\"step\":1}").status);   // one of them
+        assertEquals(400, signed("POST", "/v1/tv/channel", "{\"step\":3}").status);
+        assertEquals(400, signed("POST", "/v1/tv/channel", "{\"number\":\"5; rm\"}").status);
+        assertEquals(200, signed("POST", "/v1/tv/channel", "{\"number\":\"5-1\"}").status);
+        assertEquals(2, signed("GET", "/v1/tv/inputs", "").json().getJSONArray("inputs").length());
+        assertEquals(200, signed("POST", "/v1/tv/input", "{\"id\":\"hdmi1\"}").status);
+        assertEquals(409, signed("POST", "/v1/tv/input", "{\"id\":\"tuner\"}").status);
+        assertEquals(404, signed("POST", "/v1/tv/input", "{\"id\":\"hdmi9\"}").status);
+        assertEquals(400, signed("POST", "/v1/tv/input", "{\"id\":\"\"}").status);
         for (String k : new String[]{"settings", "notifications", "up", "select"}) {   // the TV's own menus reach the TV
             signed("POST", "/v1/remote/key", "{\"key\":\"" + k + "\"}");
             assertTrue(k, host.keys.contains(k));

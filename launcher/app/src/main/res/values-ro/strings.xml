@@ -251,6 +251,7 @@
     <string name="home_service_desc">Deschide OmarchyTV când Acasă afișează ecranul de pornire original al televizorului. Vede doar ce ecran de pornire s-a deschis și nu citește nimic de pe ecran.</string>
     <string name="set_home_override">Butonul Acasă deschide OmarchyTV</string>
     <string name="link_usage">Acces la utilizare (aplicația curentă)</string>
+    <string name="link_channels">Canale pentru PC</string>
     <string name="link_share_theme">Partajează tema cu aplicațiile din rețea</string>
     <string name="link_keep_alive">Link accesibil după pornire</string>
     <string name="link_tailscale">Permite Tailscale (tailnet)</string>

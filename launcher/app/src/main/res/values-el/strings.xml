@@ -251,6 +251,7 @@
     <string name="home_service_desc">Ανοίγει το OmarchyTV όταν η Αρχική δείχνει την αρχική οθόνη της τηλεόρασης. Βλέπει μόνο ποια αρχική οθόνη άνοιξε και δεν διαβάζει τίποτα στην οθόνη.</string>
     <string name="set_home_override">Το κουμπί Αρχικής ανοίγει το OmarchyTV</string>
     <string name="link_usage">Πρόσβαση χρήσης (τρέχουσα εφαρμογή)</string>
+    <string name="link_channels">Κανάλια για τον υπολογιστή</string>
     <string name="link_share_theme">Κοινή χρήση θέματος με εφαρμογές του δικτύου</string>
     <string name="link_keep_alive">Link διαθέσιμο μετά την εκκίνηση</string>
     <string name="link_tailscale">Να επιτρέπεται το Tailscale (tailnet)</string>

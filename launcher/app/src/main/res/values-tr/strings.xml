@@ -251,6 +251,7 @@
     <string name="home_service_desc">Ana Ekran, TV\'nin kendi ana ekranını gösterdiğinde OmarchyTV\'yi açar. Yalnızca hangi ana ekranın açıldığını görür ve ekranda hiçbir şey okumaz.</string>
     <string name="set_home_override">Ana Ekran tuşu OmarchyTV\'yi açar</string>
     <string name="link_usage">Kullanım erişimi (mevcut uygulama)</string>
+    <string name="link_channels">Bilgisayar için kanallar</string>
     <string name="link_share_theme">Temayı ağdaki uygulamalarla paylaş</string>
     <string name="link_keep_alive">Açılıştan sonra Link erişilebilir kalsın</string>
     <string name="link_tailscale">Tailscale\'e izin ver (tailnet)</string>

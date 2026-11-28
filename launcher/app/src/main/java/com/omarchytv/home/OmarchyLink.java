@@ -1065,6 +1065,11 @@ public final class OmarchyLink implements LinkServer.Host {
                     "key:play_pause", "key:play", "key:pause", "key:stop", "key:next", "key:previous", "key:rewind",
                     "key:fast_forward", "key:volume_up", "key:volume_down", "key:mute"}) caps.put(c);
             caps.put("key:settings");
+            com.omarchytv.home.lights.LightsHub lh = com.omarchytv.home.lights.Lights.current(app);   // v2.23
+            if (lh != null && lh.configured()) caps.put("lights");
+            if (android.speech.SpeechRecognizer.isRecognitionAvailable(app)) caps.put("assistant:listen");
+            if (TvTuner.listingsAllowed(app)) caps.put("tv:channels");
+            if (TvTuner.hasTif(app)) caps.put("tv:inputs");
             if (OmarchyRemote.enabled()) caps.put("key:back").put("key:notifications");
             if (OmarchyRemote.dpadAvailable()) caps.put("key:up").put("key:down").put("key:left").put("key:right").put("key:select");
             if (!LauncherConfig.get(app).aiProviders.isEmpty()) caps.put("ai-ask");
@@ -1136,6 +1141,63 @@ public final class OmarchyLink implements LinkServer.Host {
             }
         });
         return true;
+    }
+
+    // ---- v2.23 lights, the microphone, channels and inputs for the paired PC ----
+    @Override
+    public JSONObject lights() {
+        com.omarchytv.home.lights.LightsHub h = com.omarchytv.home.lights.Lights.current(app);
+        if (h == null) return null;
+        LauncherConfig cfg = LauncherConfig.get(app);
+        try {
+            return new JSONObject().put("hub", h.id()).put("configured", h.configured()).put("mode", cfg.ambilightMode)
+                    .put("brightness", cfg.ambilightBrightness).put("status", h.configured() ? com.omarchytv.home.link.ChannelPick.clean(h.test(), 80) : "not set up");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Override
+    public boolean lightsPush() {
+        com.omarchytv.home.lights.LightsHub h = com.omarchytv.home.lights.Lights.current(app);
+        if (h == null || !h.configured() || "off".equals(LauncherConfig.get(app).ambilightMode)) return false;
+        AmbilightController.paintHub(app, false);
+        return true;
+    }
+
+    @Override
+    public boolean listen() {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(app)
+                && new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(app.getPackageManager()) == null) return false;
+        main.post(() -> {
+            try {
+                app.startActivity(new Intent(app, AskActivity.class).putExtra("voice", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "listen: " + e);
+            }
+        });
+        log("listen on the TV");
+        return true;
+    }
+
+    @Override
+    public JSONArray tvChannels() {
+        return TvTuner.channels(app);
+    }
+
+    @Override
+    public int tvChannel(JSONObject b) {
+        return TvTuner.tune(app, b);
+    }
+
+    @Override
+    public JSONArray tvInputs() {
+        return TvTuner.inputs(app);
+    }
+
+    @Override
+    public int tvInput(String id) {
+        return TvTuner.switchTo(app, id);
     }
 
     @Override
