@@ -99,6 +99,20 @@ public class RtcActivity extends Activity {
         ws.setAllowContentAccess(false);
         web.setBackgroundColor(Color.BLACK);
         web.addJavascriptInterface(new Bridge(), "OTV");
+        web.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                // The renderer crashed or was killed for memory: end the call, keep the app alive.
+                if (web == v) {
+                    ((FrameLayout) v.getParent()).removeView(v);
+                    v.destroy();
+                    web = null;
+                }
+                RtcCall.end(callId);
+                finish();
+                return true;
+            }
+        });
         root.addView(web, 0, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         web.loadDataWithBaseURL(ORIGIN + "/", page(), "text/html", "utf-8", null);
         handler.postDelayed(watch, 1000);
