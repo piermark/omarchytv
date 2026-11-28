@@ -534,6 +534,7 @@ It uses the official WireGuard app (`com.wireguard.android`, not bundled). Impor
 ```bash
 omarchy-tv adb-pair 192.168.1.9:37000 123456 --connect 192.168.1.9:5555   # Android 11+ pairing code
 omarchy-tv adb-lock --tv 192.168.1.9:5555                                 # close network ADB when done
+omarchy-tv adb-key input --tv tv.local:5555 --lock                        # advanced: one key over ADB, then close it
 ```
 `adb-pair` wraps the platform-tools `adb pair` (the pairing port and code are shown in the TV's Wireless debugging screen). `adb-lock` runs `adb usb`, so the TV stops listening on port 5555 until you turn network debugging on again in Developer options.
 

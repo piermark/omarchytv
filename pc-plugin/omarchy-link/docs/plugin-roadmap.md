@@ -70,10 +70,9 @@ TV side needed:
 - Real standby: HDMI-CEC from a device on the bus, which is outside OmarchyTV.
 
 **ADB key events (any key, Android TV).**
-`omarchy-tv` uses ADB only to install updates and to close network ADB (`update`, `adb-pair`, `adb-lock`). It has
-no `keyevent` path, and leaving network ADB open on a TV is unsafe, so the widget does not add one.
-Next step, if wanted: `omarchy-tv adb-key KEYCODE --tv IP:5555` that runs only while the user has Wireless
-debugging on, then closes the connection. The widget would show it as "advanced, ADB on" with a warning.
+Done as a CLI only: `omarchy-tv adb-key KEY --tv HOST:5555 [--lock]` connects only while Wireless debugging is on
+and this PC is authorised, sends one `input keyevent` (also `input`, `guide`, `channel_up`, digits, `power`) and
+disconnects; `--lock` closes network ADB afterwards. The widget does not show it: leaving ADB open on a TV is unsafe.
 
 **LG webOS / Samsung Tizen: native keys and apps.**
 The bridge (`omarchy-tv webos-serve`) serves the OmarchyTV app on the TV: themes, wallpaper, Televideo, the Guide,
