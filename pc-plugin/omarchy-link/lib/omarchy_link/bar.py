@@ -352,6 +352,28 @@ def bridge_agent_token() -> str | None:
     return t if len(t) >= 24 else None
 
 
+def bridge_call(method: str, path: str, body: dict | None = None, timeout: float = 8):
+    """One call to the LG / Samsung bridge on this PC, with the agents' key (127.0.0.1 only)."""
+    token = ensure_bridge_agent_token()
+    if not (token and bridge_running()):
+        raise ValueError("no TV: pair an Android TV, or start the LG / Samsung bridge")
+    import http.client
+    import json
+    h = http.client.HTTPConnection("127.0.0.1", BRIDGE_PORT, timeout=timeout)
+    try:
+        h.request(method, path, body=json.dumps(body).encode() if body is not None else None,
+                  headers={"X-Omarchy-Agent": token, "Content-Type": "text/plain"})
+        r = h.getresponse()
+        out = json.loads(r.read(1 << 20) or b"{}")
+    except (OSError, ValueError) as e:
+        raise ValueError(f"bridge: {e}"[:160]) from e
+    finally:
+        h.close()
+    if r.status >= 400:
+        raise ValueError(str(out.get("message") or out.get("error") or f"HTTP {r.status}")[:160])
+    return out
+
+
 def ensure_bridge_agent_token() -> str | None:
     """A bridge that never had an agent call has no agents' key yet: webos-serve makes it on the first keyed request
     (its own bridge_agent_token()), so one deliberately wrong-keyed GET makes it; the answer is a 401."""

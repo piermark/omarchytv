@@ -10,6 +10,10 @@ The widget's part is small in every case: one more whitelisted call in `bar.tv_c
 
 ## Done for the next version (TV side and widget)
 
+The bar as the remote ([REMOTE.md](REMOTE.md)): **TV mode** (SUPER+ALT+T, the keyboard drives the TV), **Tell the
+TV** (plain words or the PC's AI become a plan you see first), **macros** (Cinema, Night, … and your own) and
+**agents** (`tv_remote_steps`, `tv_macro_run`), all on one closed list of steps; Android TV and LG / Samsung alike.
+
 AIs (PC side, plus the TV's Office): **Gemini, Hermes and Ollama bots in the GrokBot Office** (hired on the tools
 already set up on this PC, no key, the TV's hire chip and "hire a bot on Gemini" sentences), and **DeepSeek and
 OpenRouter as ask entries of their own** (`deepseek_api`, `openrouter_api`, over the OpenAI-compatible client).

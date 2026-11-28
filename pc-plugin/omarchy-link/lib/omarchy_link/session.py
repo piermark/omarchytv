@@ -65,6 +65,7 @@ class Session:
             "nowPlaying": None, "screen": None, "devicesAt": None,
             "agents": {"enabled": False, "preview": False, "agents": [], "at": None}, "approvals": [],
             "aiSettings": None, "credits": None, "assistant": None, "themePreview": None, "bridge": None, "native": None,
+            "macros": None, "tell": None,
             "tools": None, "radio": None, "askReply": None, "cast": None, "grokbot": None, "extend": None, "slides": None, "music": None, "listing": None,
             "studio": None, "teletextPage": None, "debate": None, "lights": None, "extras": None, "grokReply": None, "grokInfo": None,
         }
@@ -849,6 +850,8 @@ class Session:
             elif op == "refresh" and c:
                 self.publish(**self._status_fields(c.status()))
                 self._now_playing(force=True)
+            elif op in ("macros", "macro", "macro_save", "macro_remove", "tell", "tell_run", "tell_cancel"):
+                self._remote_steps(op, req)   # v2.23 macros and "Tell the TV" (actions.py: a closed list of steps)
             elif op in ("camera", "camera_stop"):   # v2.23 the PC's camera in an OmarchyTV screen (asked on the TV)
                 if not c:
                     raise ValueError("not paired")
@@ -1321,24 +1324,7 @@ class Session:
         return self._bridge_call(method, path, body)
 
     def _bridge_call(self, method: str, path: str, body: dict | None = None, timeout: float = 8):
-        """One call to the LG / Samsung bridge on this PC, with the agents' key (127.0.0.1 only)."""
-        token = bar.ensure_bridge_agent_token()
-        if not (token and bar.bridge_running()):
-            raise ValueError("no TV: pair an Android TV, or start the LG / Samsung bridge")
-        import http.client
-        h = http.client.HTTPConnection("127.0.0.1", bar.BRIDGE_PORT, timeout=timeout)
-        try:
-            h.request(method, path, body=json.dumps(body).encode() if body is not None else None,
-                      headers={"X-Omarchy-Agent": token, "Content-Type": "text/plain"})
-            r = h.getresponse()
-            out = json.loads(r.read(1 << 20) or b"{}")
-        except (OSError, ValueError) as e:
-            raise ValueError(f"bridge: {e}"[:160]) from e
-        finally:
-            h.close()
-        if r.status >= 400:
-            raise ValueError(str(out.get("message") or out.get("error") or f"HTTP {r.status}")[:160])
-        return out
+        return bar.bridge_call(method, path, body, timeout)
 
     def _studio(self, reads=None) -> None:
         """The TV's AI features for the popup (AI, Televideo, Grok tabs): each read on its own, a missing one is
@@ -1439,6 +1425,81 @@ class Session:
         except ValueError as e:
             view["errors"]["ha"] = str(e)[:120]
         self.publish(lights=view)
+
+    def _target(self):
+        from . import actions
+        c = self._client()
+        if c:
+            return actions.Android(c)
+        if (self.state.get("native") or {}).get("paired"):
+            return actions.Native(self._bridge_call)
+        raise ValueError("no TV: pair an Android TV, or an LG / Samsung TV on the bridge")
+
+    def _macros_view(self) -> list:
+        from . import actions
+        return [{"name": k, "plan": [actions.describe(s) for s in v], "builtin": k in actions.BUILTIN}
+                for k, v in actions.macros().items()]
+
+    def _remote_steps(self, op: str, req: dict) -> None:
+        """v2.23 macros (one click) and "Tell the TV": plain words, else the PC's AI, become steps the user sees
+        (state.tell) and runs with Do it. Steps run on a thread: waits and repeats take a few seconds."""
+        from . import actions
+
+        def run_bg(steps, label):
+            t = self._target()
+
+            def go():
+                res = actions.run(t, steps)
+                bad = [r for r in res if not r["ok"]]
+                self.emit("toast", message=(f"{label}: done" if not bad else f"{label}: {bad[0]['step']}: {bad[0]['error']}")[:160])
+            threading.Thread(target=go, daemon=True).start()
+
+        if op == "macros":
+            self.publish(macros=self._macros_view())
+        elif op == "macro":
+            hit = actions.find_macro(str(req.get("name", "")))
+            if not hit:
+                raise ValueError("no such macro")
+            run_bg(hit[1], hit[0])
+        elif op == "macro_save":
+            steps = (self.state.get("tell") or {}).get("steps")
+            if not steps:
+                raise ValueError("plan something first, then save it")
+            actions.save_macro(str(req.get("name", "")), steps)
+            self.publish(macros=self._macros_view())
+            self.emit("toast", message="Macro saved")
+        elif op == "macro_remove":
+            actions.remove_macro(str(req.get("name", "")))
+            self.publish(macros=self._macros_view())
+        elif op == "tell":
+            text = " ".join(str(req.get("text", "")).split())[:300]
+            if not text:
+                return
+            steps = [] if req.get("ai") else actions.plan_from_words(text)
+            if steps:
+                self.publish(tell={"text": text, "via": "words", "steps": steps, "plan": [actions.describe(s) for s in steps]})
+                return
+            self.publish(tell={"text": text, "via": "ai", "busy": True, "steps": [], "plan": []})
+
+            def think():
+                try:
+                    t = self._target()
+                    plan = actions.plan_with_ai(lambda system, user: self.assistant.ask(user, system=system)["text"], text, t.apps())
+                    tell = {"text": text, "via": "ai", "steps": plan, "plan": [actions.describe(s) for s in plan]}
+                    if not plan:
+                        tell["error"] = "nothing to do on the TV for that"
+                except Exception as e:   # no AI signed in, a plan outside the list: say so, run nothing
+                    tell = {"text": text, "via": "ai", "steps": [], "plan": [], "error": str(e)[:160]}
+                self.publish(tell=tell)
+            threading.Thread(target=think, daemon=True).start()
+        elif op == "tell_run":
+            steps = (self.state.get("tell") or {}).get("steps")
+            if not steps:
+                raise ValueError("nothing planned")
+            run_bg(actions.check(steps), "Done on the TV")
+            self.publish(tell=None)
+        elif op == "tell_cancel":
+            self.publish(tell=None)
 
     def _native_on(self, op: str) -> bool:
         return op == "native" or bool((self.state.get("native") or {}).get("paired"))

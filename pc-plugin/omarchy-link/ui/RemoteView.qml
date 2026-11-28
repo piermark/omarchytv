@@ -73,6 +73,7 @@ Item {
       }
     }
 
+    TellTv { w: v.w }   // v2.23 plain words or the AI -> remote steps, and one-click macros
     TypeOnTv { id: typer; w: v.w }
   }
 }

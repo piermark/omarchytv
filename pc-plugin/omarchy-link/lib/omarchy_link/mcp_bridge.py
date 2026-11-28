@@ -45,6 +45,7 @@ TOOL_SCOPE = {
     "tv_debate_start": "notify", "tv_debate_post": "notify", "tv_debate_result": "notify",
     "tv_scene_run": "control", "tv_scene_save": "control", "tv_scene_list": "read", "tv_scene_result": "control",
     # v2.22 the night shift
+    "tv_remote_steps": "control", "tv_macro_run": "control", "tv_macro_list": "read", "tv_remote_plan": "read",   # v2.23
     "tv_shift_start": "control", "tv_shift_end": "control", "tv_shift_status": "read",
     "tv_shift_log": "notify", "tv_shift_queue": "notify", "tv_shift_decision": "notify",
 }
@@ -58,6 +59,21 @@ LOCAL_TOOLS = [
          "text": {"type": "string", "description": "up to 64 characters"},
          "from": {"type": "string", "description": "who posts, up to 16 characters"}},
          "required": ["room", "text"]}},
+    # v2.23 the TV remote for agents: a closed list of steps (actions.py), never power
+    {"name": "tv_remote_steps", "description": "Drive the TV like its remote: run up to 12 steps in order. A step is "
+     "one of {key: home|back|up|down|left|right|select|play_pause|pause|play|stop|volume_up|volume_down|mute|settings|...}, "
+     "{key, repeat: 1-10}, {launch: 'app name or package'}, {channel: '+1'|'-1'|'5'}, {input: 'hdmi1'}, "
+     "{ambilight: off|theme|hybrid|video|cinema, brightness: 0-100}, {lights: 'push'}, {ha: 'scene.x'}, "
+     "{text: '...', enter: true} (LG / Samsung), {wait: ms up to 3000}. Returns what each step did.",
+     "inputSchema": {"type": "object", "properties": {"steps": {"type": "array", "items": {"type": "object"}}},
+                     "required": ["steps"]}},
+    {"name": "tv_remote_plan", "description": "Turn plain words ('metti Netflix e abbassa le luci', 'volume up 3') into "
+     "remote steps without running them (no AI on this PC is used). Pass the result to tv_remote_steps.",
+     "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
+    {"name": "tv_macro_list", "description": "The one-click remote macros on this PC (Cinema, Night, ... and the user's own).",
+     "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "tv_macro_run", "description": "Run one remote macro by name (see tv_macro_list).",
+     "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
     {"name": "tv_remind", "description": "Speak a reminder on the TV later (a systemd user timer on this PC). "
      "when: 90s, 10m, 1h30m, 45 (minutes) or HH:MM.",
      "inputSchema": {"type": "object", "properties": {
@@ -67,6 +83,19 @@ LOCAL_TOOLS = [
 
 
 def _local(name: str, args: dict, client, exe: str | None = None) -> dict:
+    if name in ("tv_remote_steps", "tv_remote_plan", "tv_macro_list", "tv_macro_run"):
+        from . import actions
+        if name == "tv_remote_plan":
+            steps = actions.plan_from_words(str(args.get("text", "")))
+            return {"steps": steps, "plan": [actions.describe(s) for s in steps]}
+        if name == "tv_macro_list":
+            return {"macros": {k: [actions.describe(s) for s in v] for k, v in actions.macros().items()}}
+        if name == "tv_macro_run":
+            hit = actions.find_macro(str(args.get("name", "")))
+            if not hit:
+                raise ValueError("no such macro")
+            return {"macro": hit[0], "done": actions.run(actions.Android(client), hit[1])}
+        return {"done": actions.run(actions.Android(client), actions.check(args.get("steps")))}
     if name == "tv_room_post":
         from . import config, panes, rooms
         r = rooms.post(args.get("room", ""), args.get("text", ""), args.get("from", ""))

@@ -230,10 +230,113 @@ def cmd_status(a, cfg):
 
 
 def cmd_key(a, cfg):
-    if a.key not in KEYS:
-        print(f"unknown key; one of: {' '.join(sorted(KEYS))}", file=sys.stderr)
+    """A remote key to the paired Android TV, or (v2.23) to an LG / Samsung TV paired on the bridge."""
+    from . import actions
+    if a.key not in actions.KEYS:
+        print(f"unknown key; one of: {' '.join(sorted(actions.KEYS))}", file=sys.stderr)
         return 2
-    _client(cfg).key(a.key)
+    try:
+        if config.Pairing.load().paired:
+            if a.key not in KEYS:
+                raise ValueError(f"an Android TV has no {a.key} key from the PC")
+            _client(cfg).key(a.key)
+        else:
+            actions.target(cfg).key(a.key)
+    except (ValueError, link.LinkError, OSError) as e:
+        if not a.quiet:
+            print(f"omarchy-link: {e}", file=sys.stderr)
+        return 0 if a.quiet else 1
+    return 0
+
+
+def _plan_print(steps) -> None:
+    from . import actions
+    for i, s in enumerate(steps, 1):
+        print(f"  {i}. {actions.describe(s)}")
+
+
+def _run_print(t, steps) -> int:
+    from . import actions
+    bad = 0
+    for r in actions.run(t, steps):
+        print(("✓ " if r["ok"] else "✗ ") + r["step"] + ("" if r["ok"] else f": {r['error']}"))
+        bad += not r["ok"]
+    return 1 if bad else 0
+
+
+def cmd_macro(a, cfg):
+    """v2.23 one-click remote macros: list | run NAME | save NAME --steps JSON | remove NAME."""
+    from . import actions
+    try:
+        if a.action == "list":
+            ms = actions.macros()
+            if a.json:
+                print(json.dumps(ms, indent=2))
+            for name, steps in ms.items():
+                if not a.json:
+                    print(f"{name}{'' if name not in actions.BUILTIN else '  (built in)'}")
+                    _plan_print(steps)
+            return 0
+        name = " ".join(a.name).strip()
+        if a.action == "run":
+            hit = actions.find_macro(name)
+            if not hit:
+                print(f"omarchy-link: no macro called {name}", file=sys.stderr)
+                return 1
+            return _run_print(actions.target(cfg), hit[1])
+        if a.action == "save":
+            steps = actions.save_macro(name, json.loads(a.steps or "[]"))
+            print(f"saved {name}")
+            _plan_print(steps)
+            return 0
+        if a.action == "remove":
+            print("removed" if actions.remove_macro(name) else "no such macro of yours (built-in ones stay)")
+            return 0
+    except (ValueError, link.LinkError, OSError) as e:
+        print(f"omarchy-link: {e}", file=sys.stderr)
+        return 1
+    return 2
+
+
+def cmd_do(a, cfg):
+    """v2.23 "Tell the TV": plain words (or, with --ai, the PC's AI) turned into remote steps, shown, then run."""
+    from . import actions
+    text = " ".join(a.text).strip()
+    try:
+        steps = [] if a.ai else actions.plan_from_words(text)
+        if not steps:
+            from . import assistant
+            t = actions.target(cfg)
+            steps = actions.plan_with_ai(lambda system, user: assistant.Assistant().ask(user, system=system)["text"], text, t.apps())
+        if not steps:
+            print("omarchy-link: nothing to do on the TV for that", file=sys.stderr)
+            return 1
+        print("Plan:")
+        _plan_print(steps)
+        if a.dry_run:
+            return 0
+        if not a.yes:
+            if not _tty():
+                print("omarchy-link: add --yes to run it (or --dry-run to only see it)", file=sys.stderr)
+                return 2
+            if input("Run it? [y/N] ").strip().lower() not in ("y", "yes", "s", "si", "sì"):
+                return 1
+        return _run_print(actions.target(cfg), steps)
+    except (ValueError, link.LinkError, OSError) as e:
+        print(f"omarchy-link: {e}", file=sys.stderr)
+        return 1
+
+
+def cmd_tv_keys(a, cfg):
+    """v2.23 SUPER+ALT+T: the keyboard as the TV remote (a Hyprland submap)."""
+    from . import hyprkeys
+    if a.action == "show":
+        print(hyprkeys.conf(os.environ.get("OMARCHY_LINK_BIN") or str(ROOT / "bin" / "omarchy-link")), end="")
+        return 0
+    done = hyprkeys.remove() if a.action == "remove" else hyprkeys.install(
+        os.environ.get("OMARCHY_LINK_BIN") or str(ROOT / "bin" / "omarchy-link"), apply=a.apply)
+    for line in done:
+        print(line)
     return 0
 
 
@@ -1511,9 +1614,26 @@ def main(argv=None) -> int:
     g.add_argument("--json", action="store_true")
     g.add_argument("--waybar", action="store_true", help="Waybar / Omarchy custom-module JSON")
     s.set_defaults(fn=cmd_status)
-    s = sub.add_parser("key", help="send a remote key: " + " ".join(sorted(KEYS)))
+    s = sub.add_parser("key", help="send a remote key: " + " ".join(sorted(KEYS)) + " (LG / Samsung: also input, info, channel_up/down, 0-9)")
     s.add_argument("key")
+    s.add_argument("--quiet", action="store_true", help="never fail (keyboard shortcuts)")
     s.set_defaults(fn=cmd_key)
+    s = sub.add_parser("macro", help="v2.23 one-click remote macros: list | run NAME | save NAME --steps JSON | remove NAME")
+    s.add_argument("action", choices=["list", "run", "save", "remove"], nargs="?", default="list")
+    s.add_argument("name", nargs="*")
+    s.add_argument("--steps", help='JSON list, e.g. [{"ambilight":"cinema","brightness":25},{"launch":"netflix"}]')
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_macro)
+    s = sub.add_parser("do", help='v2.23 tell the TV in plain words: omarchy-link do "metti Netflix e abbassa le luci"')
+    s.add_argument("text", nargs="+")
+    s.add_argument("--yes", action="store_true", help="run without asking")
+    s.add_argument("--dry-run", action="store_true", help="only show the plan")
+    s.add_argument("--ai", action="store_true", help="ask the PC's AI even when the plain words are understood")
+    s.set_defaults(fn=cmd_do)
+    s = sub.add_parser("tv-keys", help="v2.23 SUPER+ALT+T = TV mode: the keyboard drives the TV (Hyprland)")
+    s.add_argument("action", choices=["install", "remove", "show"], nargs="?", default="show")
+    s.add_argument("--apply", action="store_true", help="also add the source line to hyprland.conf and reload")
+    s.set_defaults(fn=cmd_tv_keys)
     s = sub.add_parser("launch", help="open an app on the TV by package name")
     s.add_argument("package")
     s.set_defaults(fn=cmd_launch)
