@@ -8,6 +8,27 @@ support: the signed link protocol ([PROTOCOL.md](PROTOCOL.md)), the TV App API v
 them out. Each entry says what the TV (launcher, webOS / Tizen app or protocol) would need first.
 The widget's part is small in every case: one more whitelisted call in `bar.tv_call` and a button.
 
+## Done for the next version (TV side and widget)
+
+These need the next OmarchyTV on the TV (launcher 2.23); the widget shows them only when the TV lists the
+capability, so an older TV keeps today's behaviour.
+
+- **Arrows and OK on the TV's whole UI**: the OmarchyTV remote accessibility service performs the D-pad global
+  actions (`key:up` … `key:select`). Android 13 (API 33) and later only: older Android TVs have no D-pad global
+  action and keep answering 409, and the widget's D-pad then stays a media pad.
+- **The TV's settings and quick settings**: keys `settings` (always) and `notifications` (with the service). The
+  remote's SET key.
+- **Speak to the TV from the PC**: `POST /v1/assistant/listen` opens the TV's own microphone prompt
+  (`assistant:listen`); the audio stays on the TV and the words come back as the usual ask. The remote's MIC key.
+- **Channels**: `GET /v1/tv/channels`, `POST /v1/tv/channel {id | number | step}` (`tv:channels`), on TVs with the
+  TV Input Framework, after the owner allows "Channels for the PC" (`READ_TV_LISTINGS`) in Settings › PC link.
+  The remote's CH rocker. Steps start from the channel OmarchyTV last tuned: the TV app does not say which one
+  is on.
+- **Inputs**: `GET /v1/tv/inputs`, `POST /v1/tv/input {id}` (`tv:inputs`) for passthrough inputs such as HDMI. The
+  HDMI chips under the remote.
+- **The lights hub**: `GET /v1/lights` (hub, mode, a status line, no secrets) and `POST /v1/lights/push`
+  (`lights`). "Paint now" in Ambilight · Lights.
+
 ## Camera and microphone
 
 **The PC as the TV's webcam and microphone** (video calls, Meet on the TV).
@@ -22,44 +43,19 @@ TV side needed:
 - Explicit consent on the TV every session, plus a visible "camera from PC" indicator.
 
 **Voice from the PC's microphone into the TV's `> ask`.**
-The TV does its own speech recognition (`SpeechRecognizer`, `RECORD_AUDIO`) and sends the PC text. The PC has no
-speech-to-text, so there is no audio path to the TV.
-TV side needed (either one):
-- A "listen" trigger such as `POST /v1/assistant/listen`, which opens the TV's own microphone prompt from the
-  PC. That is small and private, because the audio stays on the TV.
-- An audio upload `PUT /v1/assistant/audio` (16 kHz Opus, ≤ 30 s) that the TV transcribes.
+Done the private way: the MIC key opens the TV's own microphone (above). Sending the PC's audio to the TV
+(`PUT /v1/assistant/audio`, 16 kHz Opus, ≤ 30 s) is not done, and the PC still has no speech-to-text.
 
 ## The TV as a whole, not only OmarchyTV
 
 **Typing into any text field on the TV** (search boxes in other apps, Wi-Fi passwords).
-The protocol has keys (arrows, OK, Back, media, volume) but no letters. A normal Android app cannot inject key
-events into another app (`INJECT_EVENTS` is signature-only).
-Widget today: "Type on TV" shows the text on screen (`cast --text`), as a notification, or as a YouTube search.
-TV side needed:
-- A text action in the OmarchyTV accessibility service: `ACTION_SET_TEXT` on the focused editable node, plus
-  `POST /v1/remote/text {text ≤ 500}` and a `key:text` capability. Some apps (WebView, games) will still ignore it.
+A normal Android app cannot inject key events into another app (`INJECT_EVENTS` is signature-only). The only
+path is the accessibility service setting the text of the focused field (`ACTION_SET_TEXT`), and finding that
+field needs the service to read the window's structure (`canRetrieveWindowContent`). Today the service reads
+nothing, on purpose; turning that on is the owner's decision. The same would bring the arrows to Android 12 and
+older. Until then "Type on TV" shows the text on screen, as a notification or as a YouTube search.
 
-**Channels: channel up / down, a channel number, the guide of the TV tuner.**
-There are no `channel_up` / `channel_down` / digit keys in the protocol, and none can be injected (see above).
-Widget today: when the TV lists the tuner app (Sony `com.sony.dtv.tvx`, Google TV, MediaTek and others),
-"Apps › The TV itself › Live TV" opens it, and the arrows, OK and Back drive it. The remote's rocker skips
-tracks, because next / previous are real media keys.
-TV side needed:
-- `GET /v1/tv/channels` from the TV Input Framework (`TvContract.Channels`, which needs the
-  `READ_TV_LISTINGS` permission).
-- `POST /v1/tv/channel {id | number | step: ±1}`. The launcher tunes with `ACTION_VIEW` on
-  `TvContract.buildChannelUri(id)`, which the system TV app handles.
-- A `tv:channels` capability. With that, the rocker becomes CH+ / CH−.
-
-**The TV's own menus: Settings, Input / source, the quick-settings panel.**
-- Arrows, OK and Back work system-wide only through the OmarchyTV remote accessibility service (`back` is a
-  global action; the arrows depend on the service version and capabilities).
-- There is no `settings`, `input` or `menu` key.
-Widget today: "TV settings" and "Inputs" open the TV's own apps when the TV lists them as launchable apps.
-TV side needed:
-- Keys `settings` (`Settings.ACTION_SETTINGS`), `input` (`TvContract.buildChannelUriForPassthroughInput` /
-  `ACTION_VIEW` on the input) and `notifications` (`GLOBAL_ACTION_NOTIFICATIONS` / quick settings).
-- `GET /v1/tv/inputs`, from `TvInputManager.getTvInputList()`, to choose an HDMI source by name.
+**Channels and inputs on TVs without the TV Input Framework**, and the TV's own channel guide: no path.
 
 **Power: off, sleep, wake.**
 The protocol lists `power` `sleep` `wakeup` as "never": they need system privileges or HDMI-CEC. The widget
@@ -121,8 +117,7 @@ OmarchyTV itself (the PC library and the TV), not the widget:
 - **Hue Bridge pairing and the lights-hub choice** (Hue or Home Assistant) live in the TV's private store, on
   purpose, because the Hue key is a secret. The widget changes the Ambilight mode and brightness through
   `/v1/config`, and runs Home Assistant entities through `/v1/ha/*`.
-  Next: a `GET /v1/lights` status (hub, reachable, the lights it paints) and `POST /v1/lights/push` (repaint now,
-  the same as the TV's "Push" row), so the widget can say "painted" instead of "the TV repaints with its Home".
+  The hub's status and "Paint now" are done for the next version (above).
 - **Ambilight on LG / Samsung**: no route in the bridge.
 
 ## CLI-only on purpose

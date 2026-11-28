@@ -223,6 +223,20 @@ Anything else returns `404` (signed).
 A normal app cannot inject key events into other apps (`INJECT_EVENTS` is
 signature-only), so this is the exact set the launcher can honour.
 
+### The TV's own lights, microphone, channels and inputs (v2.23)
+
+Signed like every route; each answers `409 capability_missing` when the TV cannot do it right now.
+
+| Route | Body / answer | Capability |
+|---|---|---|
+| `GET /v1/lights` | `{hub: "hue" \| "homeassistant", configured, mode, brightness, status}`; no addresses, tokens or keys | `lights` |
+| `POST /v1/lights/push` | the TV's "Push" row: the lights wear the theme now (409 when Ambilight is off) | `lights` |
+| `POST /v1/assistant/listen` | opens the TV's own voice prompt; the audio stays on the TV and the words arrive as the usual `ask` event | `assistant:listen` |
+| `GET /v1/tv/channels` | `{channels: [{id, number, name, input}]}`, ≤ 500, browsable only (TvContract, `READ_TV_LISTINGS` allowed by the owner) | `tv:channels` |
+| `POST /v1/tv/channel` | exactly one of `{id}`, `{number: "5" \| "5-1"}`, `{step: 1 \| -1}`; tunes with `ACTION_VIEW` on the channel URI. 404 unknown, 409 for a step with no channel tuned by OmarchyTV yet | `tv:channels` |
+| `GET /v1/tv/inputs` | `{inputs: [{id, label, type: hdmi \| tuner \| composite \| …, passthrough}]}` (TvInputManager) | `tv:inputs` |
+| `POST /v1/tv/input` | `{id}`: passthrough inputs only (`buildChannelUriForPassthroughInput`); 404 unknown, 409 not switchable | `tv:inputs` |
+
 ### Theme (`PUT /v1/theme`)
 
 ```json

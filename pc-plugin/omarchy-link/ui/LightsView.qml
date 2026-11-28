@@ -108,6 +108,15 @@ Column {
       Act { w: v.w; primary: true; width: (parent.width - parent.spacing) * 0.6; enabled: v.dirty && w.connected; iconText: w.ic.check; text: "Apply on the TV"; tooltipText: "PUT /v1/config: the TV keeps everything else"; onClicked: w.session.lights("set", { mode: v.mode, brightness: v.bri }) }
       Act { w: v.w; width: (parent.width - parent.spacing) * 0.4; enabled: w.connected; iconText: w.ic.palette; text: "Sync theme"; tooltipText: "Send this theme: the lights wear its accent"; onClicked: w.syncTheme() }
     }
+    Row {   // v2.23 the TV's lights hub: what it is, and paint it now (the TV's "Push" row)
+      width: parent.width
+      spacing: Style.space(8)
+      visible: w.can("lights") && !!v.lv.hub
+      Text { width: (parent.width - parent.spacing) * 0.6; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
+             text: v.lv.hub ? (v.lv.hub.hub === "hue" ? "Philips Hue" : "Home Assistant") + " · " + v.lv.hub.status : ""
+             color: w.dim; font.family: w.font; font.pixelSize: Style.font.caption }
+      Act { w: v.w; width: (parent.width - parent.spacing) * 0.4; enabled: w.connected; iconText: w.ic.bulbOn; text: "Paint now"; tooltipText: "POST /v1/lights/push: the lights wear the theme now"; onClicked: w.session.lights("push") }
+    }
     Text {
       width: parent.width; wrapMode: Text.Wrap
       text: "Home is painted in your theme's accent; \"follow video\" hands the LEDs back to the TV's own Ambilight in apps; cinema is dim. Hue and Home Assistant lights follow in every mode but off. Which hub, the Hue Bridge and the LED strip address are set on the TV (Settings › Ambilight & Lights)."

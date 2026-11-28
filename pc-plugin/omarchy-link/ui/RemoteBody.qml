@@ -68,6 +68,8 @@ Item {
         RemoteKey { w: body.w; key: "home"; icon: w.ic.home; label: "HOME"; tip: "Home  H" }
         RemoteKey { w: body.w; icon: w.ic.apps; label: "APPS"; tip: "Apps on the TV  A"; onActivated: w.goTab("apps") }
         RemoteKey { w: body.w; icon: w.ic.mic; label: "ASK"; tip: "Ask the AI  /"; visible: w.assistantOn; onActivated: w.openAsk() }
+        RemoteKey { w: body.w; icon: w.ic.mic; label: "MIC"; tip: "Speak to the TV: its own microphone, the words go to the ask"; visible: w.can("assistant:listen"); onActivated: w.session.listen() }
+        RemoteKey { w: body.w; key: "settings"; icon: w.ic.cog; label: "SET"; tip: "The TV's settings" }
       }
 
       DPad { w: body.w; anchors.horizontalCenter: parent.horizontalCenter }
@@ -83,6 +85,18 @@ Item {
           RemoteKey { w: body.w; key: "play_pause"; icon: w.ic.playPause; primary: true; size: Style.space(40); tip: "Play / pause  Space" }
         }
         Rocker { w: body.w; label: "TRK"; upKey: "next"; downKey: "previous"; upIcon: w.ic.next; downIcon: w.ic.prev }
+        Rocker { w: body.w; label: "CH"; cap: "tv:channels"; upKey: "ch_up"; downKey: "ch_down" }   // the TV's tuner (TvContract)
+      }
+
+      Flow {   // the TV's HDMI and AV inputs (TV Input Framework): a click switches to it
+        width: parent.width
+        spacing: Style.space(6)
+        visible: w.can("tv:inputs") && (w.st.inputs || []).length > 0
+        Component.onCompleted: if (w.can("tv:inputs") && w.connected) w.session.inputs()
+        Repeater {
+          model: (w.st.inputs || []).filter(function (i) { return i.passthrough })
+          Chip { required property var modelData; w: body.w; text: modelData.label || modelData.id; clickable: true; onClicked: w.session.input(modelData.id) }
+        }
       }
 
       Row {

@@ -33,7 +33,16 @@ JSON_MAX = 64 * 1024
 JPEG_MAX = 8 * 1024 * 1024
 SKEW = 120
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause", "stop",
-        "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute"}
+        "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute", "settings", "notifications"}
+# v2.23, off unless a test (or --tv-223) turns them on: what an Android 13 TV with a tuner and a lights hub reports
+TV_223 = ["key:up", "key:down", "key:left", "key:right", "key:select", "key:settings", "key:notifications",
+          "lights", "assistant:listen", "tv:channels", "tv:inputs"]
+CHANNELS = [{"id": 11, "number": "1", "name": "Demo One", "input": "tuner.local"},
+            {"id": 12, "number": "5-1", "name": "Demo Five", "input": "tuner.local"},
+            {"id": 13, "number": "20", "name": "Demo Twenty", "input": "tuner.local"}]
+INPUTS = [{"id": "hdmi1", "label": "HDMI 1", "type": "hdmi", "passthrough": True},
+          {"id": "hdmi2", "label": "HDMI 2", "type": "hdmi", "passthrough": True},
+          {"id": "tuner.local", "label": "TV", "type": "tuner", "passthrough": False}]
 CAPS = ["theme", "wallpaper", "widgets", "ai", "apps", "launch",
         "key:home", "key:back", "key:play_pause", "key:play", "key:pause", "key:stop", "key:next",
         "key:previous", "key:rewind", "key:fast_forward", "key:volume_up", "key:volume_down", "key:mute",
@@ -201,6 +210,10 @@ class MockTV:
                  cast_kinds=("url", "youtube", "video", "audio", "image", "text"), cast_play: bool = True,
                  pair_limit: bool = False):
         self.data_dir = Path(data_dir)
+        self.extra_caps: list = []   # v2.23: TV_223 or a part of it
+        self.channel = -1
+        self.listened = 0
+        self.lights_pushed = 0
         (self.data_dir / "internal").mkdir(parents=True, exist_ok=True, mode=0o700)
         (self.data_dir / "files" / "link").mkdir(parents=True, exist_ok=True)
         self.secrets_file = self.data_dir / "internal" / "link.json"   # = Context.getFilesDir() on Android
@@ -397,7 +410,7 @@ class MockTV:
 
     def status(self) -> dict:
         return {**self.state, "tvId": self.tv_id, "name": self.name, "launcherVersion": "mock",
-                "protocol": 1, "capabilities": CAPS + (["ai-ask"] if self.config().get("link", {}).get("aiProviders") else [])
+                "protocol": 1, "capabilities": CAPS + list(self.extra_caps) + (["ai-ask"] if self.config().get("link", {}).get("aiProviders") else [])
                 + (["cast", "cast-upload"] if self.cast_enabled else []) + ["agents"],
                 "time": int(time.time()),
                 **({"castKinds": self.cast_kinds, "castUploadMax": self.cast_upload_max} if self.cast_enabled else {})}
@@ -589,6 +602,10 @@ class Handler(BaseHTTPRequestHandler):
             ("GET", "/v1/cinemarchy/iptv"): lambda pc, a, b: (200, getattr(self.tv, "iptv", {"playlists": [], "epg": ""})),
             ("PUT", "/v1/cinemarchy/iptv"): lambda pc, a, b: (setattr(self.tv, "iptv", a), (200, {"ok": True}))[1],
             ("GET", "/v1/radio"): self._radio, ("POST", "/v1/radio"): self._radio, ("POST", "/v1/open"): self._open,
+            ("GET", "/v1/lights"): self._lights_get, ("POST", "/v1/lights/push"): self._lights_push,
+            ("POST", "/v1/assistant/listen"): self._listen,
+            ("GET", "/v1/tv/channels"): self._channels, ("POST", "/v1/tv/channel"): self._channel,
+            ("GET", "/v1/tv/inputs"): self._inputs, ("POST", "/v1/tv/input"): self._input,
         }.get((method, path))
         if not handler and path.split("?")[0].split("/")[2:3] and path.split("?")[0].split("/")[2] in STUDIO_ROOTS:
             handler = lambda pc, a, b, m=method, p=path: self.tv.studio(m, p, a)
@@ -663,11 +680,78 @@ class Handler(BaseHTTPRequestHandler):
         return (200, {"ok": True}) if self.tv.open_app(str(payload.get("package", ""))) else \
             (404, {"error": "no_such_app"})
 
+    # ---- v2.23 lights, the TV's microphone, channels and inputs (PROTOCOL.md) ----
+    def _missing(self, what):
+        return 409, {"error": "capability_missing", "message": f"the TV has no {what}"}
+
+    def _lights_get(self, pc, a, b):
+        if "lights" not in self.tv.extra_caps:
+            return self._missing("lights hub")
+        amb = (self.tv.config().get("ambilight") or {})
+        return 200, {"hub": "homeassistant", "configured": True, "mode": amb.get("mode", "theme"),
+                     "brightness": amb.get("brightness", 70), "status": "ok · 3 lights"}
+
+    def _lights_push(self, pc, a, b):
+        if "lights" not in self.tv.extra_caps:
+            return self._missing("lights hub")
+        self.tv.lights_pushed += 1
+        return 200, {"ok": True}
+
+    def _listen(self, pc, a, b):
+        if "assistant:listen" not in self.tv.extra_caps:
+            return self._missing("speech recognizer")
+        self.tv.listened += 1
+        return 200, {"ok": True}
+
+    def _channels(self, pc, a, b):
+        if "tv:channels" not in self.tv.extra_caps:
+            return self._missing("channel listings")
+        return 200, {"channels": CHANNELS}
+
+    def _channel(self, pc, a, b):
+        if "tv:channels" not in self.tv.extra_caps:
+            return self._missing("channel listings")
+        given = [k for k in ("id", "number", "step") if k in a]
+        if len(given) != 1 or ("step" in a and a["step"] not in (1, -1)):
+            return 400, {"error": "bad_request", "message": "one of id, number or step (1 or -1)"}
+        ids = [c["id"] for c in CHANNELS]
+        if "id" in a:
+            if a["id"] not in ids:
+                return 404, {"error": "no_such_channel"}
+            self.tv.channel = a["id"]
+        elif "number" in a:
+            want = str(a["number"]).replace(".", "-")
+            hit = [c for c in CHANNELS if c["number"] == want or c["number"].startswith(want + "-")]
+            if not hit:
+                return 404, {"error": "no_such_channel"}
+            self.tv.channel = hit[0]["id"]
+        else:
+            if self.tv.channel not in ids:
+                return 409, {"error": "capability_missing", "message": "no current channel to step from"}
+            self.tv.channel = ids[(ids.index(self.tv.channel) + a["step"]) % len(ids)]
+        return 200, {"ok": True}
+
+    def _inputs(self, pc, a, b):
+        if "tv:inputs" not in self.tv.extra_caps:
+            return self._missing("TV Input Framework")
+        return 200, {"inputs": INPUTS}
+
+    def _input(self, pc, a, b):
+        if "tv:inputs" not in self.tv.extra_caps:
+            return self._missing("TV Input Framework")
+        hit = [i for i in INPUTS if i["id"] == a.get("id")]
+        if not hit:
+            return 404, {"error": "no_such_input"}
+        if not hit[0]["passthrough"]:
+            return 409, {"error": "capability_missing", "message": "only passthrough inputs"}
+        self.tv.input = hit[0]["id"]
+        return 200, {"ok": True}
+
     def _key(self, pc, payload, body):
         key = payload.get("key")
         if key not in KEYS:
             return 400, {"error": "bad_key"}
-        if "key:" + key not in CAPS:
+        if "key:" + key not in CAPS and "key:" + key not in self.tv.extra_caps:
             return 409, {"error": "capability_missing", "message": f"TV cannot send {key}"}
         self.tv.keys = getattr(self.tv, "keys", []) + [key]
         if key == "home":
@@ -1037,8 +1121,11 @@ def main():
     ap.add_argument("--simulate", action="store_true", help="cycle apps and the screensaver every 20 s")
     ap.add_argument("--now-playing", default="", metavar="TITLE|ARTIST|SOURCE", help="what GET /v1/state reports")
     ap.add_argument("--ask", action="store_true", help="read questions from stdin and send them like '> ask'")
+    ap.add_argument("--tv-223", action="store_true", help="report the v2.23 extras: D-pad, settings, lights, listen, channels, inputs")
     a = ap.parse_args()
     tv = MockTV(Path(a.data), a.code, a.name, a.host, a.port).start(mdns_responder=a.mdns)
+    if a.tv_223:
+        tv.extra_caps = list(TV_223)
     if a.now_playing:
         t, ar, src = (a.now_playing.split("|") + ["", "", ""])[:3]
         tv.now_playing = {"title": t, "artist": ar, "source": src}

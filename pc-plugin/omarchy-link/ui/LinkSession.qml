@@ -16,7 +16,7 @@ Singleton {
                          aiSettings: null, credits: null, assistant: null, themePreview: null, bridge: null,
                          tools: null, radio: null, askReply: null, cast: null, grokbot: null, extend: null,
                          slides: null, music: null, listing: null, studio: null, teletextPage: null, debate: null, lights: null,
-                         extras: null, grokReply: null, grokInfo: null })
+                         extras: null, grokReply: null, grokInfo: null, channels: null, inputs: null })
   property string lastLog: ""
   property bool running: proc.running
   // Popups that are open right now (one per monitor at most). While > 0 the session is asked every 15 s
@@ -70,6 +70,12 @@ Singleton {
   function tool(name, args) { return send({ op: "tool", tool: String(name), args: args || {} }) }   // bar.tool_argv only
   function grokbot(action, extra) { return send(Object.assign({ op: "grokbot", action: String(action || "refresh") }, extra || {})) }
   function typeText(mode, text) { return send({ op: "type", mode: String(mode), text: String(text) }) }
+  // v2.23 the TV's own microphone, channels and inputs (shown only with tv:channels, tv:inputs, assistant:listen)
+  function listen() { return send({ op: "listen" }) }
+  function channelStep(step) { return send({ op: "channel", step: step > 0 ? 1 : -1 }) }
+  function channelNumber(n) { return send({ op: "channel", number: String(n) }) }
+  function inputs() { return send({ op: "inputs" }) }
+  function input(id) { return send({ op: "input", id: String(id) }) }
 
   function can(cap) {
     var caps = state.capabilities || []

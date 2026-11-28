@@ -2,7 +2,8 @@ import QtQuick
 import qs.Commons
 
 // A two-way rocker like VOL or CH on a TV remote: the top half sends `upKey`, the bottom half `downKey`.
-// Hidden unless the TV supports both keys.
+// Hidden unless the TV supports both keys. With `cap` set (CH: "tv:channels") it steps the TV's channel list
+// instead of sending keys, and it is shown only while the TV lists that capability.
 Item {
   id: r
   required property var w
@@ -11,7 +12,8 @@ Item {
   property string downKey: ""
   property string upIcon: "+"
   property string downIcon: "−"
-  visible: w.can("key:" + upKey) && w.can("key:" + downKey)
+  property string cap: ""
+  visible: cap !== "" ? w.can(cap) : (w.can("key:" + upKey) && w.can("key:" + downKey))
   width: Style.space(42); height: Style.space(112)
 
   Rectangle {
@@ -57,7 +59,7 @@ Item {
         hoverEnabled: true
         enabled: w.connected
         cursorShape: Qt.PointingHandCursor
-        onClicked: w.sendKey(modelData.key)
+        onClicked: r.cap === "tv:channels" ? w.session.channelStep(modelData.top ? 1 : -1) : w.sendKey(modelData.key)
       }
     }
   }

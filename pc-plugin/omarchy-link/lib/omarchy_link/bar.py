@@ -600,3 +600,26 @@ def installed_ais() -> dict:
         except (OSError, ValueError, subprocess.SubprocessError):
             out[name] = False
     return out
+
+
+def channel_body(req: dict) -> dict:
+    """v2.23 POST /v1/tv/channel: exactly one of id (an int), number ("5", "5-1", "5.1") or step (1 or -1)."""
+    given = [k for k in ("id", "number", "step") if req.get(k) not in (None, "")]
+    if len(given) != 1:
+        raise ValueError("one of id, number or step")
+    k = given[0]
+    v = req[k]
+    if k == "id":
+        if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+            raise ValueError("id: a channel id")
+        return {"id": v}
+    if k == "step":
+        if v not in (1, -1) or isinstance(v, bool):
+            raise ValueError("step: 1 or -1")
+        return {"step": v}
+    n = str(v).strip()
+    import re
+    if not re.fullmatch(r"[0-9]{1,5}([.-][0-9]{1,3})?", n):
+        raise ValueError("number: like 5 or 5-1")
+    return {"number": n}
+

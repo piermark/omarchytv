@@ -12,7 +12,9 @@ In:  {"op":"key","key":"home"} | {"op":"launch","package":..} | {"op":"apps"} |
      {"op":"slides","action":"start"|"next"|"prev"|"stop"|"auto","folder"?,"seconds"?} |
      {"op":"music","action":"start"|"next"|"prev"|"stop","folder"?} |
      {"op":"extend","action":"start"|"stop"|"side"|"move","mode"?,"side"?}   (TV as a second Hyprland output) |
-     {"op":"run","action":<bar.ACTIONS id>}   (radio, open, screen extend, handoff, themes push...)
+     {"op":"run","action":<bar.ACTIONS id>}   (radio, open, screen extend, handoff, themes push...) |
+     v2.23: {"op":"listen"} (the TV's own microphone) | {"op":"channels"} | {"op":"channel","id"|"number"|"step":..} |
+     {"op":"inputs"} | {"op":"input","id":..} | {"op":"lights","action":"push"}
 Out also: {"event":"toast","message":..} after an op the user started from the popup.
 One session per shell process (the QML singleton starts it once).
 """
@@ -33,7 +35,8 @@ from . import ai, assistant, bar, client as link, config, grokbot, mdns, netchec
 from . import liftoff, living, media, omastorm, power
 
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause",
-        "stop", "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute"}
+        "stop", "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute",
+        "settings", "notifications"}   # v2.23: the TV's own settings and quick settings
 # power / sleep / wakeup: not in the protocol (PROTOCOL.md §4 "never"), so the bar never sends them
 
 
@@ -979,6 +982,10 @@ class Session:
                 self._lights(str(req.get("action", "refresh")), req)
             elif op == "tool":
                 self._tool(str(req.get("tool", "")), req.get("args") or {})
+            elif op in ("listen", "channels", "channel", "inputs", "input"):   # v2.23 the TV's own
+                if not c:
+                    raise ValueError("not paired")
+                self._tv_own(c, op, req)
             elif op == "grokbot":
                 self._grokbot(str(req.get("action", "refresh")), req)
             elif op == "type":
@@ -1381,7 +1388,15 @@ class Session:
         elif action == "run":
             self._tv_request("ha.run", {"entity_id": req.get("entity_id")})
             self.emit("toast", message="Done")
-        view = {"ambilight": None, "ha": None, "lights": [], "scenes": [], "errors": {}}
+        elif action == "push":   # v2.23 the TV's "Push" row: paint the lights with the theme now
+            c.request("POST", "/v1/lights/push", {}, timeout=8)
+            self.emit("toast", message="Lights painted with the theme")
+        view = {"ambilight": None, "ha": None, "lights": [], "scenes": [], "errors": {}, "hub": None}
+        if "lights" in ((self.state.get("capabilities") if isinstance(self.state, dict) else None) or []):
+            try:
+                view["hub"] = c.request("GET", "/v1/lights", timeout=8)   # the TV's lights hub: kind and a status line
+            except (link.LinkError, ValueError) as e:
+                view["errors"]["hub"] = str(e)[:120]
         try:
             view["ambilight"] = bar.ambilight_view(c.request("GET", "/v1/config", timeout=8).get("config") or {})
         except (link.LinkError, ValueError) as e:
@@ -1394,6 +1409,25 @@ class Session:
         except ValueError as e:
             view["errors"]["ha"] = str(e)[:120]
         self.publish(lights=view)
+
+    def _tv_own(self, c, op: str, req: dict) -> None:
+        """v2.23 the TV's microphone, channels and inputs. The TV answers 409 when it cannot (no recognizer, no
+        listings or permission, no TV Input Framework); the widget shows those controls only with the capability."""
+        if op == "listen":
+            c.request("POST", "/v1/assistant/listen", {}, timeout=8)
+            self.emit("toast", message="Listening on the TV: speak to it")
+        elif op == "channels":
+            self.publish(channels=(c.request("GET", "/v1/tv/channels", timeout=10).get("channels") or [])[:500])
+        elif op == "channel":
+            body = bar.channel_body(req)
+            c.request("POST", "/v1/tv/channel", body, timeout=8)
+        elif op == "inputs":
+            self.publish(inputs=(c.request("GET", "/v1/tv/inputs", timeout=10).get("inputs") or [])[:32])
+        elif op == "input":
+            iid = str(req.get("id", ""))
+            if not iid or len(iid) > 200:
+                raise ValueError("an input id")
+            c.request("POST", "/v1/tv/input", {"id": iid}, timeout=8)
 
     def _tool(self, tool: str, args: dict) -> None:
         """A PC-side omarchy-link command (bar.tool_argv): its last line comes back as a toast."""
