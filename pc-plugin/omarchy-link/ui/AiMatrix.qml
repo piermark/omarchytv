@@ -18,11 +18,11 @@ Card {
     ["ChatGPT · Codex", "codex", "codex", ["codex", "openai_api"], "codex|openai|chatgpt", true],
     ["Grok", "grok", "grok", ["grok_cli", "xai_api"], "grok|xai", false],
     ["Grok Bot", "grok-bot", "grok-bot", ["grok_bot"], "", false],
-    ["Hermes", "hermes", "hermes", ["hermes_cli"], "", false],
-    ["Gemini", "gemini", "gemini", ["gemini_cli"], "", false],
-    ["Ollama (local)", "ollama", "", ["ollama"], "", false],
+    ["Hermes", "hermes", "hermes", ["hermes_cli"], "", true],
+    ["Gemini", "gemini", "gemini", ["gemini_cli"], "", true],
+    ["Ollama (local)", "ollama", "", ["ollama"], "", true],
     ["T3 Code", "", "t3-code", [], "", false],
-    ["DeepSeek · OpenRouter", "", "", ["openai_compatible"], "deepseek|openrouter", false]]
+    ["DeepSeek · OpenRouter", "", "", ["openai_compatible", "deepseek_api", "openrouter_api"], "deepseek|openrouter", false]]
   function hasAsk(kinds) { return kinds.some(function(k) { return m.askKinds.indexOf(k) >= 0 }) }
   function hasCredits(kw) { if (!kw) return false; var re = new RegExp(kw); return m.creditNames.some(function(n) { return re.test(n) }) }
 
@@ -49,7 +49,7 @@ Card {
         Chip { w: m.w; visible: row.modelData[2] !== ""; text: "monitor"; on: w.monitorOn && m.monitored.indexOf(row.modelData[2]) >= 0; tint: w.monitorOn ? w.fg : w.dim }
         Chip { w: m.w; visible: row.modelData[3].length > 0; text: "ask"; on: m.hasAsk(row.modelData[3]) }
         Chip { w: m.w; visible: row.modelData[4] !== ""; text: "credits"; on: m.hasCredits(row.modelData[4]) }
-        Chip { w: m.w; visible: row.modelData[5]; text: "office"; on: ((w.st.extras && w.st.extras.office) || []).some(function(b) { return (row.modelData[1] === "claude" && b.provider === "claude") || (row.modelData[1] === "codex" && b.provider === "chatgpt") }) }
+        Chip { w: m.w; visible: row.modelData[5]; text: "office"; on: ((w.st.extras && w.st.extras.office) || []).some(function(b) { return b.provider === ({ claude: "claude", codex: "chatgpt" }[row.modelData[1]] || row.modelData[1]) }) }
       }
     }
   }

@@ -467,7 +467,7 @@ class Session:
         send("grokbot_answer", res)
 
     def handle_office_hire(self, stream, data: dict) -> None:
-        """TV -> PC "office_hire" {id, name, provider: claude|chatgpt, role?, description?}. The key is checked with the
+        """TV -> PC "office_hire" {id, name, provider: claude|chatgpt|gemini|hermes|ollama, role?, description?}. The key is checked with the
         provider, then the bot is saved in assistant.json. Replies "office_hire_result" {id, ok, bot} or {id, ok: false,
         error, message}; on success the provider list and the office (PUT /v1/office) go to the TV again."""
         from . import office

@@ -45,6 +45,8 @@ Nothing is needed if a supported CLI is signed in. Example with every option:
     { "type": "openai_compatible", "id": "lmstudio", "name": "LM Studio",
       "baseUrl": "http://192.168.1.20:1234/v1", "model": "qwen3-8b" },
     { "type": "xai_api", "id": "grok-api", "key": "env:XAI_API_KEY" },
+    { "type": "deepseek_api", "id": "deepseek", "key": "env:DEEPSEEK_API_KEY" },
+    { "type": "openrouter_api", "id": "openrouter", "model": "deepseek/deepseek-chat", "key": "env:OPENROUTER_API_KEY" },
     { "type": "anthropic_api", "id": "claude-api", "key": "file:~/.config/omarchy-link/keys/anthropic" },
     { "type": "openai_api", "id": "chatgpt-api", "key": "cmd:pass show openai" }
   ]

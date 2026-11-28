@@ -43,7 +43,7 @@
     var p = String(v == null ? "" : v).toLowerCase().replace(/[^a-z0-9._-]+/g, "").slice(0, 16);
     return p || "grok";
   }
-  var PROVIDER_COLORS = { grok: "#7aa2f7", claude: "#ff9e64", anthropic: "#ff9e64", chatgpt: "#9ece6a", openai: "#9ece6a", gemini: "#bb9af7", google: "#bb9af7" };
+  var PROVIDER_COLORS = { grok: "#7aa2f7", claude: "#ff9e64", anthropic: "#ff9e64", chatgpt: "#9ece6a", openai: "#9ece6a", gemini: "#bb9af7", google: "#bb9af7", hermes: "#e0af68", ollama: "#7dcfff", local: "#7dcfff" };
   function providerColor(p) { return PROVIDER_COLORS[p] || "#a9b1d6"; }
   function bot(b) {
     if (!b || typeof b !== "object") return null;
@@ -130,8 +130,9 @@
         .replace(/^\s*(please|per favore|bitte|s'il te plaît|por favor|grokbot|grok bot|ok|hey)[\s,]+/i, " ")
         .replace(/^[\s,.:;!-]*(a|an|un|una|uno|ein|eine|einen|une|me)?\s*(new|nuovo|nuova|neuen|nouveau|nuevo)?\s*(bot|agent|agente)?\s*(that|who|to|for|che|per|a|der|die|qui|pour|que|para)?\s+/i, "")
         .replace(/[\s.!?]+$/, "");
-      var pv = /\b(claude|anthropic)\b/i.test(s) ? "claude" : /\b(chat\s?gpt|openai|gpt)\b/i.test(s) ? "chatgpt" : "grok";
-      if (pv !== "grok") role = role.replace(/\b(on|with|su|con|mit|avec|sur)?\s*(claude|anthropic|chat\s?gpt|openai|gpt)\b/ig, " ").replace(/^[\s,.:;!-]*(bot|agent|agente)?\s*(that|who|to|for|che|per|der|die|qui|pour|que|para)?\s+/i, "").replace(/\s+/g, " ").trim();
+      var pv = /\b(claude|anthropic)\b/i.test(s) ? "claude" : /\b(chat\s?gpt|openai|gpt)\b/i.test(s) ? "chatgpt" : /\b(gemini|google)\b/i.test(s) ? "gemini"
+        : /\bhermes\b/i.test(s) ? "hermes" : /\b(ollama|llama|local model|modello locale)\b/i.test(s) ? "ollama" : "grok";
+      if (pv !== "grok") role = role.replace(/\b(on|with|su|con|mit|avec|sur)?\s*(claude|anthropic|chat\s?gpt|openai|gpt|gemini|google|hermes|ollama|llama)\b/ig, " ").replace(/^[\s,.:;!-]*(bot|agent|agente)?\s*(that|who|to|for|che|per|der|die|qui|pour|que|para)?\s+/i, "").replace(/\s+/g, " ").trim();
       return { type: "hire", name: name, role: clean(role, 60), provider: pv };
     }
     if (OPEN.test(s) && s.length < 60 && !/\?\s*$/.test(s)) return { type: "open" };
@@ -413,7 +414,8 @@
     var data = parse(api.data);
     var store = api.store || null, pending = loadPending();
     var S = { mode: api.skipStart ? "office" : "start", focus: 0, hire: null, busy: false, reply: "", listening: false, walkers: {}, t0: Date.now(), welcome: "", prov: 0 };
-    var HIRE_PROVIDERS = ["grok", "claude", "chatgpt"], PNAME = { grok: "Grok Bot", claude: "Claude", chatgpt: "ChatGPT" };
+    var HIRE_PROVIDERS = ["grok", "claude", "chatgpt", "gemini", "hermes", "ollama"],
+      PNAME = { grok: "Grok Bot", claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini", hermes: "Hermes", ollama: "Ollama" };   // v2.23 AIs set up on the PC
     /** Who answers the Ask box: Grok Bot (the webhook) first, then the AIs on the PC (omarchy-link), hired bots too. */
     function provs() {
       var out = [{ id: "grok", name: "Grok Bot", provider: "grok" }], l = api.providers ? api.providers() || [] : [];

@@ -1544,9 +1544,9 @@ def main(argv=None) -> int:
                                    "the key stays on this PC (env:ANTHROPIC_API_KEY / env:OPENAI_API_KEY by default) and is "
                                    "checked with the provider before the bot is saved. Usage needs an admin key.")
     osub = s.add_subparsers(dest="office_cmd", required=True)
-    t = osub.add_parser("hire", help="hire a bot: name, --provider claude|chatgpt, --role, --description, --model")
+    t = osub.add_parser("hire", help="hire a bot: name, --provider claude|chatgpt|gemini|hermes|ollama, --role, --description, --model")
     t.add_argument("name")
-    t.add_argument("--provider", required=True, choices=["claude", "chatgpt"])
+    t.add_argument("--provider", required=True, choices=["claude", "chatgpt", "gemini", "hermes", "ollama"])
     t.add_argument("--role")
     t.add_argument("--description")
     t.add_argument("--model")

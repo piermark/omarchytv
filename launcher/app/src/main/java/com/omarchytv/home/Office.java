@@ -196,7 +196,21 @@ public final class Office {
             case "claude": case "anthropic": return "#ff9e64";
             case "chatgpt": case "openai": return "#9ece6a";
             case "gemini": case "google": return "#bb9af7";
+            case "hermes": return "#e0af68";
+            case "ollama": case "local": return "#7dcfff";
             default: return "#a9b1d6";
+        }
+    }
+
+    /** The hire card's name for a provider tag. */
+    static String providerName(String p) {
+        switch (p == null ? "" : p) {
+            case "claude": return "Claude";
+            case "chatgpt": return "ChatGPT";
+            case "gemini": return "Gemini";
+            case "hermes": return "Hermes";
+            case "ollama": return "Ollama";
+            default: return "Grok Bot";
         }
     }
 
@@ -348,7 +362,10 @@ public final class Office {
 
     private static final Pattern CLAUDE = Pattern.compile("\\b(claude|anthropic)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern GPT = Pattern.compile("\\b(chat\\s?gpt|openai|gpt)\\b", Pattern.CASE_INSENSITIVE);
-    private static final Pattern AI_WORDS = Pattern.compile("\\b(on|with|su|con|mit|avec|sur)?\\s*(claude|anthropic|chat\\s?gpt|openai|gpt)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern GEMINI = Pattern.compile("\\b(gemini|google)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HERMES = Pattern.compile("\\bhermes\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OLLAMA = Pattern.compile("\\b(ollama|llama|local model|modello locale)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern AI_WORDS = Pattern.compile("\\b(on|with|su|con|mit|avec|sur)?\\s*(claude|anthropic|chat\\s?gpt|openai|gpt|gemini|google|hermes|ollama|llama)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern BOT_LEAD = Pattern.compile("^[\\s,.:;!-]*(bot|agent|agente)?\\s*(that|who|to|for|che|per|der|die|qui|pour|que|para)?\\s+", Pattern.CASE_INSENSITIVE);
 
     /** hire (name and role only from the user's words), open, ask or none. */
@@ -362,7 +379,8 @@ public final class Office {
             role = LEAD.matcher(role).replaceFirst(" ");
             role = ARTICLE.matcher(role).replaceFirst("");
             role = role.replaceAll("[\\s.!?]+$", "");
-            String pv = CLAUDE.matcher(s).find() ? "claude" : GPT.matcher(s).find() ? "chatgpt" : "grok";
+            String pv = CLAUDE.matcher(s).find() ? "claude" : GPT.matcher(s).find() ? "chatgpt" : GEMINI.matcher(s).find() ? "gemini"
+                    : HERMES.matcher(s).find() ? "hermes" : OLLAMA.matcher(s).find() ? "ollama" : "grok";
             if (!"grok".equals(pv)) role = BOT_LEAD.matcher(AI_WORDS.matcher(role).replaceAll(" ")).replaceFirst("").replaceAll("\\s+", " ").trim();
             return new Asked("hire", name, clean(role, 60), pv);
         }

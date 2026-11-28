@@ -192,6 +192,13 @@ public class OfficeTest {
         assertEquals("trim my tokens", a.role);
         assertEquals("chatgpt", Office.intent("assumi un bot chiamato Scout su ChatGPT per cercare offerte").provider);
         assertEquals("grok", Office.intent("hire a bot called Pixel to draw").provider);
+        Office.Asked g = Office.intent("hire a bot called Scout on Gemini to find deals");   // v2.23 the PC's own AIs
+        assertEquals("gemini", g.provider);
+        assertEquals("find deals", g.role);
+        assertEquals("hermes", Office.intent("hire a hermes bot called Pilot").provider);
+        assertEquals("ollama", Office.intent("assumi un bot chiamato Locale su ollama per i riassunti").provider);
+        assertEquals("Ollama", Office.providerName("ollama"));
+        assertEquals("Grok Bot", Office.providerName("mistral"));
     }
 
     @Test

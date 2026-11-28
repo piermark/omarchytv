@@ -353,6 +353,23 @@ class Features(unittest.TestCase):
         (helpers.HOME / ".claude.json").unlink()
         clis.clear_cache()
 
+    def test_deepseek_and_openrouter_are_ask_entries_of_their_own(self):
+        """v2.23 thin wrappers over openai_compatible: their own name on the ask list, only with a key set."""
+        from unittest import mock
+        from omarchy_link import assistant
+        from omarchy_link.assistant.providers import deepseek_api, openai_compatible, openrouter_api
+        for mod, env, base in ((deepseek_api, "DEEPSEEK_API_KEY", "https://api.deepseek.com"),
+                               (openrouter_api, "OPENROUTER_API_KEY", "https://openrouter.ai/api/v1")):
+            with mock.patch.dict(os.environ, {env: ""}):
+                self.assertIsNone(mod.available({}))
+            with mock.patch.dict(os.environ, {env: "sk-test"}):
+                self.assertEqual(mod.available({})["model"], mod.DEFAULTS["model"])
+            seen = {}
+            with mock.patch.object(openai_compatible, "ask", lambda c, r: seen.update(c) or "ok"):
+                self.assertEqual(mod.ask({"model": "m1"}, None), "ok")
+            self.assertEqual((seen["baseUrl"], seen["model"], seen["key"]), (base, "m1", "env:" + env))
+        self.assertEqual([assistant.family(t) for t in ("deepseek_api", "openrouter_api")], ["deepseek", "openrouter"])
+
     # ------------------------------------------------------------ Grok Bot companion
     def test_grokbot_ask_and_sync(self):
         import test_grokbot as g

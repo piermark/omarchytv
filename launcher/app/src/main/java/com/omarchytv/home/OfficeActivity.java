@@ -78,7 +78,8 @@ public class OfficeActivity extends Activity implements OmarchyLink.Listener {
     private String queuedSpeech;
     private VoiceInput voice;
     private boolean listening;
-    private static final String[] HIRE_PROVIDERS = {"grok", "claude", "chatgpt"};
+    /** v2.23 Gemini, Hermes and Ollama bots run on the AIs set up on the PC (no key on the TV or the PC side). */
+    private static final String[] HIRE_PROVIDERS = {"grok", "claude", "chatgpt", "gemini", "hermes", "ollama"};
     private TextView provStart, provOffice, hireProv;
     private LinearLayout spendList;
     private String hireDraftProvider = "grok";
@@ -489,7 +490,7 @@ public class OfficeActivity extends Activity implements OmarchyLink.Listener {
     }
 
     private void showHireProvider() {
-        String n = "claude".equals(hireDraftProvider) ? "Claude" : "chatgpt".equals(hireDraftProvider) ? "ChatGPT" : "Grok Bot";
+        String n = Office.providerName(hireDraftProvider);
         hireProv.setText(chip(hireDraftProvider, n + " ▸"));
     }
 

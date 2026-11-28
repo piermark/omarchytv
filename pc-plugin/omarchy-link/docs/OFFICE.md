@@ -2,7 +2,10 @@
 
 GrokBot Office on the TV shows your bots at their desks. Grok Bot's bots come from Grok Bot itself (Grok Bot
 diretto, `docs/GROKBOT-DIRECT.md`) or from `omarchy-tv office push`. Bots for **Claude** (Anthropic API) and
-**ChatGPT** (OpenAI API) live on this PC, in omarchy-link.
+**ChatGPT** (OpenAI API) live on this PC, in omarchy-link. From v2.23 also **Gemini**, **Hermes** and **Ollama**
+bots: they answer with the Gemini CLI, the Hermes CLI or a local ollama model already set up here, so there is no
+key to store; the hire fails with `not_set_up` when the tool is not found. They have no usage number (none of the
+three exposes one the code can read).
 
 ## Keys: only on this PC
 
@@ -26,7 +29,8 @@ omarchy-link office push             # send it to the paired Android TV now
 omarchy-link office usage [--json]   # this month's spend per provider
 ```
 
-Or from the TV: **Hire** in the office, with Claude or ChatGPT on the provider chip (Android sends the
+Or from the TV: **Hire** in the office, with Claude, ChatGPT, Gemini, Hermes or Ollama on the provider chip (or the
+name in the sentence: "hire a bot called Scout on Gemini to find deals") (Android sends the
 `office_hire` event over the encrypted link; LG/Samsung `POST /v1/office/hire` to `omarchy-tv webos-serve` with the
 bridge's ask code).
 

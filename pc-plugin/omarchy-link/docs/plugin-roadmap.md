@@ -10,6 +10,10 @@ The widget's part is small in every case: one more whitelisted call in `bar.tv_c
 
 ## Done for the next version (TV side and widget)
 
+AIs (PC side, plus the TV's Office): **Gemini, Hermes and Ollama bots in the GrokBot Office** (hired on the tools
+already set up on this PC, no key, the TV's hire chip and "hire a bot on Gemini" sentences), and **DeepSeek and
+OpenRouter as ask entries of their own** (`deepseek_api`, `openrouter_api`, over the OpenAI-compatible client).
+
 These need the next OmarchyTV on the TV (launcher 2.23); the widget shows them only when the TV lists the
 capability, so an older TV keeps today's behaviour.
 
@@ -102,11 +106,10 @@ OmarchyTV itself (the PC library and the TV), not the widget:
 
 | AI | Missing | What it would need |
 |---|---|---|
-| Gemini, Hermes, Grok Bot | AI credits | a collector in `ai/providers` reading each tool's own usage (none exposes one the code reads today) |
-| Grok, Gemini, Hermes, Ollama | a GrokBot Office bot | the Office hires only Claude and ChatGPT bots; another provider tag in `office.py` and on the TV |
+| Gemini, Hermes, Grok Bot | AI credits | a collector in `ai/providers` reading each tool's own usage. None exposes one the code can read: the Gemini CLI shows `/stats` only inside a session, Hermes and Grok Bot keep no usage file with a stable format. The credits chip stays off; nothing is guessed |
+| Grok (the CLI or xAI API) | a GrokBot Office bot of its own | "grok" on the TV hires through Grok Bot's webhook; an xAI API bot would need a second tag |
 | Ollama, API providers (OpenAI, Anthropic, xAI, OpenAI-compatible) | agent monitor | they run no agent sessions; a session hook would have to exist for them |
-| T3 Code | ask, credits | an assistant provider and a collector for it |
-| DeepSeek, OpenRouter | their own ask entry | today they answer only through the generic OpenAI-compatible provider |
+| T3 Code | ask, credits | T3 Code is a desktop app over Codex / Claude Code with no CLI to ask and no usage file; its sessions are already in the agent monitor |
 | Any other AI (Mistral, Perplexity, Copilot, local llama.cpp, ...) | everything | an assistant provider module and, for the monitor, an agent hook; added in the PC library, then listed by the widget |
 
 ## Lights

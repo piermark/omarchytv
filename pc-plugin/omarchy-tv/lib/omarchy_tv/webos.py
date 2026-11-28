@@ -10,7 +10,7 @@ AI credit balances, and desktop wallpaper over LAN HTTP with CORS enabled:
                                       Desktop (Agent Desktop) v0.3.3 as omarchy-link's bridge sees it (no secrets)
   GET /v1/office                   -> JSON {bots, usage?, providers_usage?, source}: GrokBot Office (2.20), what omarchy-tv office push saved,
                                       else the Agent Desktop roster (names and colours, never usage numbers).
-  POST /v1/office/hire             -> same token as /v1/ai/ask; {name, provider: claude|chatgpt, role?, description?}:
+  POST /v1/office/hire             -> same token as /v1/ai/ask; {name, provider: claude|chatgpt|gemini|hermes|ollama, role?, description?}:
                                       hire a bot on this PC (omarchy-link office) -> {ok, bot, office} or {ok:false, error, message}
   POST /v1/grokbot/ask             -> {text, bot?} with header X-Omarchy-Token: the ask code printed when the
                                       bridge starts (~/.config/omarchy-tv/webos-bridge.token, mode 0600).

@@ -84,7 +84,7 @@ class OfficeHire(unittest.TestCase):
         self.assertFalse(self.path.exists())
 
     def test_bad_requests(self):
-        for name, prov, code in (("", "claude", "bad_request"), ("X", "grok", "bad_provider"), ("X", "gemini", "bad_provider")):
+        for name, prov, code in (("", "claude", "bad_request"), ("X", "grok", "bad_provider"), ("X", "mistral", "bad_provider")):
             with self.assertRaises(office.HireError) as c:
                 office.hire(name, prov, path=self.path)
             self.assertEqual(c.exception.code, code)
@@ -92,6 +92,27 @@ class OfficeHire(unittest.TestCase):
         with self.assertRaises(office.HireError) as c:
             office.hire("trimmer", "chatgpt", path=self.path)
         self.assertEqual(c.exception.code, "exists")
+
+    def test_gemini_hermes_ollama_bots_need_the_tool_here_and_no_key(self):
+        from omarchy_link import clis
+        with mock.patch.object(clis, "detect", return_value=None):
+            for prov in ("gemini", "hermes", "ollama"):
+                with self.assertRaises(office.HireError) as c:
+                    office.hire("Scout", prov, path=self.path)
+                self.assertEqual(c.exception.code, "not_set_up")
+        self.assertFalse(self.path.exists())   # nothing saved
+        found = {"gemini": {"bin": "/usr/bin/gemini"}, "hermes": {"bin": "/usr/bin/hermes"}, "ollama": {"models": ["llama3.3"]}}
+        with mock.patch.object(clis, "detect", side_effect=lambda n: found.get(n)):
+            for name, prov in (("Scout", "gemini"), ("Pilot", "hermes"), ("Local", "local")):
+                bot = office.hire(name, prov, "Finds deals", path=self.path)
+                self.assertEqual(bot["provider"], {"local": "ollama"}.get(prov, prov))
+                self.assertEqual(bot["color"], office.COLORS[bot["provider"]])
+        saved = json.loads(self.path.read_text())["providers"]
+        self.assertEqual([e["type"] for e in saved], ["gemini_cli", "hermes_cli", "ollama"])
+        self.assertTrue(all("key" not in e for e in saved))
+        self.assertEqual(self.calls, [])   # no network call to hire a local AI
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
+        self.assertEqual([office.provider_of(t) for t in ("gemini_cli", "hermes_cli", "ollama")], ["gemini", "hermes", "ollama"])
 
     def test_hired_bot_is_an_assistant_provider_with_its_role_as_system_prompt(self):
         office.hire("Trimmer", "claude", "Cuts token use", path=self.path)
