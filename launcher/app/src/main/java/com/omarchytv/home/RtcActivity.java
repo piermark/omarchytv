@@ -23,7 +23,7 @@ import com.omarchytv.home.link.RtcCall;
 
 /**
  * v2.23 the PC's camera and microphone on the TV, inside this screen only (WebRTC in a WebView, receive only).
- * Every call asks the owner first; while it runs a red "camera and mic from the PC" badge stays on screen. Back
+ * Every call asks the owner first (Don't allow has the focus, Allow waits 1.5 s); while it runs a red "camera and mic from the PC" badge stays on screen. Back
  * ends the call. The TV never captures anything and nothing is recorded; other TV apps do not see this feed.
  */
 public class RtcActivity extends Activity {
@@ -78,8 +78,13 @@ public class RtcActivity extends Activity {
                 .setNegativeButton(R.string.rtc_deny, (x, y) -> decline("declined on the TV"))
                 .setOnCancelListener(x -> decline("declined on the TV"))
                 .create();
+        dlg.setOnShowListener(x -> {   // Don't allow has the focus; Allow waits 1.5 s, so a reflex OK cannot say yes
+            android.widget.Button no = dlg.getButton(AlertDialog.BUTTON_NEGATIVE), yes = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
+            yes.setEnabled(false);
+            no.requestFocus();
+            handler.postDelayed(() -> yes.setEnabled(true), AgentQuestionActivity.OK_GUARD_MS);
+        });
         dlg.show();
-        if (dlg.getButton(AlertDialog.BUTTON_NEGATIVE) != null) dlg.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
     }
 
     private void decline(String why) {
