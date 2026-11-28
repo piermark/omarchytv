@@ -3,12 +3,12 @@
 How to use the widget, with screenshots of every tab, is in [GUIDE.md](GUIDE.md).
 
 The Omarchy bar widget (`ui/`, `lib/omarchy_link/bar.py`) only runs what OmarchyTV and its PC tools already
-support: the signed link protocol ([PROTOCOL.md](PROTOCOL.md)), the TV App API v2.22 and the `omarchy-link` /
+support: the signed link protocol ([PROTOCOL.md](PROTOCOL.md)), the TV App API v2.23 and the `omarchy-link` /
 `omarchy-tv` commands. The features below were asked for but have no TV-side path today, so the widget leaves
 them out. Each entry says what the TV (launcher, webOS / Tizen app or protocol) would need first.
 The widget's part is small in every case: one more whitelisted call in `bar.tv_call` and a button.
 
-## Done for the next version (TV side and widget)
+## Done in 2.23 (TV side and widget)
 
 The bar as the remote ([REMOTE.md](REMOTE.md)): **TV mode** (SUPER+ALT+T, the keyboard drives the TV), **Tell the
 TV** (plain words or the PC's AI become a plan you see first), **macros** (Cinema, Night, … and your own) and
@@ -18,7 +18,7 @@ AIs (PC side, plus the TV's Office): **Gemini, Hermes and Ollama bots in the Gro
 already set up on this PC, no key, the TV's hire chip and "hire a bot on Gemini" sentences), and **DeepSeek and
 OpenRouter as ask entries of their own** (`deepseek_api`, `openrouter_api`, over the OpenAI-compatible client).
 
-These need the next OmarchyTV on the TV (launcher 2.23); the widget shows them only when the TV lists the
+These need OmarchyTV 2.23 on the TV; the widget shows them only when the TV lists the
 capability, so an older TV keeps today's behaviour.
 
 - **Arrows and OK on the TV's whole UI**: the OmarchyTV remote accessibility service performs the D-pad global
@@ -45,7 +45,7 @@ capability, so an older TV keeps today's behaviour.
 
 ## Camera and microphone
 
-**The PC's webcam and microphone on the TV**: done for the next version, inside OmarchyTV's own call screen
+**The PC's webcam and microphone on the TV**: done in 2.23, inside OmarchyTV's own call screen
 (`media:camera-in`, `POST /v1/rtc`, `omarchy-link camera`, "Camera on the TV" in the Screen tab). The browser on
 the PC captures and sends WebRTC straight to the TV on the LAN; the TV asks its owner every call and shows a red
 badge while it runs.
@@ -83,7 +83,7 @@ Done as a CLI only: `omarchy-tv adb-key KEY --tv HOST:5555 [--lock]` connects on
 and this PC is authorised, sends one `input keyevent` (also `input`, `guide`, `channel_up`, digits, `power`) and
 disconnects; `--lock` closes network ADB afterwards. The widget does not show it: leaving ADB open on a TV is unsafe.
 
-**LG webOS / Samsung Tizen: native keys and apps.** Done for the next version (above). Still missing there: the
+**LG webOS / Samsung Tizen: native keys and apps.** Done in 2.23 (above). Still missing there: the
 channel list and tuning by number (LG `ssap://tv/getChannelList` needs a permission an unsigned manifest may not
 get), and power (never).
 
@@ -118,7 +118,7 @@ OmarchyTV itself (the PC library and the TV), not the widget:
 - **Hue Bridge pairing and the lights-hub choice** (Hue or Home Assistant) live in the TV's private store, on
   purpose, because the Hue key is a secret. The widget changes the Ambilight mode and brightness through
   `/v1/config`, and runs Home Assistant entities through `/v1/ha/*`.
-  The hub's status and "Paint now" are done for the next version (above).
+  The hub's status and "Paint now" are done in 2.23 (above).
 - **Ambilight on LG / Samsung**: no route in the bridge.
 
 ## CLI-only on purpose

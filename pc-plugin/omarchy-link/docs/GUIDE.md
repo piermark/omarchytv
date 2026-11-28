@@ -87,11 +87,25 @@ On an LG / Samsung bridge only four tabs appear: LG · Samsung, AI, Grok and Tel
 
 ### 1. Remote
 
-![Remote: transport keys, volume, and type-on-TV](screenshots/02-remote.png)
+![Remote: arrows and OK, MIC, SET, BLANK, the CH rocker, Tell the TV and type-on-TV](screenshots/02-remote.png)
 
-A remote with only the keys the TV lists (home, back, volume, play/pause, tracks). Type on
-TV (`K`) puts text on the screen as a notification, a YouTube search, or a short cast — it
-cannot type into another app's text field yet (see the [roadmap](plugin-roadmap.md)).
+A remote with only the keys the TV lists. With OmarchyTV 2.23 on an Android 13+ TV that is
+the whole remote: **arrows and OK** in every app, **SET** (the TV's settings), **BLANK**
+(blanks the screen, not standby: any key wakes it) and **MIC** (the TV's own microphone; the
+words go to the ask). Turn on the OmarchyTV remote service on the TV (Settings ›
+Accessibility) for arrows, OK and BLANK. The **CH** rocker and the **HDMI** chips appear on
+TVs with a tuner after you allow "Channels for the PC" in the TV's Settings › PC link.
+On older TVs the D-pad stays a media pad (volume and tracks).
+
+**Tell the TV** turns plain words ("metti Netflix e abbassa le luci", "volume up 3") into
+a plan of remote steps. The plan is shown first and runs only when you press **Do it**.
+Macros (Cinema, Night, Party, Pause all and your own) run a saved plan in one click. See
+[REMOTE.md](REMOTE.md), which also covers **TV mode**: `omarchy-link tv-keys install --apply`,
+then SUPER+ALT+T and your keyboard drives the TV until you press it again.
+
+Type on TV (`K`) puts text on the screen as a notification, a YouTube search, or a short
+cast. On Android TV it cannot type into another app's text field yet (see the
+[roadmap](plugin-roadmap.md)); on LG and Samsung, with the TV's own remote paired, it can.
 
 ![Type on TV](screenshots/13-type-on-tv.png)
 
@@ -115,6 +129,12 @@ Use the TV as a second Hyprland monitor (`omarchy-tv screen extend`), or mirror 
 the session. After a successful extend the tab shows the layout and a way to move a window
 to that screen.
 
+**Camera on the TV** (OmarchyTV 2.23, Android TV): **Start** opens a page in your browser,
+which asks for the webcam and microphone; the TV then asks its owner (Don't allow has the
+focus, Allow waits 1.5 s), shows the call screen with a red badge, and Back, Home or **Hang
+up** ends it. The video goes from the browser straight to the TV on your LAN. From a
+terminal: `omarchy-link camera`. It is not a webcam for other TV apps (Meet, Zoom).
+
 ![Screen extended, with a stop control](screenshots/04-screen-extended.png)
 
 ### 4. Apps
@@ -122,8 +142,8 @@ to that screen.
 ![Installed apps, plus the TV's own Live TV, settings and inputs](screenshots/05-apps.png)
 
 Launch apps the TV lists. **The TV itself** opens the tuner's Live TV app, the TV settings
-and the inputs app when those packages are present. That is not a channel rocker: the
-protocol has no channel keys yet.
+and the inputs app when those packages are present. Channels and HDMI inputs themselves are
+on the Remote tab (OmarchyTV 2.23).
 
 ### 5. Theme
 
@@ -176,7 +196,7 @@ and the hub choice stay on the TV, on purpose.
 
 Covered in [its own section](#lg-and-samsung-webos--tizen). When you are already paired to
 an Android TV, this tab is still here so you can start a bridge for a second, webOS or
-Tizen, set.
+Tizen, set. It is also where you pair **the TV's own remote** for LG and Samsung.
 
 ### 11. Settings
 
@@ -237,6 +257,23 @@ With the bridge on, Televideo, the Guide, AI LIVE and the night shift work from 
 
 ![Televideo through the LG / Samsung bridge](screenshots/08b-lg-bridge-televideo.png)
 
+### The TV's own remote (LG and Samsung)
+
+The OmarchyTV app on webOS and Tizen cannot press keys outside itself, but the TV can be
+driven through its own network remote. Pair it once from the PC:
+
+```bash
+omarchy-tv native pair --lg tv.local        # or --samsung tv.local; answer the prompt on the TV
+omarchy-tv native status
+```
+
+Or click **The TV's own remote › Pair** in the LG · Samsung tab. With the bridge on and no
+Android TV paired, the bar then gets **Remote** and **Apps** tabs that drive the TV itself:
+arrows and OK in every app, volume, channel up / down, number keys, the inputs key, other
+apps, and typing into the field the TV has focused. The TLS certificate is pinned at
+pairing and the key is stored with mode 0600. An LG TV may refuse some permissions of the
+unsigned manifest: those calls say so, the rest works. `omarchy-tv native forget` removes it.
+
 ## Privacy
 
 - Everything stays on your LAN. The TV never contacts AI services and never holds
@@ -256,12 +293,50 @@ With the bridge on, Televideo, the Guide, AI LIVE and the night shift work from 
   choose to use are referenced (`env:`, `file:`, `cmd:`), not pasted into config files.
 - The bridge port (8765) is closed when you stop the bridge.
 
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| The widget does not appear | `omarchy plugin enable com.omarchytv.link`, then `omarchy-shell shell rescanPlugins`. On a busy desktop: `OMARCHY_SHELL_IPC_TIMEOUT=20s omarchy plugin enable com.omarchytv.link`. |
+| Scan says "No TV answered" | Leave **Connect Omarchy Linux** open on the TV and press `R`; or pair by IP with the address the TV shows. See [above](#if-scan-says-no-tv-answered). |
+| "is not on a subnet of this PC" | PC and TV must be on the same LAN. For a TV on another private subnet set `"allowOtherSubnets": true` in `~/.config/omarchy-link/config.json`. |
+| The icon is grey after it worked | The TV is off, asleep or on another network. `omarchy-link status` says which. A TV that forgot the PC (reset, reinstall) needs a new pairing: `omarchy-link unpair`, then pair again. |
+| `clock_skew` errors | The PC and the TV clocks differ by more than 2 minutes: turn on automatic time on both. |
+| The D-pad only changes volume | Arrows and OK need OmarchyTV 2.23 on an Android 13+ TV with the OmarchyTV remote service on (Settings › Accessibility). |
+| No CH rocker or HDMI chips | Allow "Channels for the PC" in the TV's Settings › PC link. TVs without a tuner have no channels. |
+| Camera: the browser shows nothing | Allow the camera in the browser; the TV must say yes within the prompt. Only one call at a time. |
+| LG / Samsung: the TV cannot reach the bridge | Start it from the LG · Samsung tab and type the address it shows, with `:8765`. A firewall on the PC must allow 8765 from the LAN while it runs. |
+| LG: some native keys say "refused" | Your TV refused part of the unsigned manifest; the other keys keep working. Pair again after a TV update. |
+| Theme does not follow `omarchy theme set` | `omarchy-link hook add`, or click **Sync** in the Theme tab. |
+| Anything else | `omarchy-link tv diagnostics` and `journalctl --user -u omarchy-link -n 100`, then [open an issue](https://github.com/piermark/omarchytv-plugin/issues) with the output (it contains no tokens). |
+
+## Update and uninstall
+
+Update: `omarchy plugin update` shows the diff, then updates. If you linked a copy from the
+OmarchyTV repository, pull that repository (or extract the new `omarchy-link-<version>.tar.gz`
+over `~/.local/share/omarchy-link`) and run `omarchy-shell shell rescanPlugins`.
+
+Uninstall:
+
+```bash
+omarchy-link unpair                       # the TV forgets this PC
+omarchy-link hook remove                  # no more theme sync on `omarchy theme set`
+omarchy-link tv-keys remove --apply       # only if you installed TV mode
+omarchy plugin remove com.omarchytv.link
+rm -f ~/.local/bin/omarchy-link
+rm -rf ~/.local/share/omarchy-link        # only if you installed from the OmarchyTV repository
+rm -rf ~/.config/omarchy-link ~/.local/state/omarchy-link ~/.cache/omarchy-link
+```
+
+If the TV is leaving for good (sold, given away), run `omarchy-link forget-tv` first: it
+revokes the app tokens you gave out, unpairs and undoes the agent setup on this PC.
+
 ## What it cannot do yet
 
-Camera and microphone from the PC, typing into another app's text field, channel up/down,
-the TV's own menus and power keys, ADB key events, native LG SSAP / Samsung remote control,
-and some AI and lights limits, have no path on the TV today. Each item, and what the TV
-would need first, is in [plugin-roadmap.md](plugin-roadmap.md).
+Typing into another app's text field on Android TV, arrows and OK on Android 12 and older,
+the PC as a webcam for other TV apps (Meet, Zoom), the TV's power keys, and some AI and
+lights limits have no path on the TV today. Each item, and what the TV would need first, is
+in [plugin-roadmap.md](plugin-roadmap.md).
 
 ## Issues and licence
 

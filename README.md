@@ -6,7 +6,7 @@ Created by **[Marco Porro](https://www.marcoporro.it)** ([x.com/MarcoPorro](http
 
 Official Synchronized Repositories: **[GitHub (`github.com/piermark/omarchytv`)](https://github.com/piermark/omarchytv)** · **[GitLab (`gitlab.com/piermark/omarchytv`)](https://gitlab.com/piermark/omarchytv)**
 
-Published: **25 November 2026 (latest release: 2.22.0 — Android TV, LG webOS & Samsung Tizen)** (`versionCode 31`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
+Published: **28 November 2026 (latest release: 2.23.0 — Android TV, LG webOS & Samsung Tizen)** (`versionCode 32`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
 
 [![OmarchyTV 2.21: your TV, wired into your AI agents. Click to watch the 68-second video](docs/media/omarchytv-2.21.png)](docs/media/omarchytv-2.21.mp4)
 
@@ -39,21 +39,21 @@ OmarchyTV; see [Trademarks](#trademarks).*
 
 ---
 
-## Release Downloads & Checksums (`v2.22.0`)
+## Release Downloads & Checksums (`v2.23.0`)
 
-I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.21.0` and earlier and keeps your settings. All checksums are also in `SHA256SUMS` on the release.
+I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.22.0` and earlier and keeps your settings. All checksums are also in `SHA256SUMS` on the release.
 
 | Artifact | Download | Platform | Version | Size | SHA-256 |
 |---|---|---|---|---|---|
-| **`omarchytv-release-2.22.0.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.22.0/omarchytv-release-2.22.0.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.22.0)** | Android TV / Google TV / Fire OS (`com.omarchytv.home`, `minSdk 24`, `targetSdk 34`) | `2.22.0` (`versionCode 31`) | `15.2 MB` | `d1bfa8f0806c3e0ba0f6e5c25042361b266ba4074a2c5a0ab3c20e0785ddc657` |
-| **`omarchytv-webos-2.22.0-testing.ipk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.22.0/omarchytv-webos-2.22.0-testing.ipk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.22.0)** | LG webOS TV (`com.omarchytv.home`, experimental) | `2.22.0` | `12.5 MB` | `191c18fd9209aec71fa2d2f694e247078607ce058c8c1ea38bdf9750d504b538` |
-| **`OmarchyTV-tizen-2.22.0-unsigned.wgt`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.22.0/OmarchyTV-tizen-2.22.0-unsigned.wgt)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.22.0)** | Samsung Tizen TV (unsigned testing build, sign it with your own Samsung certificate in Tizen Studio; see [INSTALL-TIZEN.md](tizen/INSTALL-TIZEN.md)) | `2.22.0` | `12.7 MB` | `2d3ea669eafff2b0ef66af99e8beb26d55c59b8ec388c3b93bb4b19b3afe2d63` |
+| **`omarchytv-release-2.23.0.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchytv-release-2.23.0.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Android TV / Google TV / Fire OS (`com.omarchytv.home`, `minSdk 24`, `targetSdk 34`) | `2.23.0` (`versionCode 32`) | `@@SIZE:omarchytv-release-2.23.0.apk@@` | `@@SHA:omarchytv-release-2.23.0.apk@@` |
+| **`omarchytv-webos-2.23.0-testing.ipk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchytv-webos-2.23.0-testing.ipk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | LG webOS TV (`com.omarchytv.home`, experimental) | `2.23.0` | `@@SIZE:omarchytv-webos-2.23.0-testing.ipk@@` | `@@SHA:omarchytv-webos-2.23.0-testing.ipk@@` |
+| **`OmarchyTV-tizen-2.23.0-unsigned.wgt`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/OmarchyTV-tizen-2.23.0-unsigned.wgt)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Samsung Tizen TV (unsigned testing build, sign it with your own Samsung certificate in Tizen Studio; see [INSTALL-TIZEN.md](tizen/INSTALL-TIZEN.md)) | `2.23.0` | `@@SIZE:OmarchyTV-tizen-2.23.0-unsigned.wgt@@` | `@@SHA:OmarchyTV-tizen-2.23.0-unsigned.wgt@@` |
 | **`omarchytv-mobile-2.13.0-beta.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.13.0-beta/omarchytv-mobile-2.13.0-beta.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.13.0-beta)** | Android phone installer & companion (`com.omarchytv.mobile`, `minSdk 26`) | `2.13.0-beta` (`versionCode 21300`) | `177 KB` | `e45a5c0f7ccd662279d34e80ffbf4e9581061603012e8814e5941e8909b67f79` |
-| **`omarchy-tv-pc-plugin-2.22.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.22.0/omarchy-tv-pc-plugin-2.22.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.22.0)** | Omarchy Linux / macOS (`omarchy-tv` + `omarchy-link`) | `2.22.0` | `404 KB` | `b5b9c06d3fde4b19aeb1249dc36f8844af0d356567c6d62a05921d951e2f2dba` |
-| **`omarchy-tv-2.22.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.22.0/omarchy-tv-2.22.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.22.0)** | PC plugin `omarchy-tv` only | `2.22.0` | `127 KB` | `ddc58b1c30370ababae43d032f9e8355815aa053defb1dacfce4e72a5177a4a0` |
-| **`omarchy-link-2.22.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.22.0/omarchy-link-2.22.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.22.0)** | PC plugin `omarchy-link` only | `2.22.0` | `264 KB` | `7fceb84561f76e605267aa3c33f2820466663f9151cfec35016c09001bcb8bab` |
+| **`omarchy-tv-pc-plugin-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-tv-pc-plugin-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Omarchy Linux / macOS (`omarchy-tv` + `omarchy-link`) | `2.23.0` | `@@SIZE:omarchy-tv-pc-plugin-2.23.0.tar.gz@@` | `@@SHA:omarchy-tv-pc-plugin-2.23.0.tar.gz@@` |
+| **`omarchy-tv-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-tv-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | PC plugin `omarchy-tv` only | `2.23.0` | `@@SIZE:omarchy-tv-2.23.0.tar.gz@@` | `@@SHA:omarchy-tv-2.23.0.tar.gz@@` |
+| **`omarchy-link-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-link-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | PC plugin `omarchy-link` only | `2.23.0` | `@@SIZE:omarchy-link-2.23.0.tar.gz@@` | `@@SHA:omarchy-link-2.23.0.tar.gz@@` |
 
-All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.21.0](https://github.com/piermark/omarchytv/releases/tag/v2.21.0).
+All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.22.0](https://github.com/piermark/omarchytv/releases/tag/v2.22.0).
 
 ---
 
@@ -80,6 +80,25 @@ All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/re
 *Android screenshots come from the Android TV emulator (API 28, 1920×1080). webOS and Tizen screenshots come from the web app in headless Chrome with a Tizen shim, not from a real TV. The Arcade, OmaFire and Live shots are rendered at 1920×1080 from the shipped app assets, which is the same code that runs on Android TV, LG and Samsung.*
 
 ---
+
+## What's New in `2.23.0` (`versionCode 32`)
+
+**The bar becomes the TV's remote.** The OmarchyTV widget in the Omarchy bar now drives the whole TV: arrows and OK in every app, channels, inputs, the TV's own microphone, your webcam on the TV, and words that become remote steps you see before they run. Everything is in the [CHANGELOG](CHANGELOG.md#2230--2026-11-28-versioncode-32-webos-2230-tizen-2230-pc-plugins-2230).
+
+| The bar as the remote | Camera on the TV, from the bar | The TV asks before the camera starts |
+|---|---|---|
+| ![The OmarchyTV bar widget: arrows and OK, MIC, SET, BLANK, CH, Tell the TV](docs/media/omarchytv-2.23-bar-remote.jpg) | ![The Screen tab: second monitor, mirror, camera on the TV](docs/media/omarchytv-2.23-bar-camera.jpg) | ![Camera from the PC: Don't allow has the focus, Allow waits 1.5 s](docs/media/omarchytv-2.23-camera-ask.jpg) |
+
+- **Arrows and OK on the whole TV** (Android 13+, with the OmarchyTV remote service on), the TV's **settings** and quick settings, **blank the screen** (not standby) and the **TV's own microphone** from the PC (the words go to the ask).
+- **Channels and inputs**: channel up / down and by number on TVs with a tuner (allow "Channels for the PC" in Settings › PC link), HDMI and other passthrough inputs, and the **lights hub** with "Paint now".
+- **LG and Samsung: the TV's own remote.** `omarchy-tv native pair --lg | --samsung HOST` once, then the bar's Remote and Apps tabs drive the TV itself: arrows and OK in every app, volume, channels, number keys, inputs, other apps and typing into the TV's field.
+- **Camera from the PC**: your webcam and microphone in an OmarchyTV call screen. The TV asks its owner every call (Don't allow has the focus, Allow waits 1.5 s), shows a red badge, and Back, Home or hang up ends it.
+- **TV mode** (SUPER+ALT+T, your keyboard drives the TV), **Tell the TV** ("metti Netflix e abbassa le luci" becomes a plan shown before it runs), **macros** (Cinema, Night, Party, Pause all and your own) and MCP tools for your agents. One closed list of steps, never power. See [docs/REMOTE.md](pc-plugin/omarchy-link/docs/REMOTE.md).
+- **AIs**: Gemini, Hermes and Ollama bots in the GrokBot Office (Android and webOS), DeepSeek and OpenRouter as ask entries of their own. ![Hiring a Gemini bot in the GrokBot Office](docs/media/omarchytv-2.23-office-gemini.jpg)
+- **Fixed**: sending a photo or a theme ZIP from the PC to a TV with encryption on (`415` since 2.13).
+- **Omarchy bar plugin**: the widget now lives in its own repository too, **[piermark/omarchytv-plugin](https://github.com/piermark/omarchytv-plugin)** ([GitLab](https://gitlab.com/piermark/omarchytv-plugin)), with a full [guide](pc-plugin/omarchy-link/docs/GUIDE.md). It is an unofficial community plugin, built on Omarchy.
+
+Still open: typing into other apps' fields on Android TV and arrows on Android 12 and older need the accessibility service to read the screen, which it does not do today. Ideas and reports are welcome in [GitHub issues](https://github.com/piermark/omarchytv/issues).
 
 ## What's New in `2.22.0` (`versionCode 31`)
 
@@ -355,18 +374,18 @@ Every theme bundled in OmarchyTV `2.13.0-beta` is **100% MIT-licensed** and ship
 
 > **Want a hand?** I made [OmarchyTV Installer](https://x.ai/bot/kkVjmjPKhIb2atxHQPsfp), a Grok Bot that walks you through the install step by step on Android TV / Google TV, LG webOS or Samsung Tizen. It uses only the official releases from this repo, checks the SHA-256 with you, and follows the guides below. It never asks for passwords and has no access to my accounts or keys.
 
-### 1. Install on Android TV / Google TV / Sony BRAVIA / Sharp AQUOS (`2.22.0`)
+### 1. Install on Android TV / Google TV / Sony BRAVIA / Sharp AQUOS (`2.23.0`)
 
 #### Option A — Install via ADB from a PC / Mac
 1. On your TV, enable Developer Options: **Settings → Device Preferences → About → press Build 7 times**, then enable **USB debugging / Network debugging** in **Developer options** and note the TV's IP address.
 2. Connect and install the signed release APK:
    ```bash
    adb connect <tv-ip>:5555
-   sha256sum omarchytv-release-2.22.0.apk
+   sha256sum omarchytv-release-2.23.0.apk
    # Expected SHA-256: 0e0593b1b448718159374b9bc525b7631fb68a95c8204077f3d56737a17ab8f5
-   apksigner verify --print-certs omarchytv-release-2.22.0.apk
+   apksigner verify --print-certs omarchytv-release-2.23.0.apk
    # Expected Signer #1 SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d
-   adb install -r omarchytv-release-2.22.0.apk
+   adb install -r omarchytv-release-2.23.0.apk
    ```
 3. **Set OmarchyTV as the default Home screen (optional):**
    ```bash
@@ -421,10 +440,10 @@ You can interact using the **1-click D-pad quick-action chips** at the top of th
 
 ---
 
-### 4. PC / macOS Plugin & MCP Server (`omarchy-tv-pc-plugin-2.22.0.tar.gz`)
+### 4. PC / macOS Plugin & MCP Server (`omarchy-tv-pc-plugin-2.23.0.tar.gz`)
 
 ```bash
-tar -xzf omarchy-tv-pc-plugin-2.22.0.tar.gz
+tar -xzf omarchy-tv-pc-plugin-2.23.0.tar.gz
 cd pc-plugin
 mkdir -p ~/.local/share ~/.local/bin
 cp -r omarchy-link ~/.local/share/omarchy-link
@@ -441,13 +460,15 @@ omarchy-tv mcp --stdio                 # stdio MCP mode (JSON-RPC 2.0, protocolV
 omarchy-tv mcp --http --port 8990      # HTTP MCP mode (127.0.0.1:8990, token in ~/.config/omarchy-tv/mcp-token)
 ```
 
+On Omarchy the **bar widget** is the easiest way in: `omarchy plugin add https://github.com/piermark/omarchytv-plugin.git`, then `omarchy plugin enable com.omarchytv.link`. Install, pairing, the 11 tabs, troubleshooting and uninstall are in the **[widget guide](pc-plugin/omarchy-link/docs/GUIDE.md)**.
+
 Full PC plugin documentation: **[pc-plugin/README.md](pc-plugin/README.md)** and **[pc-plugin/omarchy-tv/README.md](pc-plugin/omarchy-tv/README.md)**.
 
 ---
 
-### 5. LG webOS and Samsung Tizen TVs — Experimental (`2.22.0`)
-- **LG webOS:** `omarchytv-webos-2.22.0-testing.ipk`. Install guide: **[webos/INSTALL-WEBOS.md](webos/INSTALL-WEBOS.md)**.
-- **Samsung Tizen:** `OmarchyTV-tizen-2.22.0-unsigned.wgt` is unsigned: sign it with your own Samsung certificate in Tizen Studio before installing. Guide: **[tizen/INSTALL-TIZEN.md](tizen/INSTALL-TIZEN.md)**.
+### 5. LG webOS and Samsung Tizen TVs — Experimental (`2.23.0`)
+- **LG webOS:** `omarchytv-webos-2.23.0-testing.ipk`. Install guide: **[webos/INSTALL-WEBOS.md](webos/INSTALL-WEBOS.md)**.
+- **Samsung Tizen:** `OmarchyTV-tizen-2.23.0-unsigned.wgt` is unsigned: sign it with your own Samsung certificate in Tizen Studio before installing. Guide: **[tizen/INSTALL-TIZEN.md](tizen/INSTALL-TIZEN.md)**.
 - Both share the same web app (`webos/app`): Omarchy Pulse as the screensaver, the Arcade (nine games), Cinemarchy, the **Settings > System > Text size** option (90/100/115/130%), Cinemarchy 0.1.0-alpha, the Grok Bot companion (Blue key), the plugin marketplace and both Aquariums.
 
 ---

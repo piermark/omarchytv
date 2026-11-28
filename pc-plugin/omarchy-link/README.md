@@ -1,14 +1,64 @@
 # OmarchyTV
 
-The [Omarchy](https://omarchy.org) bar widget that pairs your PC with **OmarchyTV** on the
-TV (`com.omarchytv.link`). The CLI is `omarchy-link`.
+The [Omarchy](https://omarchy.org) bar widget that turns your Omarchy PC into the remote, the control room
+and the AI desk of your TV running **[OmarchyTV](https://github.com/piermark/omarchytv)**
+(`com.omarchytv.link`). The command-line tool behind it is `omarchy-link`.
 
 This is an unofficial community plugin, built on Omarchy. Omarchy is © its authors.
 
-[Usage guide](docs/GUIDE.md) · [What it cannot do yet](docs/plugin-roadmap.md) ·
+[Usage guide](docs/GUIDE.md) · [The bar as the remote](docs/REMOTE.md) · [What it cannot do yet](docs/plugin-roadmap.md) ·
 [Open an issue](https://github.com/piermark/omarchytv-plugin/issues)
 
-![The remote, once the TV is paired](docs/screenshots/02-remote.png)
+| The remote, once the TV is paired | Camera on the TV (Screen tab) |
+|---|---|
+| ![The remote, once the TV is paired](docs/screenshots/02-remote.png) | ![The Screen tab: second monitor, mirror and the camera on the TV](docs/screenshots/04-screen.png) |
+
+## What it does
+
+Click the OmarchyTV icon in your bar and the TV is one click away: the remote with arrows, OK, volume, channels
+and inputs, your theme and wallpaper on the TV, files and links sent to it, the TV as a second monitor, your
+webcam in a call screen on the TV, and every AI you already use on this PC answering from the TV. Your agents'
+questions show up on the TV and you approve them from the couch, or from the bar.
+
+## How it connects the TV and the PC
+
+```text
+ Omarchy PC                                        TV on the same LAN
+ ┌──────────────────────────────┐                  ┌──────────────────────────────────┐
+ │ bar widget (QML)             │                  │ OmarchyTV launcher (Android TV)  │
+ │   └ omarchy-link session ────┼── signed HTTPS ─▶│   Omarchy Link server :47800     │
+ │ omarchy-link CLI / MCP tools │   + WebSocket    │   (pairing code, then a token)   │
+ │ AI CLIs already signed in    │◀── questions ────│   remote service, call screen    │
+ │ omarchy-tv webos-serve :8765 │◀── HTTP bridge ──│ OmarchyTV app (LG webOS/Samsung) │
+ └──────────────────────────────┘                  └──────────────────────────────────┘
+```
+
+- **Android / Google TV** (OmarchyTV launcher): the TV is the server, the PC the client. You pair once with the
+  6-digit code the TV shows; both sides prove they know it (SPAKE2) and derive a token that signs every
+  request, answer and event. Nothing leaves your LAN and the PC opens no port.
+- **LG webOS and Samsung Tizen** (OmarchyTV TV app): those TVs cannot host a server, so the PC runs a small
+  bridge (`omarchy-tv webos-serve`, port **8765**, only while you start it from the LG · Samsung tab). With
+  `omarchy-tv native pair` the bar can also drive the TV's own remote (LG SSAP, Samsung remote channel).
+- **AI**: the TV never holds AI keys. When you ask from the TV, the PC answers with an AI that is already set
+  up here (Claude Code, Codex, Grok CLI, Gemini CLI, Ollama…) and streams the reply back.
+
+## New in 2.23: the bar becomes the TV's remote
+
+- **Arrows and OK on the whole TV** (Android 13+), the TV's **settings**, **blank screen** (not standby) and
+  the TV's **own microphone** (MIC: the words go to the ask).
+- **Channels and inputs**: the CH rocker and HDMI chips (allow "Channels for the PC" on the TV first).
+- **LG and Samsung: the TV's own remote** from the Remote and Apps tabs, number keys, typing into the TV's field.
+- **Camera on the TV**: your webcam and microphone in an OmarchyTV call screen; the TV asks its owner every
+  call and shows a red badge.
+- **TV mode** (SUPER+ALT+T: your keyboard drives the TV), **Tell the TV** ("metti Netflix e abbassa le luci"
+  becomes a plan you see before it runs), **macros** (Cinema, Night, Party, Pause all, your own) and MCP tools
+  for your agents. One closed list of steps, never power. See [docs/REMOTE.md](docs/REMOTE.md).
+- **Gemini, Hermes and Ollama bots** in the GrokBot Office, **DeepSeek and OpenRouter** as ask entries.
+
+The TV-side features need OmarchyTV 2.23 on the TV. The widget shows each one only when the TV lists it, so
+an older TV keeps working as before.
+
+## Features
 
 - **Theme sync**: `omarchy theme set …` turns the TV the same colours, with your wallpaper as a 4K JPEG. A PC
   without an Omarchy theme (macOS) sends none: the TV keeps the theme picked on the remote.
@@ -29,8 +79,9 @@ This is an unofficial community plugin, built on Omarchy. Omarchy is © its auth
   (`omarchy-tv webos-serve`) listens on port **8765 only while it runs**, and it starts only from the bar's
   LG · Samsung button. The bar keeps its pid (0600, checked against `/proc`) so it can stop a bridge it started
   even after the shell restarted, and never touches one started elsewhere.
-- What the TV cannot do yet (camera / microphone, channel keys, typing into other apps, power, and the rest)
-  is listed with what the TV would need in [docs/plugin-roadmap.md](docs/plugin-roadmap.md).
+- What the TV still cannot do (typing into other apps' fields on Android TV, arrows on Android 12 and older,
+  the PC as a webcam for Meet or Zoom on the TV, power, and the rest) is listed with what the TV would need in
+  [docs/plugin-roadmap.md](docs/plugin-roadmap.md).
 - **Panes and shortcuts on the TV**: a live PC pane (CPU, RAM, uptime, now playing) plus your own panes and
   shortcuts (`widgets.json`), including "run on PC" shortcuts you whitelist.
 - **AI agents on the TV** (off by default): live status of Claude Code, Codex, Grok CLI and Hermes sessions (Grok Bot presence, Gemini best effort). Optionally, instructions from the TV with PC-side confirmation. `omarchy-link agents preview|enable`. See [docs/AGENTS.md](docs/AGENTS.md).
@@ -111,16 +162,16 @@ the [usage guide](docs/GUIDE.md#the-11-tabs).
 
 | Tab | What it is for | Shortcut |
 |---|---|---|
-| Remote | Keys the TV lists, type on TV | `1`, `K` to type |
+| Remote | Keys the TV lists (arrows, OK, MIC, SET, BLANK, CH, HDMI), Tell the TV, type on TV | `1`, `K` to type |
 | Cast | Files, clipboard, links, music, photos, Cinemarchy, radio | `2`, `C` clipboard |
-| Screen | The TV as a second Hyprland monitor | `3` |
+| Screen | The TV as a second Hyprland monitor, mirror, camera on the TV | `3` |
 | Apps | Installed apps, plus the TV's own Live TV, settings and inputs | `4`, `A` |
 | Theme | Sync the Omarchy theme and wallpaper | `5`, `T` |
 | AI | Ask, every supported AI, approvals, agents, credits, TV studio | `6`, `/` to ask |
 | Grok | Grok Bot companion, Office, X status | `7` |
 | Televideo | Teletext pages, publish and remove | `8` |
 | Ambilight · Lights | Ambilight, Home Assistant, TV scenes | `9`, `L` |
-| LG · Samsung | Bridge for webOS / Tizen (port 8765 only from this button) | `0` |
+| LG · Samsung | Bridge for webOS / Tizen (port 8765 only from this button), the TV's own remote | `0` |
 | Settings | Reminders, rooms, prompt, pages, backup, keep-alive | (icon or `Tab`) |
 
 Widget keyboard shortcuts while its panel is open: arrows D-pad (volume / tracks when the TV lists no arrow
@@ -153,6 +204,15 @@ omarchy-link liftoff -- make release   # rocket countdown on the TV, red alarm i
 omarchy-link x setup                 # optional: X API bearer token for mentions on the TV's Living screensaver (0600)
 omarchy-link x status                # configured? estimated spend this month vs xMonthlyUsd
 omarchy-link unpair
+```
+
+New in OmarchyTV 2.23 (see [docs/REMOTE.md](docs/REMOTE.md)):
+
+```bash
+omarchy-link key up | down | left | right | select | settings | notifications | sleep_lock
+omarchy-link camera                         # your webcam on the TV (the browser asks, then the TV asks)
+omarchy-link tv-keys install --apply        # TV mode: SUPER+ALT+T, the keyboard drives the TV
+omarchy-tv native pair --lg tv.local        # LG / Samsung: pair the TV's own remote once (--samsung HOST)
 ```
 
 New in OmarchyTV 2.21 (the TV needs **AI agent alerts while you watch** on for notifications and questions):
@@ -251,6 +311,17 @@ rm -f ~/.local/bin/omarchy-link
 rm -rf ~/.local/share/omarchy-link   # only if you installed from the OmarchyTV repository
 rm -rf ~/.config/omarchy-link ~/.local/state/omarchy-link ~/.cache/omarchy-link
 ```
+
+## Documentation
+
+- [docs/GUIDE.md](docs/GUIDE.md): the full guide. [Install](docs/GUIDE.md#install),
+  [pairing](docs/GUIDE.md#pair-an-android-or-google-tv), [the 11 tabs](docs/GUIDE.md#the-11-tabs),
+  [LG and Samsung](docs/GUIDE.md#lg-and-samsung-webos--tizen), [troubleshooting](docs/GUIDE.md#troubleshooting),
+  [update and uninstall](docs/GUIDE.md#update-and-uninstall), [privacy](docs/GUIDE.md#privacy).
+- [docs/REMOTE.md](docs/REMOTE.md): TV mode, Tell the TV, macros and the agents' remote tools.
+- [docs/CAST.md](docs/CAST.md), [docs/AGENTS.md](docs/AGENTS.md), [docs/ASSISTANT.md](docs/ASSISTANT.md),
+  [docs/AI-CREDITS.md](docs/AI-CREDITS.md), [docs/OFFICE.md](docs/OFFICE.md): send to TV, agents, the voice
+  assistant, AI credits and the GrokBot Office.
 
 ## For the TV side and contributors
 

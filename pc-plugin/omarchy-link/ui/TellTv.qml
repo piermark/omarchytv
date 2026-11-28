@@ -32,7 +32,7 @@ Card {
       id: say
       w: c.w
       width: parent.width - go.width - ai.width - 2 * parent.spacing
-      placeholderText: "Metti Netflix e abbassa le luci…"
+      placeholderText: "Put on Netflix and dim the lights…"
       enabled: w.connected
       onAccepted: go.clicked()
     }

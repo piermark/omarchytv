@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.23.0] — not released yet (`versionCode 32`; webOS 2.23.0, Tizen 2.23.0, PC plugins 2.23.0)
+## [2.23.0] — 2026-11-28 (`versionCode 32`; webOS 2.23.0, Tizen 2.23.0, PC plugins 2.23.0)
 
 ### The bar becomes the TV's remote
 
@@ -29,6 +29,10 @@
 - **Casting a photo or a file, and pushing a theme ZIP, failed on TVs with encryption on** (415, since 2.13): the PC
   sealed those uploads, but the TV writes them to disk as they arrive and never decrypts them. They now go signed,
   not sealed; everything else stays encrypted. PC side only: works with every OmarchyTV version.
+- **Bar widget remote**: with MIC, SET and BLANK the top row had seven keys and ran off both sides of the remote;
+  they now sit on a second row, and the four rockers (VOL, play, TRK, CH) fit the remote's width.
+- **Home: the weather card is centred with Racing off** and the PC and Mac panels use aligned labels and the theme
+  colours (#177, thanks to Chris OHearn, @chrisohearn).
 
 ### Protocol
 

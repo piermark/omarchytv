@@ -68,6 +68,11 @@ Item {
         RemoteKey { w: body.w; key: "home"; icon: w.ic.home; label: "HOME"; tip: "Home  H" }
         RemoteKey { w: body.w; icon: w.ic.apps; label: "APPS"; tip: "Apps on the TV  A"; onActivated: w.goTab("apps") }
         RemoteKey { w: body.w; icon: w.ic.mic; label: "ASK"; tip: "Ask the AI  /"; visible: w.assistantOn; onActivated: w.openAsk() }
+      }
+
+      Row {   // v2.23 the TV's own microphone, settings and blank screen: a second row, so seven keys fit the remote
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: Style.space(10)
         RemoteKey { w: body.w; icon: w.ic.mic; label: "MIC"; tip: "Speak to the TV: its own microphone, the words go to the ask"; visible: w.can("assistant:listen"); onActivated: w.session.listen() }
         RemoteKey { w: body.w; key: "settings"; icon: w.ic.cog; label: "SET"; tip: "The TV's settings" }
         RemoteKey { w: body.w; key: "sleep_lock"; icon: w.ic.sleep; label: "BLANK"; tip: "Blank the TV's screen (not standby: any key wakes it)" }
@@ -77,7 +82,7 @@ Item {
 
       Row {
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: Style.space(14)
+        spacing: w.can("tv:channels") ? Style.space(4) : Style.space(14)   // four columns with the CH rocker
         Rocker { w: body.w; label: "VOL"; upKey: "volume_up"; downKey: "volume_down" }
         Column {
           spacing: Style.space(8)
@@ -90,7 +95,7 @@ Item {
       }
 
       Flow {   // v2.23 an LG / Samsung TV's own remote: the number keys, its input and info keys
-        anchors.horizontalCenter: parent.horizontalCenter
+        width: parent.width
         spacing: Style.space(6)
         visible: w.can("key:0")
         Repeater {
