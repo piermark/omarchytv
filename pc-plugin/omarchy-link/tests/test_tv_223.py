@@ -36,9 +36,9 @@ class TvOwnControls(unittest.TestCase):
 
     def test_arrows_ok_settings_and_quick_settings(self):
         self.tv.extra_caps = list(TV_223)
-        for k in ("up", "down", "left", "right", "select", "settings", "notifications"):
+        for k in ("up", "down", "left", "right", "select", "settings", "notifications", "sleep_lock"):
             self.assertEqual(self.op(op="key", key=k)["error"], "", k)
-        self.assertEqual(self.tv.keys[-7:], ["up", "down", "left", "right", "select", "settings", "notifications"])
+        self.assertEqual(self.tv.keys[-8:], ["up", "down", "left", "right", "select", "settings", "notifications", "sleep_lock"])
         self.assertIn("unknown key", self.op(op="key", key="power")["error"])   # still never
 
     def test_listen_on_the_tv(self):

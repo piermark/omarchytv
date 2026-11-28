@@ -44,6 +44,16 @@ public class OmarchyRemote extends AccessibilityService {
         return s.performGlobalAction(a);
     }
 
+    /** Blank the TV (the lock screen, Android 9+): not real standby, which needs system privileges or HDMI-CEC. */
+    static boolean lockAvailable() {
+        return instance != null && android.os.Build.VERSION.SDK_INT >= 28;
+    }
+
+    static boolean lock() {
+        OmarchyRemote s = instance;
+        return s != null && android.os.Build.VERSION.SDK_INT >= 28 && s.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
+    }
+
     static boolean notifications() {
         OmarchyRemote s = instance;
         return s != null && s.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);

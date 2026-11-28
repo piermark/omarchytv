@@ -1071,6 +1071,7 @@ public final class OmarchyLink implements LinkServer.Host {
             if (TvTuner.listingsAllowed(app)) caps.put("tv:channels");
             if (TvTuner.hasTif(app)) caps.put("tv:inputs");
             if (OmarchyRemote.enabled()) caps.put("key:back").put("key:notifications");
+            if (OmarchyRemote.lockAvailable()) caps.put("key:sleep_lock");
             if (OmarchyRemote.dpadAvailable()) caps.put("key:up").put("key:down").put("key:left").put("key:right").put("key:select");
             if (!LauncherConfig.get(app).aiProviders.isEmpty()) caps.put("ai-ask");
             JSONObject fg = null;
@@ -1226,6 +1227,8 @@ public final class OmarchyLink implements LinkServer.Host {
                 return OmarchyRemote.dpad(key) ? 200 : 409;
             case "notifications":
                 return OmarchyRemote.notifications() ? 200 : 409;
+            case "sleep_lock":   // blanks the screen; "sleep" stays "never" (real standby)
+                return OmarchyRemote.lock() ? 200 : 409;
             case "settings":
                 main.post(() -> {
                     try {

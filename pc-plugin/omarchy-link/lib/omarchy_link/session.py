@@ -36,7 +36,7 @@ from . import liftoff, living, media, omastorm, power
 
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause",
         "stop", "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute",
-        "settings", "notifications"}   # v2.23: the TV's own settings and quick settings
+        "settings", "notifications", "sleep_lock"}   # v2.23: the TV's settings, quick settings, blank the screen
 # power / sleep / wakeup: not in the protocol (PROTOCOL.md §4 "never"), so the bar never sends them
 
 

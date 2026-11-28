@@ -33,9 +33,9 @@ JSON_MAX = 64 * 1024
 JPEG_MAX = 8 * 1024 * 1024
 SKEW = 120
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause", "stop",
-        "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute", "settings", "notifications"}
+        "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute", "settings", "notifications", "sleep_lock"}
 # v2.23, off unless a test (or --tv-223) turns them on: what an Android 13 TV with a tuner and a lights hub reports
-TV_223 = ["key:up", "key:down", "key:left", "key:right", "key:select", "key:settings", "key:notifications",
+TV_223 = ["key:up", "key:down", "key:left", "key:right", "key:select", "key:settings", "key:notifications", "key:sleep_lock",
           "lights", "assistant:listen", "tv:channels", "tv:inputs"]
 CHANNELS = [{"id": 11, "number": "1", "name": "Demo One", "input": "tuner.local"},
             {"id": 12, "number": "5-1", "name": "Demo Five", "input": "tuner.local"},

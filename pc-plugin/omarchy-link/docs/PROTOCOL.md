@@ -218,7 +218,8 @@ Anything else returns `404` (signed).
 | `up` `down` `left` `right` `select` | the same service, `GLOBAL_ACTION_DPAD_UP/DOWN/LEFT/RIGHT/CENTER` (API 33). Older Android TVs have no D-pad global action and answer 409. | only while enabled, Android 13+ |
 | `notifications` | the same service, `GLOBAL_ACTION_NOTIFICATIONS` (the quick settings panel) | only while enabled |
 | `settings` | `startActivity(Settings.ACTION_SETTINGS)`: the TV's own settings | always |
-| `power` `sleep` `wakeup` | never: real standby needs system privileges or HDMI-CEC | never |
+| `sleep_lock` | the same service, `GLOBAL_ACTION_LOCK_SCREEN` (API 28): blanks the TV. It is not standby: the TV stays on and wakes with any key | only while enabled, Android 9+ |
+| `power` `sleep` `wakeup` | never: real standby needs system privileges or HDMI-CEC; waking from the PC would need the TV's MAC, which Android hides from apps (Android 11+) | never |
 
 A normal app cannot inject key events into other apps (`INJECT_EVENTS` is
 signature-only), so this is the exact set the launcher can honour.

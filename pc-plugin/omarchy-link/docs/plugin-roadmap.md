@@ -26,6 +26,8 @@ capability, so an older TV keeps today's behaviour.
   is on.
 - **Inputs**: `GET /v1/tv/inputs`, `POST /v1/tv/input {id}` (`tv:inputs`) for passthrough inputs such as HDMI. The
   HDMI chips under the remote.
+- **Blank the screen**: key `sleep_lock` (`GLOBAL_ACTION_LOCK_SCREEN`, Android 9+, with the service). It is not
+  standby. The remote's BLANK key.
 - **The lights hub**: `GET /v1/lights` (hub, mode, a status line, no secrets) and `POST /v1/lights/push`
   (`lights`). "Paint now" in Ambilight · Lights.
 

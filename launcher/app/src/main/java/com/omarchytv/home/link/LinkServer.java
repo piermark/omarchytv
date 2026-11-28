@@ -52,7 +52,7 @@ public final class LinkServer {
 
     static final Set<String> KEYS = new HashSet<>(Arrays.asList("home", "back", "up", "down", "left", "right", "select",
             "play_pause", "play", "pause", "stop", "next", "previous", "rewind", "fast_forward",
-            "volume_up", "volume_down", "mute", "power", "sleep", "wakeup", "settings", "notifications"));
+            "volume_up", "volume_down", "mute", "power", "sleep", "wakeup", "settings", "notifications", "sleep_lock"));
     static final Pattern WIDGET_ID = Pattern.compile("^[a-z0-9][a-z0-9._-]{0,47}$");
     static final Pattern PROVIDER_ID = Pattern.compile("^[a-z0-9][a-z0-9._-]{0,31}$");
     static final Pattern HEX_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");

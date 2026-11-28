@@ -70,6 +70,7 @@ Item {
         RemoteKey { w: body.w; icon: w.ic.mic; label: "ASK"; tip: "Ask the AI  /"; visible: w.assistantOn; onActivated: w.openAsk() }
         RemoteKey { w: body.w; icon: w.ic.mic; label: "MIC"; tip: "Speak to the TV: its own microphone, the words go to the ask"; visible: w.can("assistant:listen"); onActivated: w.session.listen() }
         RemoteKey { w: body.w; key: "settings"; icon: w.ic.cog; label: "SET"; tip: "The TV's settings" }
+        RemoteKey { w: body.w; key: "sleep_lock"; icon: w.ic.sleep; label: "BLANK"; tip: "Blank the TV's screen (not standby: any key wakes it)" }
       }
 
       DPad { w: body.w; anchors.horizontalCenter: parent.horizontalCenter }
