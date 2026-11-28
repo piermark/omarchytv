@@ -5,8 +5,8 @@
   "version": "2.23.0",
   "author": "Marco Porro",
   "license": "MIT",
-  "homepage": "https://github.com/piermark/omarchytv/tree/main/pc-plugin/omarchy-link",
-  "description": "Pair Omarchy with the OmarchyTV Android TV launcher: theme and wallpaper sync, info panes, AI credits, and a TV remote in the bar",
+  "homepage": "https://github.com/piermark/omarchytv-plugin",
+  "description": "The TV's remote in the Omarchy bar, for Android TV, LG and Samsung, with AI and a synced theme.",
   "kinds": [
     "bar-widget"
   ],
