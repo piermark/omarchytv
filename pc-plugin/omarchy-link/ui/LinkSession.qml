@@ -15,7 +15,8 @@ Singleton {
                          agents: { enabled: false, preview: false, agents: [] }, approvals: [],
                          aiSettings: null, credits: null, assistant: null, themePreview: null, bridge: null,
                          tools: null, radio: null, askReply: null, cast: null, grokbot: null, extend: null,
-                         slides: null, music: null, listing: null })
+                         slides: null, music: null, listing: null, studio: null, teletextPage: null, debate: null, lights: null,
+                         extras: null, grokReply: null, grokInfo: null })
   property string lastLog: ""
   property bool running: proc.running
   // Popups that are open right now (one per monitor at most). While > 0 the session is asked every 15 s
@@ -60,6 +61,15 @@ Singleton {
   function extend(action, extra) { return send(Object.assign({ op: "extend", action: String(action) }, extra || {})) }
   function slides(action, extra) { return send(Object.assign({ op: "slides", action: String(action) }, extra || {})) }
   function music(action, extra) { return send(Object.assign({ op: "music", action: String(action) }, extra || {})) }
+
+  // The TV's own AI features (Televideo, the Guide, AI LIVE, night shift, briefing, skills, scenes, agent pages):
+  // only the calls bar.tv_call whitelists, signed to the paired TV or through the LG / Samsung bridge.
+  function tv(call, args) { return send({ op: "tv", call: String(call), args: args || {} }) }
+  function studio(reads) { return send(reads ? { op: "studio", reads: reads } : { op: "studio" }) }
+  function lights(action, extra) { return send(Object.assign({ op: "lights", action: String(action || "refresh") }, extra || {})) }
+  function tool(name, args) { return send({ op: "tool", tool: String(name), args: args || {} }) }   // bar.tool_argv only
+  function grokbot(action, extra) { return send(Object.assign({ op: "grokbot", action: String(action || "refresh") }, extra || {})) }
+  function typeText(mode, text) { return send({ op: "type", mode: String(mode), text: String(text) }) }
 
   function can(cap) {
     var caps = state.capabilities || []

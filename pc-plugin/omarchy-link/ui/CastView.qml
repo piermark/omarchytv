@@ -136,8 +136,7 @@ Column {
       visible: w.hasOmarchyTv
       spacing: Style.space(5)
       Text { text: "Playing"; color: w.dim; font.family: w.font; font.pixelSize: Style.font.caption; width: Style.space(70); anchors.verticalCenter: parent.verticalCenter }
-      Act { w: v.w; width: Style.space(40); iconText: w.ic.pause; tooltipText: "omarchy-tv pause"; onClicked: w.run("media:pause") }
-      Act { w: v.w; width: Style.space(40); iconText: w.ic.play; tooltipText: "omarchy-tv resume"; onClicked: w.run("media:resume") }
+      Act { w: v.w; width: Style.space(40); iconText: w.ic.pause; tooltipText: "Play / pause on the TV (omarchy-tv pause)"; onClicked: w.run("media:pause") }
       Act { w: v.w; width: Style.space(40); iconText: w.ic.stop; tooltipText: "omarchy-tv stop"; onClicked: w.run("media:stop") }
     }
     Column {

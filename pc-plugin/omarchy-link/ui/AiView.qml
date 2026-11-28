@@ -68,6 +68,8 @@ Column {
     }
   }
 
+  AiMatrix { w: v.w }
+
   Card {
     w: v.w
     visible: (w.st.approvals || []).length > 0
@@ -246,6 +248,8 @@ Column {
       }
     }
   }
+
+  AiStudio { w: v.w }
 
   function ask() {
     var t = askInput.text.trim()

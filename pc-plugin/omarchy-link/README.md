@@ -8,8 +8,19 @@ Pair your [Omarchy](https://omarchy.org) PC with the **OmarchyTV** Android TV la
   for your OK; drop a file on it to cast). Click it for a remote with only the keys the TV lists, what is playing,
   and sections for casting (files, clipboard pictures, links, a music folder, a photo slideshow, Cinemarchy,
   Radiomarchy), the TV as a second Hyprland monitor (`omarchy-tv screen extend`), apps, theme sync, the AI
-  features (ask, approvals from the TV, agent monitor, credits) and the LG / Samsung bridge
-  (`omarchy-tv webos-serve`, which listens on port 8765 while it runs, started only from that button).
+  features (ask, approvals from the TV, agent monitor, credits; one card lists every supported AI: Claude,
+  ChatGPT/Codex, Grok, Grok Bot, Hermes, Gemini, Ollama, T3 Code, DeepSeek/OpenRouter, and what each does), the LG / Samsung bridge, and the TV's own AI
+  features (TV App API 2.22): **Televideo** pages drawn as teletext (read, publish, remove), the **Guide**, **AI LIVE**,
+  the night shift, the morning briefing, debates and skills; **Grok** (the Grok Bot companion asked from the bar,
+  its roster, Grok CLI sessions, the GrokBot Office, X status); **Ambilight** mode and brightness and **Home
+  Assistant** lights and scenes through the TV; "type on TV" (on screen, as a notification or a YouTube search);
+  the TV's own Live TV and settings apps; reminders, rooms, the TV prompt, agent pages, backup and keep-alive.
+  What the TV cannot do yet (camera / microphone, channel keys, typing into other apps, power) is listed with what
+  the TV would need in [docs/plugin-roadmap.md](docs/plugin-roadmap.md).
+- **Marketplace note (network)**: the widget opens no port by itself. The LG / Samsung bridge
+  (`omarchy-tv webos-serve`) listens on port 8765 only while it runs, and it starts only from the bar's
+  LG · Samsung button. The bar keeps its pid (0600, checked against `/proc`) so it can stop a bridge it started
+  even after the shell restarted, and never touches one started elsewhere.
 - **Panes and shortcuts on the TV**: a live PC pane (CPU, RAM, uptime, now playing) plus your own panes and
   shortcuts (`widgets.json`), including "run on PC" shortcuts you whitelist.
 - **AI agents on the TV** (off by default): live status of Claude Code, Codex, Grok CLI and Hermes sessions (Grok Bot presence, Gemini best effort). Optionally, instructions from the TV with PC-side confirmation. `omarchy-link agents preview|enable`. See [docs/AGENTS.md](docs/AGENTS.md).
@@ -125,8 +136,8 @@ connected / screensaver / offline / unpaired) for custom bar modules. Exit code 
 
 Widget keyboard shortcuts while its panel is open: arrows D-pad (volume / tracks when the TV lists no arrow
 keys), `Enter` OK, `Backspace`/`Esc` back, `H` home, `B` back, `Space`/`P` play/pause, `+`/`-` volume, `M` mute,
-`,`/`.` rewind / forward, `S` stop, `A` apps, `/` ask, `T` sync theme, `C` send the clipboard, `Tab` or `1`-`8`
-sections, `Q` close; `R` rescans while pairing.
+`,`/`.` rewind / forward, `S` stop, `A` apps, `/` ask, `T` sync theme, `C` send the clipboard, `K` type on TV,
+`L` Ambilight and lights, `Tab` or `1`-`9`, `0` sections, `Q` close; `R` rescans while pairing.
 
 ### Run it as a service
 
@@ -200,7 +211,9 @@ rm -rf ~/.config/omarchy-link ~/.local/state/omarchy-link ~/.cache/omarchy-link
 - [docs/PROTOCOL.md](docs/PROTOCOL.md) is the exact wire spec the launcher implements, with test vectors in `docs/vectors.json`.
 - `mock/mock_tv.py` is a complete mock TV implementing PROTOCOL.md:
   `python3 mock/mock_tv.py --data /tmp/tv --port 47800 --mdns --simulate` prints its pairing code.
-- Tests: `tests/run.sh` covers crypto vectors, pairing, auth, theme, widgets, credits, the assistant over the link, and mDNS.
+- Tests: `tests/run.sh` covers crypto vectors, pairing, auth, theme, widgets, credits, the assistant over the link, and mDNS;
+  `tests/test_bar_features.py` runs every bar widget action end to end against the mock TV (or the real LG bridge,
+  or the CLI with recording stand-ins where only systemd / Hyprland could run it).
 
 ## License
 

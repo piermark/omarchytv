@@ -9,6 +9,7 @@ Item {
   implicitHeight: Math.max(remote.height, side.implicitHeight)
   readonly property var agentsList: (w.st.agents && w.st.agents.agents) || []
   readonly property int busyAgents: agentsList.filter(function(a) { return a.status === "running" || a.status === "thinking" }).length
+  function focusType() { typer.focusInput() }
   readonly property int waitingAgents: agentsList.filter(function(a) { return a.status === "waiting" || a.needsInput }).length
 
   RemoteBody { id: remote; w: v.w }
@@ -71,5 +72,7 @@ Item {
         Act { w: v.w; width: w.assistantOn ? (parent.width - parent.spacing) / 2 : parent.width; iconText: w.ic.credits; text: "Credits"; tooltipText: "Send AI credits to the TV (push-ai)"; onClicked: w.run("push-ai") }
       }
     }
+
+    TypeOnTv { id: typer; w: v.w }
   }
 }

@@ -40,6 +40,161 @@ CAPS = ["theme", "wallpaper", "widgets", "ai", "apps", "launch",
         "events"]
 
 
+STUDIO_ROOTS = {"teletext", "guide", "live", "shift", "briefing", "debate", "skills", "scenes", "scene", "ha"}
+TT_COLORS = {"white", "red", "green", "yellow", "blue", "magenta", "cyan"}
+
+
+class Studio:
+    """v2.22 AI features kept by the launcher (docs/PROTOCOL.md §6): Televideo AI, the Guide, AI LIVE, the night
+    shift, the morning briefing, skills, scenes and Home Assistant. Memory only, the same bodies and errors."""
+
+    def __init__(self):
+        self.teletext = {}       # "101" -> {page, title, lines, by, at}
+        self.guide = []          # [{id, kind, agent, title, detail, start, end, state}]
+        self.live = {"agents": [], "events": []}
+        self.shift = {"state": "none"}
+        self.briefing = {"state": "none"}
+        self.skills_catalog = [
+            {"id": "night-shift", "name": "Night shift", "author": "omarchytv", "version": "1",
+             "description": "The TV as a night worker", "permissions": ["notify", "widgets"]},
+            {"id": "homelab", "name": "Homelab dashboard", "author": "omarchytv", "version": "1",
+             "description": "Your servers on a Home page", "permissions": ["widgets"]},
+            {"id": "movie-night", "name": "Movie night", "author": "omarchytv", "version": "1",
+             "description": "Lights down, Cinemarchy up", "permissions": ["ha", "apps"]}]
+        self.skills_installed = {}
+        self.skill_asks = []      # install requests shown on the TV (the owner answers there)
+        self.scenes = {}
+        self.scene_runs = []
+        self.ha = {"configured": False, "reachable": False, "version": None, "host": None, "entities": []}
+        self.ha_runs = []
+        self.debates = {}
+        self.seq = 0
+
+    def handle(self, m: str, path: str, a: dict):
+        p, _, q = path.partition("?")
+        parts = p.split("/")[2:]
+        root, rest = parts[0], parts[1:]
+        now = int(time.time() * 1000)
+        if root == "teletext":
+            if not rest and m == "GET":
+                return 200, {"pages": [{k: v[k] for k in ("page", "title", "by", "at")} for _, v in sorted(self.teletext.items())],
+                             "max": 60}
+            if len(rest) == 1 and rest[0].isdigit():
+                n = int(rest[0])
+                if m == "GET":
+                    if n == 100:
+                        return 200, {"page": 100, "title": "INDEX", "by": "tv", "at": now,
+                                     "lines": [{"text": f"{k} {v['title']}"[:40], "color": "white"} for k, v in sorted(self.teletext.items())]}
+                    pg = self.teletext.get(str(n))
+                    return (200, pg) if pg else (404, {"error": "no_such_page"})
+                if not 101 <= n <= 899:
+                    return 400, {"error": "bad_page", "message": "101-899"}
+                if m == "DELETE":
+                    return (200, {"ok": True}) if self.teletext.pop(str(n), None) else (404, {"error": "no_such_page"})
+                if m == "PUT":
+                    title, lines = str(a.get("title", ""))[:32], a.get("lines")
+                    if not title or not isinstance(lines, list) or not 1 <= len(lines) <= 22:
+                        return 400, {"error": "bad_page"}
+                    out = []
+                    for x in lines:
+                        x = {"text": x} if isinstance(x, str) else x
+                        if not isinstance(x, dict) or len(str(x.get("text", ""))) > 40 or x.get("color", "white") not in TT_COLORS:
+                            return 400, {"error": "bad_line"}
+                        out.append({"text": str(x.get("text", "")), "color": x.get("color", "white")})
+                    if str(n) not in self.teletext and len(self.teletext) >= 60:
+                        return 409, {"error": "too_many_pages"}
+                    self.teletext[str(n)] = {"page": n, "title": title, "lines": out, "by": "pc", "at": now}
+                    return 200, {"ok": True, "page": n}
+        if root == "guide":
+            if not rest and m == "GET":
+                return 200, {"programmes": self.guide, "now": now}
+            if not rest and m == "POST":
+                title = str(a.get("title", ""))[:60]
+                if not title:
+                    return 400, {"error": "bad_programme"}
+                self.seq += 1
+                pr = {"id": f"p{self.seq}", "kind": "agent", "agent": a.get("from") or "pc", "title": title,
+                      "detail": str(a.get("detail", ""))[:200], "start": now, "end": now + 3600_000, "state": "next",
+                      "now": "on_air"}
+                self.guide.append(pr)
+                return 200, {"programme": {"id": pr["id"]}}
+            if len(rest) == 1:
+                pr = next((x for x in self.guide if x["id"] == rest[0]), None)
+                if not pr:
+                    return 404, {"error": "no_such_programme"}
+                if m == "DELETE":
+                    self.guide.remove(pr)
+                    return 200, {"ok": True}
+                if m == "POST" and a.get("state") in ("on_air", "done", "failed", "cancelled"):
+                    pr["state"] = a["state"]
+                    return 200, {"ok": True}
+        if root == "live" and m == "GET":
+            return 200, self.live
+        if root == "shift":
+            if not rest and m == "GET":
+                return 200, self.shift
+            if rest == ["end"] and m == "POST":
+                if self.shift.get("state") != "running":
+                    return 409, {"error": "no_shift"}
+                self.shift = dict(self.shift, state="ended")
+                return 200, {"ok": True}
+        if root == "briefing":
+            if not rest and m == "GET":
+                return 200, self.briefing
+            if rest == ["show"] and m == "POST":
+                if self.briefing.get("state") == "none":
+                    return 409, {"error": "no_briefing"}
+                self.briefing["shownAt"] = now
+                return 200, {"ok": True}
+        if root == "skills":
+            if not rest and m == "GET":
+                return 200, {"catalog": self.skills_catalog, "installed": self.skills_installed}
+            if len(rest) == 2 and rest[1] == "install" and m == "POST":
+                if rest[0] not in {x["id"] for x in self.skills_catalog}:
+                    return 404, {"error": "no_such_skill"}
+                self.skill_asks.append(rest[0])        # the TV shows it; only the owner installs
+                return 200, {"ok": True, "state": "asked"}
+            if len(rest) == 1 and m == "DELETE":
+                return (200, {"ok": True}) if self.skills_installed.pop(rest[0], None) else (404, {"error": "not_installed"})
+        if root == "debate":
+            if not rest and m == "POST":
+                topic = str(a.get("topic", ""))[:160]
+                if not topic:
+                    return 400, {"error": "bad_debate"}
+                self.seq += 1
+                d = {"id": f"d{self.seq}", "topic": topic, "state": "open", "entries": []}
+                self.debates[d["id"]] = d
+                return 200, {"debate": {"id": d["id"], "state": "open", "entries": []}}
+            if len(rest) == 1 and m == "GET":
+                d = self.debates.get(rest[0])
+                return (200, d) if d else (404, {"error": "no_such_debate"})
+        if root == "scenes" and m == "GET":
+            return 200, {"scenes": self.scenes}
+        if root == "scene" and rest == ["run"] and m == "POST":
+            name = a.get("name")
+            if name not in self.scenes:
+                return 404, {"error": "no_such_scene"}
+            self.scene_runs.append(name)
+            return 200, {"results": [{"step": i, "ok": True} for i, _ in enumerate(self.scenes[name]["steps"])]}
+        if root == "ha":
+            if rest == ["status"] and m == "GET":
+                return 200, {k: self.ha[k] for k in ("configured", "reachable", "version", "host")}
+            if rest == ["states"] and m == "GET":
+                if not self.ha["configured"]:
+                    return 409, {"error": "ha_not_configured"}
+                dom = dict(x.split("=", 1) for x in q.split("&") if "=" in x).get("domain", "")
+                return 200, {"entities": [e for e in self.ha["entities"] if not dom or e["entity_id"].startswith(dom + ".")]}
+            if rest == ["run"] and m == "POST":
+                e = next((x for x in self.ha["entities"] if x["entity_id"] == a.get("entity_id")), None)
+                if not e:
+                    return 404, {"error": "no_such_entity"}
+                self.ha_runs.append(e["entity_id"])
+                if e["entity_id"].split(".")[0] in ("light", "switch", "fan", "input_boolean"):
+                    e["state"] = "off" if e["state"] == "on" else "on"
+                return 200, {"ok": True}
+        return 404, {"error": "not_found"}
+
+
 class MockTV:
     def __init__(self, data_dir: Path, code: str = "", name: str = "Mock BRAVIA", host: str = "127.0.0.1",
                  port: int = 0, pairing_open: bool = True, cast: bool = True, cast_upload_max: int = 64 << 20,
@@ -74,6 +229,7 @@ class MockTV:
         self.cast_controls: list = []
         self.cast_fetched: dict = {}        # id -> bytes the "player" got from the PC
         self.cast_live_bytes = 4096         # a live stream is read this far, then "stopped"
+        self.studio_data = Studio()
         self.now_playing = None             # GET /v1/state nowPlaying {title, artist, source}, set by --now-playing
         self.state = {"foreground": {"package": "com.omarchytv.home", "label": "OmarchyTV"},
                       "homeVisible": True, "screensaver": False, "screenOn": True}
@@ -234,6 +390,10 @@ class MockTV:
             if (msg.get("data") or {}).get("id") == rid and msg.get("type") in ("ai_sources_ok", "ai_sources_error"):
                 return msg
         return {"type": "timeout"}
+
+    def studio(self, m: str, path: str, a: dict):
+        with self.lock:
+            return self.studio_data.handle(m, path, a)
 
     def status(self) -> dict:
         return {**self.state, "tvId": self.tv_id, "name": self.name, "launcherVersion": "mock",
@@ -424,8 +584,14 @@ class Handler(BaseHTTPRequestHandler):
             ("POST", "/v1/page"): self._page, ("DELETE", "/v1/page"): self._page_close,
             ("GET", "/v1/config"): lambda pc, a, b: (200, {"config": self.tv.config()}),
             ("PUT", "/v1/config"): self._config_put,
+            ("PUT", "/v1/office"): lambda pc, a, b: (setattr(self.tv, "office", a), (200, {"ok": True}))[1],
+            ("GET", "/v1/cinemarchy/library"): lambda pc, a, b: (200, {"items": getattr(self.tv, "library", [])}),
+            ("GET", "/v1/cinemarchy/iptv"): lambda pc, a, b: (200, getattr(self.tv, "iptv", {"playlists": [], "epg": ""})),
+            ("PUT", "/v1/cinemarchy/iptv"): lambda pc, a, b: (setattr(self.tv, "iptv", a), (200, {"ok": True}))[1],
             ("GET", "/v1/radio"): self._radio, ("POST", "/v1/radio"): self._radio, ("POST", "/v1/open"): self._open,
         }.get((method, path))
+        if not handler and path.split("?")[0].split("/")[2:3] and path.split("?")[0].split("/")[2] in STUDIO_ROOTS:
+            handler = lambda pc, a, b, m=method, p=path: self.tv.studio(m, p, a)
         if not handler and path == "/v1/pages" and method == "GET":
             handler = lambda pc, a, b: (200, {"pages": getattr(self.tv, "agent_pages", [])})
         if not handler and path.startswith("/v1/pages/"):
@@ -503,6 +669,7 @@ class Handler(BaseHTTPRequestHandler):
             return 400, {"error": "bad_key"}
         if "key:" + key not in CAPS:
             return 409, {"error": "capability_missing", "message": f"TV cannot send {key}"}
+        self.tv.keys = getattr(self.tv, "keys", []) + [key]
         if key == "home":
             self.tv.set_state(foreground={"package": "com.omarchytv.home", "label": "OmarchyTV"},
                               homeVisible=True, screensaver=False)
@@ -680,7 +847,8 @@ class Handler(BaseHTTPRequestHandler):
         return 200, getattr(self.tv, "radio", None) or {"playing": False, "title": None, "artist": None}
 
     def _open(self, pc, a, body):
-        if a.get("target") not in ("home", "radiomarchy", "cinemarchy", "arcade", "office"):
+        if a.get("target") not in ("home", "radiomarchy", "cinemarchy", "arcade", "office",
+                                   "skill", "live", "replay", "teletext", "guide"):   # v2.22 targets
             return 400, {"error": "no_such_target"}
         self.tv.opened = a["target"]
         return 200, {"ok": True, "target": a["target"]}

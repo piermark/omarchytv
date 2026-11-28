@@ -31,6 +31,35 @@ Column {
     }
   }
 
+  // The TV's own screens, when the TV lists them as apps: live channels (the tuner app) and the system settings.
+  // The link has no channel, input or menu keys (PROTOCOL.md: a normal app cannot inject keys into others), so
+  // these open the TV's own apps; inside them the arrows, OK and Back work as on the remote.
+  readonly property var nativeApps: [
+    [["com.sony.dtv.tvx", "com.google.android.tv", "com.android.tv", "com.mediatek.wwtv.tvcenter", "com.tcl.tv", "com.philips.tv.tvplayer", "com.hisense.tv"], w.ic.tvClassic, "Live TV"],
+    [["com.android.tv.settings", "com.google.android.tv.settings", "com.sony.dtv.settings", "com.android.settings"], w.ic.cog, "TV settings"],
+    [["com.sony.dtv.inputs", "com.droidlogic.tvinput", "com.mediatek.tvinput"], w.ic.monitor, "Inputs"]]
+  function nativeApp(pkgs) {
+    var hit = v.all.filter(function(a) { return pkgs.indexOf(String(a.package)) >= 0 })
+    return hit.length ? hit[0] : null
+  }
+  Card {
+    id: nat
+    w: v.w
+    readonly property var found: v.nativeApps.map(function(n) { return [v.nativeApp(n[0]), n[1], n[2]] }).filter(function(n) { return !!n[0] })
+    visible: found.length > 0
+    title: "THE TV ITSELF"
+    icon: w.ic.tvClassic
+    Flow {
+      width: parent.width
+      spacing: Style.space(4)
+      Repeater {
+        model: nat.found
+        Chip { required property var modelData; w: v.w; icon: modelData[1]; text: modelData[2]; clickable: w.connected; onClicked: v.launch(modelData[0]) }
+      }
+    }
+    Text { width: parent.width; wrapMode: Text.Wrap; text: "Opens the TV's own app; then the remote's arrows, OK and Back drive it (with the OmarchyTV remote accessibility service on). Channel, input and menu keys are not in the link."; color: w.dim; font.family: w.font; font.pixelSize: Style.font.caption }
+  }
+
   Field {
     id: search
     w: v.w

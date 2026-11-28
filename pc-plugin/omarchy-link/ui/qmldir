@@ -23,3 +23,10 @@ ScreenView 1.0 ScreenView.qml
 SettingsView 1.0 SettingsView.qml
 ThemeView 1.0 ThemeView.qml
 ToolTipHint 1.0 ToolTipHint.qml
+AiStudio 1.0 AiStudio.qml
+GrokView 1.0 GrokView.qml
+LightsView 1.0 LightsView.qml
+TelevideoView 1.0 TelevideoView.qml
+ToolsCards 1.0 ToolsCards.qml
+TypeOnTv 1.0 TypeOnTv.qml
+AiMatrix 1.0 AiMatrix.qml

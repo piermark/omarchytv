@@ -135,7 +135,7 @@ Column {
       width: parent.width
       spacing: Style.space(5)
       Act { w: v.w; primary: true; enabled: w.connected && !!v.tp; width: w.hasOmarchyTv ? (parent.width - parent.spacing) / 2 : parent.width; iconText: w.ic.palette; text: "Sync now"; tooltipText: "Colours + wallpaper  T"; onClicked: w.syncTheme() }
-      Act { w: v.w; visible: w.hasOmarchyTv; width: (parent.width - parent.spacing) / 2; iconText: w.ic.swatch; text: "Add to TV themes"; tooltipText: "omarchy-tv themes push: keep it in the TV's own theme list"; onClicked: w.run("themes:push") }
+      Act { w: v.w; visible: w.hasOmarchyTv; enabled: !!(v.tp && v.tp.userTheme); width: (parent.width - parent.spacing) / 2; iconText: w.ic.swatch; text: "Add to TV themes"; tooltipText: enabled ? "omarchy-tv themes push: keep it in the TV's own theme list" : "Built-in theme: the TV has it already; only your own themes go to its list"; onClicked: w.run("themes:push") }
     }
     Act { w: v.w; visible: w.hasOmarchyTv; width: parent.width; iconText: w.ic.images; text: "Send all my themes to the TV"; onClicked: w.run("themes:push-all") }
   }

@@ -28,6 +28,10 @@ BarWidget {
   readonly property bool hasOmarchyTv: !!(st.tools && st.tools.omarchyTv)
   readonly property bool dpad: can("key:up") && can("key:down") && can("key:left") && can("key:right")
   readonly property int approvalsCount: (st.approvals || []).length
+  // LG / Samsung: no pairing, but with the bridge on, Televideo, the Guide, AI LIVE and the night shift work through it
+  readonly property bool bridgeMode: !paired && !!(st.bridge && st.bridge.running && st.bridge.agentKey)
+  readonly property var studio: st.studio || ({})
+  readonly property bool androidTv: paired   // scenes, agent pages, Home Assistant, Ambilight, open: Android TV only
 
   property bool popupOpen: false
   readonly property bool open: popupOpen
@@ -87,7 +91,12 @@ BarWidget {
     tvGuide: "\u{f0503}", timer: "\u{f051b}", handoff: "\u{f04e1}", eyeOff: "\u{f0209}", bell: "\u{f009c}",
     widgets: "\u{f072c}", keyboard: "\u{f097b}", android: "\u{f0032}", send: "\u{f048a}",
     netflix: "\u{f0746}", youtube: "\u{f05c3}", spotify: "\u{f04c7}", plex: "\u{f06ba}", twitch: "\u{f0543}",
-    kodi: "\u{f0314}", vlc: "\u{f057c}", chrome: "\u{f02af}"
+    kodi: "\u{f0314}", vlc: "\u{f057c}", chrome: "\u{f02af}",
+    teletext: "\u{f1001}", bulb: "\u{f0335}", bulbOn: "\u{f06e8}", bulbGroup: "\u{f1253}", ledStrip: "\u{f1051}",
+    homeAssistant: "\u{f07d0}", night: "\u{f0594}", calendar: "\u{f00f0}", puzzle: "\u{f0431}", trash: "\u{f01b4}",
+    plus: "\u{f0415}", eye: "\u{f0208}", people: "\u{f0849}", chat: "\u{f0b79}", save: "\u{f0193}",
+    sun: "\u{f0599}", pulseIcon: "\u{f0430}", xLogo: "\u{f0544}", sunrise: "\u{f059c}", grok: "\u{f1719}",
+    terminal: "\u{f018d}", alarm: "\u{f0020}", desktop: "\u{f01c4}", play2: "\u{f040c}", textBox: "\u{f021a}"
   })
 
   // A mark for well-known apps (the protocol sends no icons): "" means "use the monogram".
@@ -130,11 +139,13 @@ BarWidget {
     }
     d.acceptProposedAction()
   }
-  function goTab(name) { if (paired) tab = name }
+  function goTab(name) { if (paired || bridgeMode) tab = name }
   function openAsk() { goTab("ai"); askFocusTimer.restart() }
   Timer { id: askFocusTimer; interval: 80; onTriggered: if (view.item && view.item.focusAsk) view.item.focusAsk() }
   function focusKeys() { keys.forceActiveFocus(); inputFocused = false }
   function toastMsg(t) { toast.show(t) }
+  function typeOnTv() { tab = "remote"; typeFocusTimer.restart() }
+  Timer { id: typeFocusTimer; interval: 80; onTriggered: if (view.item && view.item.focusType) view.item.focusType() }
 
   function close() { popupOpen = false }
   onPopupOpenChanged: {
@@ -153,20 +164,38 @@ BarWidget {
     function onToast(message) { if (root.popupOpen && message) toast.show(message) }
   }
 
-  readonly property var tabs: [
+  readonly property var tabs: paired ? [
     { id: "remote", icon: ic.remote, label: "Remote" }, { id: "cast", icon: ic.cast, label: "Cast" },
     { id: "screen", icon: ic.monitorShare, label: "Screen" }, { id: "apps", icon: ic.apps, label: "Apps" },
     { id: "theme", icon: ic.palette, label: "Theme" }, { id: "ai", icon: ic.robot, label: "AI" },
+    { id: "grok", icon: ic.grok, label: "Grok" }, { id: "televideo", icon: ic.teletext, label: "Televideo" },
+    { id: "lights", icon: ic.bulbOn, label: "Ambilight · Lights" },
     { id: "lg", icon: ic.lan, label: "LG · Samsung" }, { id: "settings", icon: ic.cog, label: "Settings" }]
+    : bridgeMode ? [{ id: "pair", icon: ic.lan, label: "LG · Samsung" }, { id: "ai", icon: ic.robot, label: "AI" },
+                    { id: "grok", icon: ic.grok, label: "Grok" }, { id: "televideo", icon: ic.teletext, label: "Televideo" }]
+    : []
+  // what each section reads from the TV when it opens (the session keeps nothing running for it)
+  onTabChanged: {
+    if (!popupOpen) return
+    if (tab === "ai" || tab === "televideo") session.studio()
+    else if (tab === "lights") { session.lights("refresh"); session.studio(["scenes"]) }
+    else if (tab === "grok") session.grokbot("refresh")
+    else if (tab === "settings") session.studio(["pages"])
+  }
 
   function handleKey(e) {
     var k = e.key, t = String(e.text || "").toLowerCase()
     if (k === Qt.Key_Escape || k === Qt.Key_Backspace) {
       if (tab === "pair" && view.item && view.item.back && view.item.back()) return true
       if (tab === "remote" && connected && k === Qt.Key_Backspace) { sendKey("back"); return true }
-      if (tab !== "remote" && tab !== "pair") { tab = "remote"; return true }
+      if (tab !== "remote" && tab !== "pair") { tab = paired ? "remote" : "pair"; return true }
       if (k === Qt.Key_Escape && tab === "remote" && connected) { sendKey("back"); return true }
       close(); return true
+    }
+    if ((k === Qt.Key_Tab || k === Qt.Key_Backtab) && tabs.length) {
+      var i = Math.max(0, tabs.findIndex(function(x) { return x.id === tab }))
+      tab = tabs[(i + (k === Qt.Key_Backtab ? tabs.length - 1 : 1)) % tabs.length].id
+      return true
     }
     if (tab === "pair") {
       if (k === Qt.Key_Up || k === Qt.Key_Down) { view.item.moveCursor(k === Qt.Key_Up ? -1 : 1); return true }
@@ -175,12 +204,8 @@ BarWidget {
       if (t === "q") { close(); return true }
       return false
     }
-    if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
-      var i = tabs.findIndex(function(x) { return x.id === tab })
-      tab = tabs[(i + (k === Qt.Key_Backtab ? tabs.length - 1 : 1)) % tabs.length].id
-      return true
-    }
-    if (t >= "1" && t <= "8") { tab = tabs[Number(t) - 1].id; return true }
+    if (t >= "0" && t <= "9") { var n = t === "0" ? 9 : Number(t) - 1; if (n < tabs.length) tab = tabs[n].id; return true }
+    if (!paired) return false
     var dk = dpad ? { up: "up", down: "down", left: "left", right: "right" }
                   : { up: "volume_up", down: "volume_down", left: "previous", right: "next" }
     if (k === Qt.Key_Up) { sendKey(dk.up); return true }
@@ -202,6 +227,8 @@ BarWidget {
       case "/": openAsk(); return true
       case "t": syncTheme(); return true
       case "c": castClipboard(); return true
+      case "k": typeOnTv(); return true
+      case "l": tab = tab === "lights" ? "remote" : "lights"; return true
       case "q": close(); return true
     }
     return false
@@ -302,7 +329,7 @@ BarWidget {
                   opacity: root.connected ? 0.55 + 0.45 * root.pulse : 1
                 }
                 Text {
-                  text: root.paired ? root.tvName + " · " + root.statusText : "no TV yet"
+                  text: root.paired ? root.tvName + " · " + root.statusText : root.bridgeMode ? "LG · Samsung · bridge on" : "no TV yet"
                   color: root.dim; font.family: root.font; font.pixelSize: Style.font.caption
                   width: Math.min(implicitWidth, header.width - Style.space(150)); elide: Text.ElideRight
                 }
@@ -324,7 +351,7 @@ BarWidget {
         // ---- sections
         Row {
           id: tabBar
-          visible: root.paired
+          visible: root.tabs.length > 0
           width: parent.width
           spacing: Style.space(2)
           Repeater {
@@ -362,7 +389,7 @@ BarWidget {
                 x: parent.width / 2 + 7; y: 5
               }
               MouseArea { id: th; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.tab = tb.modelData.id; root.focusKeys() } }
-              ToolTipHint { w: root; text: tb.modelData.label + "  " + (tb.index + 1); show: th.containsMouse }
+              ToolTipHint { w: root; text: tb.modelData.label + (tb.index < 10 ? "  " + ((tb.index + 1) % 10) : "  Tab"); show: th.containsMouse }
             }
           }
         }
@@ -383,7 +410,8 @@ BarWidget {
             width: flick.width
             height: item ? item.implicitHeight : 0
             sourceComponent: ({ remote: remoteView, cast: castView, screen: screenView, apps: appsView, theme: themeView,
-                                ai: aiView, lg: lgView, settings: settingsView, pair: pairView })[root.tab] || remoteView
+                                ai: aiView, lg: lgView, settings: settingsView, pair: pairView, grok: grokView,
+                                televideo: televideoView, lights: lightsView })[root.tab] || remoteView
             onLoaded: { flick.contentY = 0; fade.restart() }
             NumberAnimation { id: fade; target: view.item; property: "opacity"; from: 0; to: 1; duration: Style.duration(180) }
           }
@@ -448,4 +476,7 @@ BarWidget {
   Component { id: lgView; LgView { w: root } }
   Component { id: settingsView; SettingsView { w: root } }
   Component { id: pairView; PairView { w: root } }
+  Component { id: grokView; GrokView { w: root } }
+  Component { id: televideoView; TelevideoView { w: root } }
+  Component { id: lightsView; LightsView { w: root } }
 }

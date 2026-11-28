@@ -23,6 +23,7 @@ import collections
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -32,8 +33,8 @@ from . import ai, assistant, bar, client as link, config, grokbot, mdns, netchec
 from . import liftoff, living, media, omastorm, power
 
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause",
-        "stop", "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute",
-        "power", "sleep", "wakeup"}
+        "stop", "next", "previous", "rewind", "fast_forward", "volume_up", "volume_down", "mute"}
+# power / sleep / wakeup: not in the protocol (PROTOCOL.md §4 "never"), so the bar never sends them
 
 
 class Session:
@@ -58,6 +59,7 @@ class Session:
             "agents": {"enabled": False, "preview": False, "agents": [], "at": None}, "approvals": [],
             "aiSettings": None, "credits": None, "assistant": None, "themePreview": None, "bridge": None,
             "tools": None, "radio": None, "askReply": None, "cast": None, "grokbot": None, "extend": None, "slides": None, "music": None, "listing": None,
+            "studio": None, "teletextPage": None, "debate": None, "lights": None, "extras": None, "grokReply": None, "grokInfo": None,
         }
         self.slides: dict | None = None    # {"folder", "files", "index", "auto"}: the photo slideshow
         self.slide_timer: threading.Timer | None = None
@@ -895,7 +897,7 @@ class Session:
                 self._reload_cfg()
                 self.publish(aiSettings=bar.ai_settings(self.cfg), tools=bar.tools(), grokbot=bar.grokbot_view(self.cfg), extend=bar.extend_view(),
                              themePreview=bar.theme_preview(self.cfg, self.state.get("lastSync")),
-                             assistant=self._assistant_view())
+                             assistant=self._assistant_view(), extras=bar.extras_view(self.cfg))
                 if c and self.state["connected"]:
                     self._now_playing()
                 return
@@ -969,6 +971,18 @@ class Session:
             elif op == "ai_refresh":
                 self._credits(force=bool(req.get("force")))
                 return
+            elif op == "tv":
+                self._tv_op(str(req.get("call", "")), req.get("args") or {})
+            elif op == "studio":
+                self._studio(req.get("reads"))
+            elif op == "lights":
+                self._lights(str(req.get("action", "refresh")), req)
+            elif op == "tool":
+                self._tool(str(req.get("tool", "")), req.get("args") or {})
+            elif op == "grokbot":
+                self._grokbot(str(req.get("action", "refresh")), req)
+            elif op == "type":
+                self._type(str(req.get("mode", "text")), req.get("text", ""))
             elif op == "pair":
                 self.pair(str(req.get("address", "")), int(req.get("port") or 47800), str(req.get("code", "")))
             elif op == "unpair":
@@ -1041,7 +1055,8 @@ class Session:
         provs, default = [], None
         if on:
             try:
-                provs = [{k: p.get(k) for k in ("id", "name", "kind", "model")} for p in self.assistant.providers()]
+                provs = [{**{k: p.get(k) for k in ("id", "name", "kind", "model")}, "type": (p.get("_cfg") or {}).get("type")}
+                         for p in self.assistant.providers()]
                 d = self.assistant.settings().get("default", "auto")
                 default = d if d in [p["id"] for p in provs] else (provs[0]["id"] if provs else None)
             except (OSError, ValueError) as e:
@@ -1212,32 +1227,236 @@ class Session:
             self.emit("toast", message=msg)
 
     def _bridge(self, action: str) -> None:
-        """LG / Samsung pair the other way round: this PC runs `omarchy-tv webos-serve` and the TV types its address."""
-        owned = self.bridge_proc is not None and self.bridge_proc.poll() is None
-        if action == "start" and not owned and not bar.bridge_running():
+        """LG / Samsung pair the other way round: this PC runs `omarchy-tv webos-serve` and the TV types its address.
+        The bar keeps the pid of the bridge it started (bar.BRIDGE_PID_FILE), so it can stop it after a restart too."""
+        mine = self.bridge_proc is not None and self.bridge_proc.poll() is None
+        pid = self.bridge_proc.pid if mine else bar.bridge_pid()
+        if action == "start" and pid is None and not bar.bridge_running():
             exe = shutil.which("omarchy-tv")
             if not exe:
                 raise ValueError("omarchy-tv is not installed (it ships with the OmarchyTV PC tools)")
             self.bridge_proc = subprocess.Popen([exe, "webos-serve", "--port", str(bar.BRIDGE_PORT)],
                                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                                 stderr=subprocess.DEVNULL, start_new_session=True)
+            bar.bridge_pid_save(self.bridge_proc.pid)
             for _ in range(20):
                 if bar.bridge_running():
                     break
                 time.sleep(0.25)
-            owned = self.bridge_proc.poll() is None
-            self.emit("toast", message="LG / Samsung bridge on" if owned else "The bridge did not start")
-        elif action == "stop" and owned:   # only the one the popup started; never someone else's process
-            self.bridge_proc.terminate()
-            try:
-                self.bridge_proc.wait(5)
-            except subprocess.TimeoutExpired:
-                self.bridge_proc.kill()
-            self.bridge_proc, owned = None, False
+            pid = self.bridge_proc.pid if self.bridge_proc.poll() is None else None
+            if pid is None:
+                bar.bridge_pid_clear()
+            self.emit("toast", message="LG / Samsung bridge on" if pid else "The bridge did not start")
+        elif action == "stop" and pid is not None:   # only a bridge the bar started (pid file checked against /proc)
+            if mine:
+                self.bridge_proc.terminate()
+                try:
+                    self.bridge_proc.wait(5)
+                except subprocess.TimeoutExpired:
+                    self.bridge_proc.kill()
+            else:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                except OSError:
+                    pass
+                for _ in range(20):
+                    if not bar._is_bridge(pid):
+                        break
+                    time.sleep(0.25)
+            self.bridge_proc, pid = None, None
+            bar.bridge_pid_clear()
             self.emit("toast", message="LG / Samsung bridge off")
         elif action == "copy_code":
             self.emit("toast", message="Ask code copied" if bar.copy_ask_code() else "No ask code yet: start the bridge")
-        self.publish(bridge=bar.bridge_view(owned))
+        self.publish(bridge=bar.bridge_view(pid is not None))
+
+    # ------------------------------------------------------------- the TV's AI features, lights, tools
+    def _tv_request(self, call: str, args: dict | None = None):
+        """One bar.tv_call: signed to the paired TV, or to the LG / Samsung bridge (the agents' key) when no
+        Android TV is paired and the bridge runs here. Returns the answer; raises ValueError with the TV's reason."""
+        method, path, body, where = bar.tv_call(call, args or {})
+        c = self._client()
+        if c:
+            try:
+                return c.request(method, path, body, timeout=8)
+            except link.LinkError as e:
+                if e.status == 404:
+                    raise ValueError("this TV's OmarchyTV has no such feature (update it to 2.22)") from e
+                raise ValueError(str(e)[:160]) from e
+        if where == "android":
+            raise ValueError("Android TV only (pair one with Omarchy Link)")
+        token = bar.ensure_bridge_agent_token()
+        if not (token and bar.bridge_running()):
+            raise ValueError("no TV: pair an Android TV, or start the LG / Samsung bridge")
+        import http.client
+        h = http.client.HTTPConnection("127.0.0.1", bar.BRIDGE_PORT, timeout=8)
+        try:
+            h.request(method, path, body=json.dumps(body).encode() if body is not None else None,
+                      headers={"X-Omarchy-Agent": token, "Content-Type": "text/plain"})
+            r = h.getresponse()
+            out = json.loads(r.read(1 << 20) or b"{}")
+        except (OSError, ValueError) as e:
+            raise ValueError(f"bridge: {e}"[:160]) from e
+        finally:
+            h.close()
+        if r.status >= 400:
+            raise ValueError(str(out.get("message") or out.get("error") or f"HTTP {r.status}")[:160])
+        return out
+
+    def _studio(self, reads=None) -> None:
+        """The TV's AI features for the popup (AI, Televideo, Grok tabs): each read on its own, a missing one is
+        reported, not fatal. Published as state.studio {via, <call>: answer, errors: {<call>: why}}."""
+        via = "link" if self._client() else ("bridge" if bar.bridge_running() and bar.bridge_agent_token() else None)
+        st = dict(self.state.get("studio") or {}, via=via)
+        errors = dict(st.get("errors") or {})
+        for call in reads or bar.STUDIO_READS:
+            if call not in bar.STUDIO_READS:
+                continue
+            try:
+                st[call] = self._tv_request(call)
+                errors.pop(call, None)
+            except ValueError as e:
+                st[call] = None
+                errors[call] = str(e)
+        st["errors"] = errors
+        st["at"] = time.strftime("%H:%M:%S")
+        self.publish(studio=st)
+
+    # what a write changes, read again after it
+    _AFTER = {"teletext.publish": ["teletext"], "teletext.remove": ["teletext"], "guide.add": ["guide"],
+              "guide.update": ["guide"], "guide.remove": ["guide"], "shift.end": ["shift"],
+              "briefing.show": ["briefing"], "skills.install": ["skills"], "skills.remove": ["skills"],
+              "pages.show": [], "pages.remove": ["pages"], "scene.run": ["scenes"], "open": []}
+    _DONE = {"teletext.publish": "Page {page} is on Televideo", "teletext.remove": "Page {page} removed",
+             "guide.add": "On the Guide", "guide.update": "Guide updated", "guide.remove": "Removed from the Guide",
+             "shift.end": "Night shift ended", "briefing.show": "The briefing is on AI LIVE",
+             "skills.install": "Look at the TV: it asks you to install it", "skills.remove": "Skill removed",
+             "pages.show": "Page open on the TV", "pages.remove": "Tile removed", "scene.run": "Scene ran",
+             "open": "Open on the TV"}
+
+    def _tv_op(self, call: str, args: dict) -> None:
+        if call == "teletext.get":
+            res = self._tv_request(call, args)
+            self.publish(teletextPage=res)
+            return
+        if call in ("debate.start", "debate.get"):
+            res = self._tv_request(call, args)
+            d = res.get("debate") or res
+            if call == "debate.start":
+                d = dict(d, topic=" ".join(str(args.get("topic", "")).split())[:160])
+                self.emit("toast", message="The debate is on AI LIVE: agents answer it, the TV picks")
+            self.publish(debate=d)
+            return
+        if call in bar.STUDIO_READS:
+            self._studio([call])
+            return
+        if call not in self._AFTER:
+            raise ValueError(f"unknown call {call[:40]}")
+        res = self._tv_request(call, args)
+        if call == "scene.run":
+            bad = [r for r in (res.get("results") or []) if not r.get("ok")]
+            self.emit("toast", message=f"Scene ran, {len(bad)} step(s) failed" if bad else "Scene ran")
+        else:
+            self.emit("toast", message=self._DONE[call].format(**{k: v for k, v in (args or {}).items() if isinstance(v, (str, int))}))
+        if call == "teletext.publish":
+            try:
+                self.publish(teletextPage=self._tv_request("teletext.get", {"page": args.get("page")}))
+            except ValueError:
+                pass
+        if self._AFTER[call]:
+            self._studio(self._AFTER[call])
+
+    def _lights(self, action: str, req: dict) -> None:
+        """Ambilight (omarchytv.json: mode, brightness) and Home Assistant through the TV (/v1/ha/*: the TV keeps the
+        URL and token). Philips Hue pairing and the lights hub choice live in the TV's private store: TV only."""
+        c = self._client()
+        if not c:
+            raise ValueError("Ambilight and lights need a paired Android TV")
+        if action == "set":
+            cur = c.request("GET", "/v1/config", timeout=8).get("config") or {}
+            new = bar.ambilight_patch(cur, req.get("mode"), req.get("brightness"))
+            c.request("PUT", "/v1/config", {"config": new}, timeout=10)
+            # the TV rebuilds its Home when omarchytv.json changes, and that repaints the LEDs and the lights hub
+            self.emit("toast", message="Ambilight set: the TV repaints it with its Home")
+        elif action == "run":
+            self._tv_request("ha.run", {"entity_id": req.get("entity_id")})
+            self.emit("toast", message="Done")
+        view = {"ambilight": None, "ha": None, "lights": [], "scenes": [], "errors": {}}
+        try:
+            view["ambilight"] = bar.ambilight_view(c.request("GET", "/v1/config", timeout=8).get("config") or {})
+        except (link.LinkError, ValueError) as e:
+            view["errors"]["ambilight"] = str(e)[:120]
+        try:
+            view["ha"] = self._tv_request("ha.status")
+            if view["ha"].get("configured"):
+                for dom, key in (("light", "lights"), ("scene", "scenes")):
+                    view[key] = (self._tv_request("ha.states", {"domain": dom}).get("entities") or [])[:24]
+        except ValueError as e:
+            view["errors"]["ha"] = str(e)[:120]
+        self.publish(lights=view)
+
+    def _tool(self, tool: str, args: dict) -> None:
+        """A PC-side omarchy-link command (bar.tool_argv): its last line comes back as a toast."""
+        argv = [os.environ.get("OMARCHY_LINK_BIN", sys.argv[0])] + bar.tool_argv(tool, args)
+        r = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        lines = [x.strip() for x in (r.stdout + "\n" + r.stderr).splitlines() if x.strip()]
+        msg = (lines[-1] if lines else ("Done" if r.returncode == 0 else f"Failed ({r.returncode})"))[:160]
+        self._reload_cfg()
+        self.publish(extras=bar.extras_view(self.cfg), aiSettings=bar.ai_settings(self.cfg))
+        if r.returncode != 0:
+            raise ValueError(msg)
+        self.emit("toast", message=msg)
+
+    def _grokbot(self, action: str, req: dict) -> None:
+        """@tcballard's Agent Desktop (the Grok Bot companion): what it shows, its roster, asking it from here (the
+        same helper the TV's Grok Bot tile uses) and its roster sync."""
+        if action == "ask":
+            text = " ".join(str(req.get("text", "")).split())[:500]
+            if not text:
+                return
+            self.publish(grokReply={"question": text[:120], "busy": True})
+            try:
+                res = grokbot.ask(self.cfg, text, req.get("bot") or None)
+            except grokbot.GrokbotError as e:
+                self.publish(grokReply={"question": text[:120], "busy": False, "error": str(e)[:160]})
+                return
+            self.publish(grokReply={"question": text[:120], "busy": False, "bot": res.get("bot"), "mode": res.get("mode"),
+                                    "text": res.get("text") or res.get("note") or ({"sent": "Sent: the bot answers in its own window",
+                                                                 "ipc": "Asked: the answer shows in the companion's bubble"}
+                                                                .get(res.get("mode"), ""))})
+        elif action == "sync":
+            try:
+                r = grokbot.sync_roster(self.cfg)
+                self.emit("toast", message=f"Roster synced: {r['bots']} bots")
+            except grokbot.GrokbotError as e:
+                raise ValueError(str(e)[:160]) from e
+            self.grokbot_sig = None
+            c = self._client()
+            if c:
+                self.push_grokbot(c)
+        info = grokbot.detect(self.cfg)
+        self.publish(grokbot=bar.grokbot_view(self.cfg),
+                     grokInfo={"installed": info["installed"], "mode": "relay" if info["relay"] else ("ipc" if info["ipc"] else "offline"),
+                               "version": info["version"], "compat": info["compat"], "dispatch": info["dispatch"],
+                               "roster": [{k: b.get(k) for k in ("id", "name", "shortName", "avatarColor")} for b in grokbot.roster(self.cfg)][:12]
+                               if info["installed"] else []})
+
+    def _type(self, mode: str, text: str) -> None:
+        """"Type on TV": the PC keyboard's text reaches the TV the ways the TV takes text today (no key events for
+        letters exist in the protocol): on screen (cast --text), as a notification, or as a YouTube search."""
+        text = " ".join(str(text or "").split())[:500]
+        if not text:
+            return
+        exe = os.environ.get("OMARCHY_LINK_BIN", sys.argv[0])
+        if mode == "notify":
+            self.handle_op({"op": "notify", "text": text[:200]})
+        elif mode == "search":
+            from urllib.parse import quote_plus
+            self._cast_run([exe, "cast", "https://www.youtube.com/results?search_query=" + quote_plus(text)], "YouTube: " + text[:40])
+        elif mode == "text":
+            self._cast_run([exe, "cast", "--text", text], text[:40])
+        else:
+            raise ValueError("text, notify or search")
 
     def _ask_record(self, question: str, provider: str | None, error: str | None, source: str = "tv") -> None:
         self.ask_history.appendleft({"at": time.strftime("%H:%M"), "question": question, "provider": provider,

@@ -64,6 +64,8 @@ Column {
     Text { width: parent.width; wrapMode: Text.Wrap; text: "Change them with omarchy-link config, or in the bar's widget settings (showLabel, appCount)."; color: w.dim; font.family: w.font; font.pixelSize: Style.font.caption }
   }
 
+  ToolsCards { w: v.w }
+
   Card {
     w: v.w
     title: "KEYBOARD"
@@ -75,7 +77,7 @@ Column {
       Repeater {
         model: ["arrows", w.dpad ? "D-pad" : "volume / tracks", "Enter", w.dpad && w.can("key:select") ? "OK" : "play / pause", "⌫ / Esc", "Back", "H", "Home", "B", "Back", "Space / P", "play / pause",
                 "+ / −", "volume", "M", "mute", ", / .", "rewind / forward", "S", "stop", "A", "apps", "/", "ask",
-                "T", "sync theme", "C", "send clipboard", "Tab / 1-8", "sections", "Q", "close"]
+                "T", "sync theme", "C", "send clipboard", "K", "type on TV", "L", "lights", "Tab / 1-9, 0", "sections", "Q", "close"]
         Text {
           required property var modelData
           required property int index
