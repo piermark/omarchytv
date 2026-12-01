@@ -638,8 +638,8 @@ final class LauncherConfig {
     final boolean logoAnim;
     /** v2.10: text tiles (terminal style) instead of banners (default off). */
     final boolean textTiles;
-    /** v2.10: home widgets on/off: weather, pc, ai, deploys (default all on). */
-    final boolean wWeather, wPc, wAi, wDeploys, wTerm, wGrokbot;
+    /** v2.10: home widgets on/off: weather, pc, ai, deploys, term, grokbot, apps (default all on). */
+    final boolean wWeather, wPc, wAi, wDeploys, wTerm, wGrokbot, wApps;
     /** "racing" home widget (remaining 2026 F1 + MotoGP weekends, homeWidgets.racing, default off) and its
      *  countdown in the bar (racing.bar; 2.15.1: off unless set, the panel has its own countdown). */
     final boolean wRacing, barRacing;
@@ -980,6 +980,7 @@ final class LauncherConfig {
         wAi = hw == null || hw.optBoolean("ai", true);
         wDeploys = hw == null || hw.optBoolean("deploys", true);
         wTerm = hw == null || hw.optBoolean("term", true);
+        wApps = hw == null || hw.optBoolean("apps", true);
         wRacing = hw != null && hw.optBoolean("racing", false);   // opt-in: a new widget never appears unasked
         JSONObject rc = j != null ? j.optJSONObject("racing") : null;
         barRacing = rc != null && rc.optBoolean("bar", false);   // 2.15.1: off unless asked (the countdown is in the panel now)
