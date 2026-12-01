@@ -1,0 +1,30 @@
+# Minimal merge gate for the source-only factory grant (docs/factory-grant.md).
+name: grant-verify
+on:
+  pull_request:
+    paths:
+      - docs/factory-grant.md
+      - AGENTS.md
+      - .github/workflows/grant-verify.yml
+  push:
+    branches: [main]
+    paths:
+      - docs/factory-grant.md
+      - AGENTS.md
+      - .github/workflows/grant-verify.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Grant exists and is linked from the agent guidance
+        run: |
+          test -s docs/factory-grant.md
+          grep -q '(docs/factory-grant.md)' AGENTS.md
+          grep -q '^## Owner decisions' docs/factory-grant.md
+          if grep -nE '[[:space:]]+$' docs/factory-grant.md; then echo 'trailing whitespace'; exit 1; fi

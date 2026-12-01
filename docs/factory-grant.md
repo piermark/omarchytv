@@ -6,7 +6,7 @@ This grant covers source delivery in this repository under its existing reposito
 
 - Select open, unparked issues within approved scope. Record missing binary acceptance criteria and retire issues only with evidence of their disposition.
 - Prepare source, tests and documentation from the fresh default branch and deliver them through a PR under the [repository guidance](../AGENTS.md). Follow the repository's ownership, admission and stop conditions.
-- Require a completed hosted Codex review and all CI required for the candidate; hold if no passing source CI is available on the exact PR head. Hold for missing or failed required evidence or open blocking findings, including where GitHub provides no branch protection. When repository policy and the drain contract permit agent merge, use the repository's required merge with an exact-head match.
+- Require a completed hosted Codex review, the [grant-verify](../.github/workflows/grant-verify.yml) check when it applies, and the repository's local checks on the exact PR head; this repository has no other hosted CI. Hold for missing or failed required evidence or open blocking findings, including where GitHub provides no branch protection. When repository policy and the drain contract permit agent merge, use the repository's required merge with an exact-head match.
 
 ## Live work and stop conditions
 
