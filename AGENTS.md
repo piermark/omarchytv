@@ -1,5 +1,7 @@
 # OmarchyTV
 
+For CEW follow-up drain work in this repository, read the [source-only factory grant](docs/factory-grant.md) from the authenticated default branch before issue selection or source work.
+
 Chris's fork (`chrisohearn/omarchytv`) of the OmarchyTV project: a small Android TV launcher plus the tools, PC plugins and web-app builds around it. The project is beta. There is no CI in this repo, so run the checks below yourself.
 
 ## Launcher updates
