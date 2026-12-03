@@ -30,6 +30,22 @@ adds a clearer message (below), so update both when you can.
 - **Android launcher**: when the PC declines a file, Cinemarchy's `[!]` row shows the whole reason (it was clipped to 24
   characters) and a second line (`errorDetail`). The decline works on launcher 2.23.1 too, with a shorter title.
 
+### Omarchy Link plugin update (3 December 2026, plugin only, same version number)
+
+A follow-up review of the marketplace ([#16147](https://github.com/omacom/omarchy-plugin-marketplace/issues/16147))
+asked for sender-side limits on the encrypted upload. The plugin tarballs of this release were rebuilt with the fix;
+the launcher, the `v2.23.2` tag and the APK are unchanged and no new version number was needed.
+
+- **The PC bounds its own uploads.** A file is `stat()`ed before any byte is read and is sent only if it fits
+  `min(64 MiB, what the TV's upload limit allows)`; otherwise it is declined with a reason, whatever the TV claims to
+  accept. The TV's limit counts the 16-byte tag of each 64 KiB chunk, so a file a few KiB under 64 MiB may now be
+  declined by the PC instead of being refused by the TV after the transfer.
+- **One encrypted upload at a time** per plugin process: a second request is declined at once ("busy"), never queued
+  or buffered, and the TV can have at most four `media_play` requests in flight.
+- **No more whole-file buffering.** The file is hashed and encrypted from disk in 64 KiB `A256GCM-STREAM` chunks, so
+  memory stays at about one chunk for any size (tested with a 48 MiB sparse file). The wire format is unchanged: it
+  works with launchers 2.23.1 and 2.23.2. Text cards read at most 32 KiB of a file.
+
 ### Compatibility
 
 - Plugin 2.23.2 with a 2.23.1 launcher: everything works (uploads are the same encrypted stream); a declined file shows a short title only.
