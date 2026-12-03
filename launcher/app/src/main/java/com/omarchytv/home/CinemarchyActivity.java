@@ -392,7 +392,7 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
             out.add(new MediaEntry(str(R.string.cine_loading), "", "PC", "[…]", "", null, "noop", false, "", "", 0));
             return out;
         }
-        if (pcListing.has("error")) out.add(new MediaEntry(pcListing.optString("error"), "", "PC", "[!]", "", null, "noop", false, "", "", 0));
+        if (pcListing.has("error")) out.add(new MediaEntry(pcListing.optString("error"), pcListing.optString("errorDetail", ""), "PC", "[!]", "", null, "noop", false, "", "", 0));
         JSONArray dirs = pcListing.optJSONArray("dirs"), files = pcListing.optJSONArray("files");
         for (int i = 0; dirs != null && i < dirs.length(); i++) {
             JSONObject d = dirs.optJSONObject(i);
