@@ -39,21 +39,21 @@ OmarchyTV; see [Trademarks](#trademarks).*
 
 ---
 
-## Release Downloads & Checksums (`v2.23.0`)
+## Release Downloads & Checksums (`v2.23.1`)
 
-I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.22.0` and earlier and keeps your settings. All checksums are also in `SHA256SUMS` on the release.
+I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.23.0` and earlier and keeps your settings. The LG webOS, Samsung Tizen and `omarchy-tv` files did not change in 2.23.1 and stay at their 2.23.0 release. The checksums of the files of a release are also in `SHA256SUMS` on it.
 
 | Artifact | Download | Platform | Version | Size | SHA-256 |
 |---|---|---|---|---|---|
-| **`omarchytv-release-2.23.0.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchytv-release-2.23.0.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Android TV / Google TV / Fire OS (`com.omarchytv.home`, `minSdk 24`, `targetSdk 34`) | `2.23.0` (`versionCode 32`) | `15.2 MB` | `89bb6cde2528ec9b7aa0a2a9f8898017a6179dc22564a94b6094eb11fc13d23e` |
+| **`omarchytv-release-2.23.1.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchytv-release-2.23.1.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1)** | Android TV / Google TV / Fire OS (`com.omarchytv.home`, `minSdk 24`, `targetSdk 34`) | `2.23.1` (`versionCode 33`) | `15.2 MB` | `bfce61be296bb8493aa2f5d60f381640d2519d0bae181d87c5edb1de987993cb` |
 | **`omarchytv-webos-2.23.0-testing.ipk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchytv-webos-2.23.0-testing.ipk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | LG webOS TV (`com.omarchytv.home`, experimental) | `2.23.0` | `12.5 MB` | `ead69d2c3dfe5c989dc47c6b32e9dd3ad62ae7f8105c2aa0edf7fe290171d1a9` |
 | **`OmarchyTV-tizen-2.23.0-unsigned.wgt`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/OmarchyTV-tizen-2.23.0-unsigned.wgt)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Samsung Tizen TV (unsigned testing build, sign it with your own Samsung certificate in Tizen Studio; see [INSTALL-TIZEN.md](tizen/INSTALL-TIZEN.md)) | `2.23.0` | `12.7 MB` | `95b73f06b58e46a6cc35db5c41fb00343418d32aac185144ffefdad4c00bc94e` |
 | **`omarchytv-mobile-2.13.0-beta.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.13.0-beta/omarchytv-mobile-2.13.0-beta.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.13.0-beta)** | Android phone installer & companion (`com.omarchytv.mobile`, `minSdk 26`) | `2.13.0-beta` (`versionCode 21300`) | `177 KB` | `e45a5c0f7ccd662279d34e80ffbf4e9581061603012e8814e5941e8909b67f79` |
-| **`omarchy-tv-pc-plugin-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-tv-pc-plugin-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Omarchy Linux / macOS (`omarchy-tv` + `omarchy-link`) | `2.23.0` | `2.6 MB` | `e2a7debf9a8c6b08e9cb9134695091af42d9cd4f4f1278696bec1030cb991d99` |
+| **`omarchy-tv-pc-plugin-2.23.1.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchy-tv-pc-plugin-2.23.1.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1)** | Omarchy Linux / macOS (`omarchy-tv` + `omarchy-link`) | `2.23.1` (`omarchy-tv` stays 2.23.0) | `2.7 MB` | `e639e81b49f60d723b0afddad1154f07ab17c9c90ef5110a5601ff2025d1fb5c` |
 | **`omarchy-tv-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-tv-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | PC plugin `omarchy-tv` only | `2.23.0` | `140 KB` | `fc03fd0dfd57ea83286567887184df7cbf8dd226c20dcdddde7e7f83e7a55426` |
-| **`omarchy-link-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-link-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | PC plugin `omarchy-link` only | `2.23.0` | `2.4 MB` | `46343398748735713736b4850551d635fe33d99eea279bdbd6d2de80b18978d0` |
+| **`omarchy-link-2.23.1.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchy-link-2.23.1.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1)** | PC plugin `omarchy-link` only | `2.23.1` | `2.5 MB` | `46f334cb803a5d3e7744f4db04d89ea44cc6d03c9ba683741acff7050960f284` |
 
-All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.22.0](https://github.com/piermark/omarchytv/releases/tag/v2.22.0).
+All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.23.0](https://github.com/piermark/omarchytv/releases/tag/v2.23.0).
 
 ---
 
