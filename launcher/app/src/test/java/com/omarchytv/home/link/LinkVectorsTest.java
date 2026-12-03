@@ -115,6 +115,64 @@ public class LinkVectorsTest {
         assertEquals("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=", LinkServer.acceptKey("dGhlIHNhbXBsZSBub25jZQ=="));   // RFC 6455 §1.3
     }
 
+    static byte[] unhex(String h) {
+        byte[] b = new byte[h.length() / 2];
+        for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(h.substring(2 * i, 2 * i + 2), 16);
+        return b;
+    }
+
+    @Test
+    public void encryption() throws Exception {
+        JSONObject all = vectors();
+        byte[] token = LinkCrypto.unb64u(all.getJSONObject("pairing").getString("token"));
+        JSONObject e = all.getJSONObject("encryption");
+        // REST body: the PC's ciphertext opens here
+        JSONObject rb = e.getJSONObject("restBody");
+        assertEquals(rb.getString("plain"), new String(LinkCrypto.open(token, rb.getString("aad"), LinkCrypto.unb64u(rb.getString("sealed"))), StandardCharsets.UTF_8));
+        try {
+            LinkCrypto.open(token, rb.getString("aad") + "x", LinkCrypto.unb64u(rb.getString("sealed")));
+            fail("wrong AAD accepted");
+        } catch (java.security.GeneralSecurityException expected) {
+        }
+        // streamed upload: byte-exact ciphertext, and it decrypts to the pattern
+        JSONObject st = e.getJSONObject("stream");
+        int n = st.getInt("plainLength");
+        byte[] plain = new byte[n];
+        for (int i = 0; i < n; i++) plain[i] = (byte) ((i * 7 + 3) % 256);
+        byte[] wire = LinkCrypto.sealStream(token, st.getString("nonce"), plain);
+        assertEquals(st.getInt("wireLength"), wire.length);
+        assertEquals(LinkCrypto.streamWireLen(n), wire.length);
+        assertEquals(st.getString("wireSha256"), LinkCrypto.hex(LinkCrypto.sha256(wire)));
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        assertEquals(n, LinkCrypto.openStream(token, st.getString("nonce"), new java.io.ByteArrayInputStream(wire), wire.length, out));
+        assertArrayEquals(plain, out.toByteArray());
+        // dropping the last chunk, or flipping a bit, or another nonce: refused
+        byte[] cut = java.util.Arrays.copyOf(wire, LinkCrypto.STREAM_CHUNK + LinkCrypto.GCM_TAG);
+        byte[] flipped = wire.clone();
+        flipped[100] ^= 1;
+        for (Object[] bad : new Object[][]{{cut, st.getString("nonce")}, {flipped, st.getString("nonce")}, {wire, "BBBBBBBBBBBBBBBBBBBBBB"}}) {
+            try {
+                byte[] b = (byte[]) bad[0];
+                LinkCrypto.openStream(token, (String) bad[1], new java.io.ByteArrayInputStream(b), b.length, new java.io.ByteArrayOutputStream());
+                fail("tampered stream accepted");
+            } catch (java.security.GeneralSecurityException expected) {
+            }
+        }
+        // empty file: one empty chunk
+        byte[] empty = LinkCrypto.sealStream(token, "n", new byte[0]);
+        assertEquals(16, empty.length);
+        assertEquals(0, LinkCrypto.openStream(token, "n", new java.io.ByteArrayInputStream(empty), 16, new java.io.ByteArrayOutputStream()));
+        // WebSocket frame from the TV
+        JSONObject w = e.getJSONObject("wsFrame");
+        byte[] ks = unhex(w.getString("sessionKey"));
+        assertEquals(w.getString("plain"), LinkCrypto.openWs(ks, w.getString("sender"), w.getString("frame")));
+        assertNull(LinkCrypto.openWs(ks, "pc", w.getString("frame")));   // the direction is in the AAD
+        assertNull(LinkCrypto.openWs(new byte[32], "tv", w.getString("frame")));
+        assertNull(LinkCrypto.openWs(ks, "tv", "AAAA " + w.getString("plain")));   // an HMAC-form frame is not accepted
+        String mine = LinkCrypto.sealWs(ks, "tv", w.getString("plain"));
+        assertEquals(w.getString("plain"), LinkCrypto.openWs(ks, "tv", mine));
+    }
+
     @Test
     public void hkdfRfc5869Case1() {
         byte[] ikm = new byte[22];

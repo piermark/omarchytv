@@ -271,7 +271,7 @@ public final class LinkCrypto {
         }
     }
 
-    // ---- optional payload encryption (2.13): AES-256-GCM, negotiated with "X-OTV-Enc: A256GCM" ----
+    // ---- payload encryption (2.13; mandatory in the 2.23.1 plugin): AES-256-GCM, "X-OTV-Enc: A256GCM" ----
     public static final String ENC_HEADER = "X-OTV-Enc";
     public static final String ENC_ALG = "A256GCM";
 
@@ -301,5 +301,120 @@ public final class LinkCrypto {
                 new javax.crypto.spec.GCMParameterSpec(128, sealed, 0, 12));
         c.updateAAD(utf8(aad));
         return c.doFinal(sealed, 12, sealed.length - 12);
+    }
+
+    // ---- 2.23.1: streamed uploads, "X-OTV-Enc: A256GCM-STREAM" (PUT /v1/cast/file, PUT /v1/themes/<name>) ----
+    // key  = HKDF(token, "OTV1 enc salt", "OTV1 enc stream\n" + request nonce)  (one key per request)
+    // body = chunk_0 .. chunk_{n-1}, n = max(1, ceil(L / 64 KiB)); chunk_i = AES-GCM(key, iv = i as 12 bytes
+    //        big-endian, plaintext [i*64K, (i+1)*64K), aad = "OTV1-ES\n<i>\n" + ("last" | "more")).
+    // All chunks but the last are 64 KiB + 16 bytes, so the Content-Length says which one is last; the aad's flag
+    // and the counter iv stop truncation, reordering and splicing. The HMAC signs the ciphertext.
+    public static final String ENC_STREAM_ALG = "A256GCM-STREAM";
+    public static final int STREAM_CHUNK = 64 * 1024, GCM_TAG = 16;
+
+    static byte[] streamKey(byte[] token, String nonce) {
+        return hkdf(token, utf8("OTV1 enc salt"), utf8("OTV1 enc stream\n" + nonce), 32);
+    }
+
+    /** Size of the encrypted body for {@code plain} bytes. */
+    public static long streamWireLen(long plain) {
+        return plain + (long) GCM_TAG * Math.max(1, (plain + STREAM_CHUNK - 1) / STREAM_CHUNK);
+    }
+
+    /** One encrypted chunk (the sender side; used by tests). */
+    static byte[] sealChunk(byte[] key, long i, boolean last, byte[] plain, int off, int len) throws java.security.GeneralSecurityException {
+        javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec(key, "AES"),
+                new javax.crypto.spec.GCMParameterSpec(128, chunkIv(i)));
+        c.updateAAD(utf8("OTV1-ES\n" + i + "\n" + (last ? "last" : "more")));
+        return c.doFinal(plain, off, len);
+    }
+
+    private static byte[] chunkIv(long i) {
+        byte[] iv = new byte[12];
+        for (int k = 0; k < 8; k++) iv[11 - k] = (byte) (i >>> (8 * k));
+        return iv;
+    }
+
+    /** Encrypts {@code plain} the way the PC does (tests, and any Java client). */
+    public static byte[] sealStream(byte[] token, String nonce, byte[] plain) throws java.security.GeneralSecurityException {
+        byte[] key = streamKey(token, nonce);
+        int n = (int) Math.max(1, (plain.length + (long) STREAM_CHUNK - 1) / STREAM_CHUNK);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream((int) streamWireLen(plain.length));
+        for (int i = 0; i < n; i++) {
+            int off = i * STREAM_CHUNK;
+            byte[] ct = sealChunk(key, i, i == n - 1, plain, off, Math.min(STREAM_CHUNK, plain.length - off));
+            out.write(ct, 0, ct.length);
+        }
+        return out.toByteArray();
+    }
+
+    /**
+     * Decrypts a streamed body: reads exactly {@code wireLen} bytes from {@code in}, writes the plaintext to
+     * {@code out} one chunk at a time (memory: one chunk) and returns its length. Any failure (a bad tag, a
+     * truncated or extended body, a short stream) throws; the caller deletes what it wrote.
+     */
+    public static long openStream(byte[] token, String nonce, java.io.InputStream in, long wireLen, java.io.OutputStream out)
+            throws java.io.IOException, java.security.GeneralSecurityException {
+        if (wireLen < GCM_TAG) throw new java.security.GeneralSecurityException("short encrypted upload");
+        byte[] key = streamKey(token, nonce);
+        byte[] buf = new byte[STREAM_CHUNK + GCM_TAG];
+        long left = wireLen, total = 0;
+        for (long i = 0; left > 0; i++) {
+            int m = (int) Math.min(buf.length, left);
+            if (m < GCM_TAG) throw new java.security.GeneralSecurityException("truncated chunk");
+            int got = 0;
+            while (got < m) {
+                int r = in.read(buf, got, m - got);
+                if (r < 0) throw new java.io.IOException("eof in encrypted upload");
+                got += r;
+            }
+            javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(key, "AES"),
+                    new javax.crypto.spec.GCMParameterSpec(128, chunkIv(i)));
+            c.updateAAD(utf8("OTV1-ES\n" + i + "\n" + (left == m ? "last" : "more")));
+            byte[] plain = c.doFinal(buf, 0, m);
+            out.write(plain, 0, plain.length);
+            total += plain.length;
+            left -= m;
+        }
+        return total;
+    }
+
+    // ---- 2.23.1: WebSocket event frames, "X-OTV-Enc: A256GCM" on the upgrade (capability enc-ws) ----
+    // frame = "e1 " + b64u(iv || AES-GCM(wsEncKey, payload) || tag), wsEncKey = HKDF(ws session key, "OTV1 ws enc
+    // salt", "OTV1 ws enc"), aad = "OTV1-WS-E\n" + sender ("pc" | "tv"). The JSON inside still carries seq.
+    static byte[] wsEncKey(byte[] ks) {
+        return hkdf(ks, utf8("OTV1 ws enc salt"), utf8("OTV1 ws enc"), 32);
+    }
+
+    public static String sealWs(byte[] ks, String sender, String payload) throws java.security.GeneralSecurityException {
+        byte[] iv = new byte[12];
+        new java.security.SecureRandom().nextBytes(iv);
+        javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec(wsEncKey(ks), "AES"),
+                new javax.crypto.spec.GCMParameterSpec(128, iv));
+        c.updateAAD(utf8("OTV1-WS-E\n" + sender));
+        byte[] ct = c.doFinal(utf8(payload));
+        byte[] out = new byte[12 + ct.length];
+        System.arraycopy(iv, 0, out, 0, 12);
+        System.arraycopy(ct, 0, out, 12, ct.length);
+        return "e1 " + b64u(out);
+    }
+
+    /** The payload of an "e1" frame from {@code sender}, or null when it is not one, or forged, or tampered. */
+    public static String openWs(byte[] ks, String sender, String frame) {
+        if (!frame.startsWith("e1 ")) return null;
+        try {
+            byte[] raw = unb64u(frame.substring(3));
+            if (raw.length < 28) return null;
+            javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(wsEncKey(ks), "AES"),
+                    new javax.crypto.spec.GCMParameterSpec(128, raw, 0, 12));
+            c.updateAAD(utf8("OTV1-WS-E\n" + sender));
+            return new String(c.doFinal(raw, 12, raw.length - 12), StandardCharsets.UTF_8);
+        } catch (java.security.GeneralSecurityException | IllegalArgumentException e) {
+            return null;
+        }
     }
 }

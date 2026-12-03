@@ -35,5 +35,25 @@
     "serverNonce": "BBBBBBBBBBBBBBBBBBBBBB",
     "sessionKey": "f4aaa112eab8a43b351ac5d1c77dedc4415814811d76c96ec2ca2d1502cd6dfc",
     "frame": "oxuOm26AMwexjGfTpnIeqA07Z_j66qqH56vZYnQaRrs {\"seq\":1,\"type\":\"hello\",\"data\":{}}"
+  },
+  "encryption": {
+    "restBody": {
+      "aad": "OTV1-E\nAAAAAAAAAAAAAAAAAAAAAA",
+      "plain": "{\"secret\":1}",
+      "sealed": "AAECAwQFBgcICQoLwjsIt0JrpIlpByrtrxk-sClQ8ODfQU5O1GWwjg"
+    },
+    "stream": {
+      "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+      "plainLength": 65537,
+      "plainPattern": "byte i = (i*7+3) mod 256",
+      "wireLength": 65569,
+      "wireSha256": "0fa0917912d2a23a3703f0a2520d53591da0648eb66b06f6d80b55e38d149090"
+    },
+    "wsFrame": {
+      "sessionKey": "f4aaa112eab8a43b351ac5d1c77dedc4415814811d76c96ec2ca2d1502cd6dfc",
+      "sender": "tv",
+      "plain": "{\"seq\":2,\"type\":\"answer\",\"data\":{\"text\":\"hi\"}}",
+      "frame": "e1 AAECAwQFBgcICQoLlLwmrL6GVE7lx_-Z1TuYkuXx-0QlseMtOnG5vcrZBE98nIytLT-4CQPumPCsvJA0s_ZQaDBb7qRNCz8y4mU"
+    }
   }
 }

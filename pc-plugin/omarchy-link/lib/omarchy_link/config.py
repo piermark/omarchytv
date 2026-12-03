@@ -20,7 +20,30 @@ def _xdg(var: str, default: str) -> Path:
 CONFIG_DIR = _xdg("XDG_CONFIG_HOME", ".config") / "omarchy-link"
 STATE_DIR = _xdg("XDG_STATE_HOME", ".local/state") / "omarchy-link"
 CACHE_DIR = _xdg("XDG_CACHE_HOME", ".cache") / "omarchy-link"
-RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / f"omarchy-link-{os.getuid()}"
+
+
+class UnsafeRuntimeDir(RuntimeError):
+    """The runtime directory is not a real directory owned by this user with mode 0700: refuse to use it."""
+
+
+def _private_dir_ok(st: os.stat_result) -> bool:
+    return stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and not st.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
+
+
+def _runtime_base() -> Path:
+    """$XDG_RUNTIME_DIR when it is what the spec says it is (absolute, a real directory, ours, 0700), else the
+    system temp dir; in the latter case the per-user directory below is created and checked by runtime_dir()."""
+    xdg = os.environ.get("XDG_RUNTIME_DIR") or ""
+    if xdg and os.path.isabs(xdg):
+        try:
+            if _private_dir_ok(os.lstat(xdg)):
+                return Path(xdg)
+        except OSError:
+            pass
+    return Path(tempfile.gettempdir())
+
+
+RUNTIME_DIR = _runtime_base() / f"omarchy-link-{os.getuid()}"
 
 CONFIG_FILE = CONFIG_DIR / "config.json"
 WIDGETS_FILE = CONFIG_DIR / "widgets.json"
@@ -65,10 +88,58 @@ DEFAULTS = {
 }
 
 
-def ensure_private_dir(path: Path) -> Path:
-    path.mkdir(parents=True, exist_ok=True, mode=0o700)
-    os.chmod(path, 0o700)
+def _tighten(path: Path, expect: os.stat_result) -> None:
+    """chmod 0700 through an O_NOFOLLOW descriptor, only if it is still the directory we checked."""
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        st = os.fstat(fd)
+        if (st.st_dev, st.st_ino) != (expect.st_dev, expect.st_ino) or st.st_uid != os.getuid():
+            raise UnsafeRuntimeDir(f"{path} changed while it was being checked")
+        if stat.S_IMODE(st.st_mode) != 0o700:
+            os.fchmod(fd, 0o700)
+    finally:
+        os.close(fd)
+
+
+def ensure_private_dir(path: Path, strict: bool | None = None) -> Path:
+    """Creates `path` with mode 0700 (os.mkdir is atomic: we either create it or find it) and checks it.
+
+    strict (the default for the runtime dir, which may sit in the shared /tmp): checked with lstat, so it must be
+    a real directory, not a symlink, owned by this user; looser permission bits are tightened through an
+    O_NOFOLLOW descriptor. Anything else raises UnsafeRuntimeDir and nothing is written (fail closed).
+    Not strict (config/state/cache dirs under $HOME, where a dotfiles manager may symlink them): the directory
+    a symlink points to must still be a directory owned by this user, and it is tightened the same way."""
+    path = Path(path)
+    if strict is None:
+        strict = path == RUNTIME_DIR or RUNTIME_DIR in path.parents
+    if not path.parent.is_dir():
+        if strict:
+            raise UnsafeRuntimeDir(f"{path.parent} does not exist")
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.mkdir(path, 0o700)
+    except FileExistsError:
+        pass
+    try:
+        st = os.lstat(path)
+        if not strict and stat.S_ISLNK(st.st_mode):
+            path = path.resolve(strict=True)
+            st = os.lstat(path)
+    except OSError as e:
+        raise UnsafeRuntimeDir(f"{path}: {e}") from e
+    if not stat.S_ISDIR(st.st_mode):
+        kind = "a symlink" if stat.S_ISLNK(st.st_mode) else "not a directory"
+        raise UnsafeRuntimeDir(f"{path} is {kind}: refusing to use it (remove it and try again)")
+    if st.st_uid != os.getuid():
+        raise UnsafeRuntimeDir(f"{path} is owned by uid {st.st_uid}, not by you: refusing to use it")
+    if stat.S_IMODE(st.st_mode) != 0o700:
+        _tighten(path, st)
     return path
+
+
+def runtime_dir() -> Path:
+    """The checked per-user runtime directory (locks, liftoff state)."""
+    return ensure_private_dir(RUNTIME_DIR, strict=True)
 
 
 def read_json(path: Path, default):

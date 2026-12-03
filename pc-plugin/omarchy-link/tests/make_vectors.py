@@ -20,6 +20,15 @@ def vectors() -> dict:
     resp_body = b'{"ok":true}'
     ks = c.ws_session_key(keys.token, nonce, "BBBBBBBBBBBBBBBBBBBBBB")
     frame = c.seal_message(ks, b'{"seq":1,"type":"hello","data":{}}')
+    # 2.23.1 encryption: fixed IVs so the vectors are stable (the real code draws a random IV per message)
+    iv = bytes(range(12))
+    rest_plain = b'{"secret":1}'
+    rest = iv + c._AESGCM(c.enc_key(keys.token)).encrypt(iv, rest_plain, b"OTV1-E\n" + nonce.encode())
+    ws_plain = b'{"seq":2,"type":"answer","data":{"text":"hi"}}'
+    ws_frame = "e1 " + c.b64u(iv + c._AESGCM(c.ws_enc_key(ks)).encrypt(iv, ws_plain, b"OTV1-WS-E\ntv"))
+    stream_len = c.STREAM_CHUNK + 1   # two chunks: a full one and a one-byte last one
+    stream_plain = bytes((i * 7 + 3) % 256 for i in range(stream_len))
+    stream_wire = b"".join(c.seal_stream(keys.token, nonce, stream_plain, stream_len))
     return {
         "group": {"p": c.P_HEX.lower(), "g": 2, "M": f"{c.M:0512x}", "N": f"{c.N:0512x}"},
         "pairing": {
@@ -34,6 +43,12 @@ def vectors() -> dict:
                     "xOtvSig": c.sign_response(keys.token, nonce, 200, resp_body)},
         "websocket": {"clientNonce": nonce, "serverNonce": "BBBBBBBBBBBBBBBBBBBBBB",
                       "sessionKey": ks.hex(), "frame": frame},
+        "encryption": {
+            "restBody": {"aad": "OTV1-E\n" + nonce, "plain": rest_plain.decode(), "sealed": c.b64u(rest)},
+            "stream": {"nonce": nonce, "plainLength": stream_len, "plainPattern": "byte i = (i*7+3) mod 256",
+                       "wireLength": len(stream_wire), "wireSha256": c.sha256(stream_wire).hex()},
+            "wsFrame": {"sessionKey": ks.hex(), "sender": "tv", "plain": ws_plain.decode(), "frame": ws_frame},
+        },
     }
 
 

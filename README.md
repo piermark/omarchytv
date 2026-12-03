@@ -6,7 +6,7 @@ Created by **[Marco Porro](https://www.marcoporro.it)** ([x.com/MarcoPorro](http
 
 Official Synchronized Repositories: **[GitHub (`github.com/piermark/omarchytv`)](https://github.com/piermark/omarchytv)** · **[GitLab (`gitlab.com/piermark/omarchytv`)](https://gitlab.com/piermark/omarchytv)**
 
-Published: **28 November 2026 (latest release: 2.23.0 — Android TV, LG webOS & Samsung Tizen)** (`versionCode 32`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
+Published: **3 December 2026 (latest release: 2.23.1 — Android TV launcher and the Omarchy Link plugin; LG webOS and Samsung Tizen stay 2.23.0)** (`versionCode 33`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
 
 [![OmarchyTV 2.21: your TV, wired into your AI agents. Click to watch the 68-second video](docs/media/omarchytv-2.21.png)](docs/media/omarchytv-2.21.mp4)
 
@@ -39,21 +39,21 @@ OmarchyTV; see [Trademarks](#trademarks).*
 
 ---
 
-## Release Downloads & Checksums (`v2.23.0`)
+## Release Downloads & Checksums (`v2.23.1`)
 
-I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.22.0` and earlier and keeps your settings. All checksums are also in `SHA256SUMS` on the release.
+I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.23.0` and earlier and keeps your settings. The LG webOS, Samsung Tizen and `omarchy-tv` files did not change in 2.23.1 and stay at their 2.23.0 release. The checksums of the files of a release are also in `SHA256SUMS` on it.
 
 | Artifact | Download | Platform | Version | Size | SHA-256 |
 |---|---|---|---|---|---|
-| **`omarchytv-release-2.23.0.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchytv-release-2.23.0.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Android TV / Google TV / Fire OS (`com.omarchytv.home`, `minSdk 24`, `targetSdk 34`) | `2.23.0` (`versionCode 32`) | `15.2 MB` | `89bb6cde2528ec9b7aa0a2a9f8898017a6179dc22564a94b6094eb11fc13d23e` |
+| **`omarchytv-release-2.23.1.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchytv-release-2.23.1.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1)** | Android TV / Google TV / Fire OS (`com.omarchytv.home`, `minSdk 24`, `targetSdk 34`) | `2.23.1` (`versionCode 33`) | `15.2 MB` | `bfce61be296bb8493aa2f5d60f381640d2519d0bae181d87c5edb1de987993cb` |
 | **`omarchytv-webos-2.23.0-testing.ipk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchytv-webos-2.23.0-testing.ipk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | LG webOS TV (`com.omarchytv.home`, experimental) | `2.23.0` | `12.5 MB` | `ead69d2c3dfe5c989dc47c6b32e9dd3ad62ae7f8105c2aa0edf7fe290171d1a9` |
 | **`OmarchyTV-tizen-2.23.0-unsigned.wgt`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/OmarchyTV-tizen-2.23.0-unsigned.wgt)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Samsung Tizen TV (unsigned testing build, sign it with your own Samsung certificate in Tizen Studio; see [INSTALL-TIZEN.md](tizen/INSTALL-TIZEN.md)) | `2.23.0` | `12.7 MB` | `95b73f06b58e46a6cc35db5c41fb00343418d32aac185144ffefdad4c00bc94e` |
 | **`omarchytv-mobile-2.13.0-beta.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.13.0-beta/omarchytv-mobile-2.13.0-beta.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.13.0-beta)** | Android phone installer & companion (`com.omarchytv.mobile`, `minSdk 26`) | `2.13.0-beta` (`versionCode 21300`) | `177 KB` | `e45a5c0f7ccd662279d34e80ffbf4e9581061603012e8814e5941e8909b67f79` |
-| **`omarchy-tv-pc-plugin-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-tv-pc-plugin-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Omarchy Linux / macOS (`omarchy-tv` + `omarchy-link`) | `2.23.0` | `2.6 MB` | `e2a7debf9a8c6b08e9cb9134695091af42d9cd4f4f1278696bec1030cb991d99` |
+| **`omarchy-tv-pc-plugin-2.23.1.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchy-tv-pc-plugin-2.23.1.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1)** | Omarchy Linux / macOS (`omarchy-tv` + `omarchy-link`) | `2.23.1` (`omarchy-tv` stays 2.23.0) | `2.7 MB` | `e639e81b49f60d723b0afddad1154f07ab17c9c90ef5110a5601ff2025d1fb5c` |
 | **`omarchy-tv-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-tv-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | PC plugin `omarchy-tv` only | `2.23.0` | `140 KB` | `fc03fd0dfd57ea83286567887184df7cbf8dd226c20dcdddde7e7f83e7a55426` |
-| **`omarchy-link-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-link-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | PC plugin `omarchy-link` only | `2.23.0` | `2.4 MB` | `46343398748735713736b4850551d635fe33d99eea279bdbd6d2de80b18978d0` |
+| **`omarchy-link-2.23.1.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchy-link-2.23.1.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1)** | PC plugin `omarchy-link` only | `2.23.1` | `2.5 MB` | `46f334cb803a5d3e7744f4db04d89ea44cc6d03c9ba683741acff7050960f284` |
 
-All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.22.0](https://github.com/piermark/omarchytv/releases/tag/v2.22.0).
+All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.23.0](https://github.com/piermark/omarchytv/releases/tag/v2.23.0).
 
 ---
 
@@ -78,6 +78,21 @@ All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/re
 | ![OmarchyTV Arcade game select](docs/media/webos-arcade.jpg) | ![OmaFire campfire wallpaper](docs/media/webos-omafire.jpg) | ![Live screensaver](docs/media/webos-live.jpg) |
 
 *Android screenshots come from the Android TV emulator (API 28, 1920×1080). webOS and Tizen screenshots come from the web app in headless Chrome with a Tizen shim, not from a real TV. The Arcade, OmaFire and Live shots are rendered at 1920×1080 from the shipped app assets, which is the same code that runs on Android TV, LG and Samsung.*
+
+---
+
+## What's New in `2.23.1` (`versionCode 33`)
+
+**A security release for the Android TV launcher and the Omarchy Link plugin**, made for the Omarchy plugin marketplace review. Full list in the [CHANGELOG](CHANGELOG.md#2231--2026-12-03-versioncode-33-android-tv-launcher-and-the-omarchy-link-plugin-2231-webos-tizen-and-omarchy-tv-stay-2230).
+
+- **Everything the PC sends to the TV is encrypted, and it is no longer optional.** Files (cast photos, videos, theme ZIPs) go as authenticated 64 KiB AES-256-GCM chunks, and the event socket is encrypted both ways. There is no plaintext fallback: a TV that cannot decrypt is refused, not downgraded. The plugin needs `python-cryptography`.
+- **The launcher decrypts those uploads and events.** This is the real fix for the `415` on files and theme ZIPs, replacing the 2.23.0 workaround.
+- **The pairing token is no longer accepted as a Bearer credential** on `/mcp` and `/v1/mcp`: use an app token (`omarchy-link token add NAME --scope read|notify|control`).
+- **The plugin's runtime directory fails closed** (0700, owned by you, never a symlink).
+- **Fixed**: the Remote tab of the bar popup scrolls instead of running past the card (#180).
+- **Compatibility**: plugin 2.23.1 with an older launcher still does REST calls (2.13 and newer) but refuses files and events with "update the TV to 2.23.1"; a 2.23.1 launcher still serves older plugins and the phone companion.
+
+I checked the PC plugin against the real launcher on the Android TV emulator: pairing, a photo and a video, a theme ZIP, the event socket and the remote, with the network traffic captured to confirm that no body goes out in the clear. Reports from real TVs are very welcome: please open a [GitHub issue](https://github.com/piermark/omarchytv/issues).
 
 ---
 
@@ -313,7 +328,7 @@ One shared web app, two version numbers: the Samsung widget is numbered 2.13.6 s
 - **Crash Watchdog & Safe Debloat**: Independent `:watchdog` process that restores the stock launcher if 3 crashes ever occur within 5 minutes; safe debloat scripts use only reversible `pm disable-user --user 0` (never `pm uninstall`, never touching DNS or `setupwraith`).
 
 ### 2. PC / macOS Plugin (`omarchy-tv` + `omarchy-link`) — [pc-plugin/](pc-plugin/README.md)
-- **SPAKE2 Pairing**: Pair with a 6-digit code shown on the TV; every request, response and event is signed with a per-PC `OTV1` HMAC-SHA256 token over LAN. On Android TV, REST request and response bodies are also encrypted with AES-256-GCM when the PC has `python-cryptography` (2.13+). Request paths and headers, file uploads (themes, wallpapers), WebSocket events (including AI questions and answers) and the cast stream are signed but not encrypted. On LG webOS and Samsung Tizen, `omarchy-tv webos serve` is plain HTTP protected by the ask code, with no encryption. See [PROTOCOL.md §9](pc-plugin/omarchy-link/docs/PROTOCOL.md#9-security-notes-and-limits-of-v1).
+- **SPAKE2 Pairing**: Pair with a 6-digit code shown on the TV; every request, response and event is signed with a per-PC `OTV1` HMAC-SHA256 token over LAN. On Android TV, since 2.23.1 the plugin encrypts everything it sends to the TV (AES-256-GCM, mandatory, no plaintext fallback): REST bodies, cast files and theme ZIPs (streamed in authenticated 64 KiB chunks) and WebSocket events, including AI questions and answers; it needs `python-cryptography` and a launcher 2.23.1 or newer for files and events. Request paths, headers, sizes and timing stay visible on the LAN, and URL or `--serve` cast streams are fetched by the TV from their source. On LG webOS and Samsung Tizen, `omarchy-tv webos serve` is plain HTTP protected by the ask code, with no encryption. See [PROTOCOL.md §9](pc-plugin/omarchy-link/docs/PROTOCOL.md#9-security-notes-and-limits-of-v1).
 - **Live PC Telemetry**: Pushes CPU, RAM, active media player (`playerctl`), and deploy status every 5 seconds only while the TV Home screen is visible.
 - **Theme Sync & Custom Theme Push**: Syncs your active Omarchy desktop theme to the TV (`omarchy-tv themes push` uploads custom themes & 4K wallpapers, up to 50 MB total on TV).
 - **Zero-API-Cost AI CLI Bridge**: Answers prompts from the TV's **Grok Bot · Omarchy TUI** using your already-signed-in desktop CLIs (`grok`, `claude`, `codex`, `gemini`, `hermes`, or local `ollama`).

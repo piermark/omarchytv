@@ -72,19 +72,19 @@ class AuthTest(unittest.TestCase):
 
 
 class StreamedUploads(unittest.TestCase):
-    """The TV writes PUT /v1/cast/file and PUT /v1/themes/<name> to disk as they arrive and never decrypts them:
-    those two go signed but not sealed (they got 415 before); everything else stays sealed."""
+    """2.23.1: every body is encrypted. PUT /v1/cast/file and PUT /v1/themes/<name> (written to disk as they
+    arrive on the TV) go as chunked AES-GCM (A256GCM-STREAM); everything else as one sealed body (A256GCM)."""
     def test_which_bodies_are_sealed(self):
         from unittest import mock
         from omarchy_link import client as link, crypto
-        if not crypto.HAVE_AES:
-            self.skipTest("no AES here")
         c = link.Client.__new__(link.Client)
-        c.host, c.port, c.token, c.pc_id, c.skew, c.encrypt = "127.0.0.1", 1, b"k" * 32, "pc", 0, True
+        c.host, c.port, c.token, c.pc_id, c.skew = "127.0.0.1", 1, b"k" * 32, "pc", 0
+        c.caps = {crypto.ENC_CAP, crypto.ENC_STREAM_CAP}
         sent = []
 
         class Conn:
             def request(self, method, path, body=None, headers=None):
+                body = body if isinstance(body, (bytes, type(None))) else b"".join(body)
                 sent.append((path, body, dict(headers)))
 
             def getresponse(self):
@@ -102,13 +102,15 @@ class StreamedUploads(unittest.TestCase):
                     c.request(method, path, {"text": "hi"} if raw is None else None, raw=raw)
                 except link.LinkError:
                     pass
-        plain = {p: (crypto.ENC_HEADER not in h, b) for p, b, h in sent}
-        self.assertEqual(plain["/v1/cast/file"], (True, b"\x89PNG...."))
-        self.assertEqual(plain["/v1/themes/tokyo-night"], (True, b"PK\x03\x04"))
-        self.assertFalse(plain["/v1/wallpaper"][0])   # read in memory on the TV: still sealed
-        self.assertFalse(plain["/v1/notify"][0])
+        alg = {p: h.get(crypto.ENC_HEADER) for p, b, h in sent}
+        self.assertEqual(alg, {"/v1/cast/file": crypto.ENC_STREAM_ALG, "/v1/themes/tokyo-night": crypto.ENC_STREAM_ALG,
+                               "/v1/wallpaper": crypto.ENC_ALG, "/v1/notify": crypto.ENC_ALG})
         for p, b, h in sent:
             self.assertIn("Authorization", h)   # all signed
+            for plain in (b"\x89PNG", b"PK\x03\x04", b"\xff\xd8\xff", b"hi"):
+                self.assertNotIn(plain, b)        # none in the clear
+        cast = next(b for p, b, h in sent if p == "/v1/cast/file")
+        self.assertEqual(len(cast), crypto.stream_wire_len(len(b"\x89PNG....")))
 
 
 if __name__ == "__main__":

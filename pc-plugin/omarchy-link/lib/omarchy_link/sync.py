@@ -10,8 +10,7 @@ from . import config, theme
 
 
 def _lock():
-    config.ensure_private_dir(config.RUNTIME_DIR)
-    f = open(config.RUNTIME_DIR / "sync.lock", "w")
+    f = open(config.runtime_dir() / "sync.lock", "w")   # runtime_dir(): checked, ours, 0700, not a symlink
     fcntl.flock(f, fcntl.LOCK_EX)
     return f
 

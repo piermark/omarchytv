@@ -208,8 +208,11 @@ class MockTV:
     def __init__(self, data_dir: Path, code: str = "", name: str = "Mock BRAVIA", host: str = "127.0.0.1",
                  port: int = 0, pairing_open: bool = True, cast: bool = True, cast_upload_max: int = 64 << 20,
                  cast_kinds=("url", "youtube", "video", "audio", "image", "text"), cast_play: bool = True,
-                 pair_limit: bool = False):
+                 pair_limit: bool = False, encryption: str = "full"):
         self.data_dir = Path(data_dir)
+        # What the launcher decrypts: "full" (2.23.1: bodies, streamed uploads, events), "rest" (2.13 to 2.23.0:
+        # in-memory bodies only), "none" (before 2.13). The PC must refuse to send in the clear to the last two.
+        self.encryption = encryption
         self.extra_caps: list = []   # v2.23: TV_223 or a part of it
         self.channel = -1
         self.listened = 0
@@ -235,6 +238,7 @@ class MockTV:
         self.seen: list = []                # every PC -> TV event, never consumed
         self.clients: list = []
         self.log: list = []
+        self.wire: list = []                # (method, path, X-OTV-Enc) of every authenticated request
         self.wallpaper_sha = None
         # cast: what a launcher with the "cast" capability does (docs/PROTOCOL.md, Cast)
         self.cast_enabled, self.cast_upload_max, self.cast_kinds = cast, cast_upload_max, list(cast_kinds)
@@ -318,13 +322,13 @@ class MockTV:
     # -------------------------------------------------------- events
     def broadcast(self, msg_type: str, data: dict):
         for entry in list(self.clients):
-            conn, key, seq_box, lock = entry
+            conn, key, seq_box, lock, enc = entry
             with lock:
                 seq_box[0] += 1
                 payload = json.dumps({"seq": seq_box[0], "type": msg_type, "data": data},
                                      separators=(",", ":")).encode()
                 try:
-                    conn.send_text(crypto.seal_message(key, payload))
+                    conn.send_text(crypto.seal_ws(key, "tv", payload) if enc else crypto.seal_message(key, payload))
                 except OSError:
                     pass
 
@@ -412,7 +416,9 @@ class MockTV:
     def status(self) -> dict:
         return {**self.state, "tvId": self.tv_id, "name": self.name, "launcherVersion": "mock",
                 "protocol": 1, "capabilities": CAPS + list(self.extra_caps) + (["ai-ask"] if self.config().get("link", {}).get("aiProviders") else [])
-                + (["cast", "cast-upload"] if self.cast_enabled else []) + ["agents"],
+                + (["cast", "cast-upload"] if self.cast_enabled else []) + ["agents"]
+                + ([crypto.ENC_CAP] if self.encryption in ("rest", "full") else [])
+                + ([crypto.ENC_STREAM_CAP, crypto.ENC_WS_CAP] if self.encryption == "full" else []),
                 "time": int(time.time()),
                 **({"castKinds": self.cast_kinds, "castUploadMax": self.cast_upload_max} if self.cast_enabled else {})}
 
@@ -474,11 +480,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def _json(self, status: int, obj, sign: tuple | None = None, extra: dict | None = None):
         body = json.dumps(obj).encode() if obj is not None else b""
+        enc = bool(sign) and getattr(self, "_enc", False) and body
+        if enc:   # as LinkServer: an encrypted request gets an encrypted answer (AAD: its nonce, direction R)
+            body = crypto.seal(sign[0], "OTV1-E-R\n" + sign[1], body)
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-OTV-Time", str(int(time.time())))
+        if enc:
+            self.send_header(crypto.ENC_HEADER, crypto.ENC_ALG)
         if sign:
             token, nonce = sign
             self.send_header("X-OTV-Sig", crypto.sign_response(token, nonce, status, body))
@@ -545,6 +556,7 @@ class Handler(BaseHTTPRequestHandler):
         self._route("DELETE")
 
     def _route(self, method: str):
+        self._enc = False
         if not self._lan_only():
             return
         tv, path = self.tv, self.path
@@ -576,6 +588,25 @@ class Handler(BaseHTTPRequestHandler):
             return
         pc_id, token, nonce = who
         sign = (token, nonce)
+        alg = self.headers.get(crypto.ENC_HEADER, "")
+        streamed = method == "PUT" and (path == "/v1/cast/file" or path.startswith("/v1/themes/"))
+        if tv.encryption == "full" and alg == crypto.ENC_STREAM_ALG and streamed:
+            import io
+            out = io.BytesIO()
+            try:
+                crypto.open_stream(token, nonce, io.BytesIO(body).read, len(body), out.write)
+            except ValueError:
+                self._enc = True
+                return self._json(400, {"error": "bad_enc", "message": "payload decryption failed"}, sign)
+            body, self._enc = out.getvalue(), True
+        elif tv.encryption in ("rest", "full") and alg == crypto.ENC_ALG and not streamed:
+            self._enc = True
+            if body:
+                try:
+                    body = crypto.unseal(token, "OTV1-E\n" + nonce, body)
+                except Exception:
+                    return self._json(400, {"error": "bad_enc", "message": "payload decryption failed"}, sign)
+        tv.wire.append((method, path, alg))
         try:
             payload = json.loads(body) if body and path not in ("/v1/wallpaper", "/v1/cast/file") else {}
         except ValueError:
@@ -1095,21 +1126,26 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Sec-WebSocket-Protocol", "omarchytv-link.v1")
         self.send_header("X-OTV-Nonce", server_nonce)
         self.send_header("X-OTV-Sig", crypto.sign_response(token, nonce, 101, server_nonce.encode()))
+        enc = self.tv.encryption == "full" and self.headers.get(crypto.ENC_HEADER) == crypto.ENC_ALG
+        if enc:
+            self.send_header(crypto.ENC_HEADER, crypto.ENC_ALG)
         self.end_headers()
         self.wfile.flush()
         conn = ws.Conn(self.connection, mask=False)
         key = crypto.ws_session_key(token, nonce, server_nonce)
-        entry = (conn, key, [0], threading.Lock())
+        entry = (conn, key, [0], threading.Lock(), enc)
+        seal = (lambda b: crypto.seal_ws(key, "tv", b)) if enc else (lambda b: crypto.seal_message(key, b))
         self.tv.clients.append(entry)
         # hello only to this client
         with entry[3]:
             entry[2][0] += 1
-            conn.send_text(crypto.seal_message(key, json.dumps(
+            conn.send_text(seal(json.dumps(
                 {"seq": 1, "type": "hello", "data": self.tv.status()}, separators=(",", ":")).encode()))
         recv_seq = 0
         try:
             while True:
-                raw = crypto.open_message(key, conn.recv())
+                text = conn.recv()
+                raw = crypto.open_ws(key, "pc", text) if enc else crypto.open_message(key, text)
                 msg = json.loads(raw)
                 if msg.get("seq") != recv_seq + 1:
                     break

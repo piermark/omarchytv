@@ -1,5 +1,5 @@
 #!/bin/bash
-# Omarchy Link CLI. Python 3 stdlib only; ffmpeg (or ImageMagick) for the wallpaper.
+# Omarchy Link CLI. Python 3 with the python-cryptography package (the transport is always encrypted); ffmpeg (or ImageMagick) for the wallpaper.
 set -euo pipefail
 root="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)"
 export OMARCHY_LINK_BIN="$root/bin/omarchy-link"

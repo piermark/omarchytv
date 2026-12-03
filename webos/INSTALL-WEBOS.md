@@ -10,7 +10,7 @@
 
 - **LG webOS Package (`.ipk`):** [`omarchytv-webos-2.23.0-testing.ipk`](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchytv-webos-2.23.0-testing.ipk) ([GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0))
   - SHA-256: `191c18fd9209aec71fa2d2f694e247078607ce058c8c1ea38bdf9750d504b538`
-- **PC Plugin (Android TV + LG webOS):** [`omarchy-tv-pc-plugin-2.23.0.tar.gz`](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-tv-pc-plugin-2.23.0.tar.gz) ([GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0))
+- **PC Plugin (Android TV + LG webOS):** [`omarchy-tv-pc-plugin-2.23.1.tar.gz`](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchy-tv-pc-plugin-2.23.1.tar.gz) ([GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1))
   - SHA-256: `b5b9c06d3fde4b19aeb1249dc36f8844af0d356567c6d62a05921d951e2f2dba`
 
 ---
@@ -82,7 +82,7 @@ ares-install --device lgtv omarchytv-webos-2.23.0-testing.ipk
 ares-launch  --device lgtv com.omarchytv.home
 ```
 
-Or using the **OmarchyTV PC Plugin (`2.23.0`)**:
+Or using the **OmarchyTV PC Plugin (`2.23.1`)**:
 
 ```bash
 omarchy-tv update omarchytv-webos-2.23.0-testing.ipk --tv lgtv
@@ -199,13 +199,13 @@ ssh root@192.168.1.50 'rm /var/luna/preferences/configd/layers/overlay/com.webos
 
 ## Connecting Your Omarchy Linux PC (Live Stats, Themes & Wallpaper)
 
-The `2.23.0` PC plugin includes a lightweight HTTP + CORS bridge (`omarchy-tv webos-serve`) so your LG webOS TV can display live PC telemetry (CPU, RAM, uptime, GPU, active theme, and AI credit usage) without requiring native sockets on the TV.
+The `2.23.1` PC plugin includes a lightweight HTTP + CORS bridge (`omarchy-tv webos-serve`) so your LG webOS TV can display live PC telemetry (CPU, RAM, uptime, GPU, active theme, and AI credit usage) without requiring native sockets on the TV.
 
 ### 1. Start the bridge on your Omarchy PC
 
 ```bash
-# Extract and install the 2.23.0 PC plugin
-tar -xzf omarchy-tv-pc-plugin-2.23.0.tar.gz
+# Extract and install the 2.23.1 PC plugin
+tar -xzf omarchy-tv-pc-plugin-2.23.1.tar.gz
 cd pc-plugin
 mkdir -p ~/.local/share ~/.local/bin
 cp -r omarchy-link ~/.local/share/omarchy-link

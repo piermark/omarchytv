@@ -400,7 +400,9 @@ BarWidget {
         Flickable {
           id: flick
           width: parent.width
-          readonly property real maxH: Style.space(720) - layout.fixedH
+          // The card's real inner height: what fittedContentHeight() gives the content (the 720 cap, and the
+          // screen on a short display) minus the panel's padding and border, which the card also takes (#180).
+          readonly property real maxH: panel.fittedContentHeight(100000, Style.space(720)) - (Number(panel.verticalContentInset) || 0) - layout.fixedH
           height: Math.min(view.height, maxH)
           contentWidth: width
           contentHeight: view.height

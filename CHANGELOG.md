@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.23.1] — 2026-12-03 (`versionCode 33`; Android TV launcher and the Omarchy Link plugin 2.23.1; webOS, Tizen and `omarchy-tv` stay 2.23.0)
+
+Security release, for the Omarchy plugin marketplace review (#16147).
+
+### Security
+
+- **Everything the PC sends to the TV is encrypted, and it is no longer optional.** The Omarchy Link plugin used
+  AES-256-GCM only when the TV advertised it, left file uploads (cast files, theme ZIPs) signed but not encrypted
+  (2.23.0), and sent event frames with an HMAC only. Now `python-cryptography` is required, there is no plaintext
+  fallback and no `OMARCHY_LINK_ENCRYPT=0`, uploads go as authenticated 64 KiB AES-GCM chunks
+  (`X-OTV-Enc: A256GCM-STREAM`, streamed to disk on the TV with bounded memory) and event frames are encrypted both
+  ways. A TV that cannot decrypt is refused, not downgraded. Request paths, headers, sizes and timing are still
+  visible on the LAN and there is no TLS; PROTOCOL.md §5.1 and §9 say exactly what is and is not covered.
+- **The launcher decrypts those uploads and events** (new capabilities `enc-a256gcm-stream` and `enc-ws`). This is the
+  real fix for the `415` of 2.13 to 2.22, replacing the 2.23.0 workaround. A launcher still serves signed
+  requests that carry no `X-OTV-Enc` (the phone companion, third-party clients) and the 2.12 event frames of older
+  plugins.
+- **The pairing token is no longer a Bearer credential on `/mcp` and `/v1/mcp`.** It is the link's HMAC and
+  encryption key and had no nonce or timestamp there. Use an app token (`omarchy-link token add NAME --scope
+  read|notify|control`, revocable) or the paired PC's signed request (`omarchy-link mcp` already does).
+- **The plugin's runtime directory fails closed**: created 0700, checked with `lstat` (a real directory, yours, not a
+  symlink), tightened through an `O_NOFOLLOW` descriptor; `$XDG_RUNTIME_DIR` is used only when it is absolute, real,
+  yours and 0700. Otherwise nothing is written and the command says why.
+
+### Fixed
+
+- **Omarchy Link popup**: the Remote tab no longer runs past the bottom of the card; the content scrolls (#180,
+  thanks to @ozz1ee-dev for the diagnosis and the fix).
+
+### Compatibility
+
+- Plugin 2.23.1 with a launcher older than 2.23.1: REST calls work from 2.13 on; cast files, theme ZIPs and the event
+  socket are refused with "update the TV to 2.23.1" (never sent in the clear). Before 2.13 nothing works.
+- Launcher 2.23.1 with a plugin from 2.12 to 2.23.0: unchanged.
+
 ## [2.23.0] — 2026-11-28 (`versionCode 32`; webOS 2.23.0, Tizen 2.23.0, PC plugins 2.23.0)
 
 ### The bar becomes the TV's remote

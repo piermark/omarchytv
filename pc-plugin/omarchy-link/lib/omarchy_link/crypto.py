@@ -1,7 +1,8 @@
-"""Pairing (SPAKE2 over RFC 3526 group 14) and request/message authentication.
+"""Pairing (SPAKE2 over RFC 3526 group 14), request/message authentication and encryption.
 
-Everything here is stdlib only (hashlib, hmac, secrets, pow) so the TV side can
-mirror it with java.math.BigInteger and javax.crypto.Mac on Android 8+.
+Pairing and signatures are stdlib only (hashlib, hmac, secrets, pow) so the TV side can
+mirror them with java.math.BigInteger and javax.crypto.Mac on Android 8+. Encryption
+(AES-256-GCM, javax.crypto.Cipher on the TV) needs python-cryptography, a hard dependency.
 See docs/PROTOCOL.md sections 4 and 5; docs/vectors.json has test vectors.
 """
 
@@ -167,9 +168,12 @@ AUTH_SCHEME = "OTV1"
 
 
 def request_string(method: str, target: str, ts: str, nonce: str, body: bytes) -> bytes:
-    return "\n".join(
-        [AUTH_SCHEME, method.upper(), target, ts, nonce, hashlib.sha256(body).hexdigest()]
-    ).encode("utf-8")
+    return request_string_sha(method, target, ts, nonce, hashlib.sha256(body).hexdigest())
+
+
+def request_string_sha(method: str, target: str, ts: str, nonce: str, body_sha: str) -> bytes:
+    """As request_string for a body hashed while it streams: body_sha = hex(SHA-256(body))."""
+    return "\n".join([AUTH_SCHEME, method.upper(), target, ts, nonce, body_sha]).encode("utf-8")
 
 
 def sign_request(token: bytes, pc_id: str, method: str, target: str, body: bytes,
@@ -177,6 +181,12 @@ def sign_request(token: bytes, pc_id: str, method: str, target: str, body: bytes
     """Returns (Authorization header value, nonce)."""
     nonce = nonce or b64u(secrets.token_bytes(16))
     sig = b64u(hmac256(token, request_string(method, target, str(ts), nonce, body)))
+    return f"{AUTH_SCHEME} pc={pc_id}, ts={ts}, nonce={nonce}, sig={sig}", nonce
+
+
+def sign_request_sha(token: bytes, pc_id: str, method: str, target: str, body_sha: str,
+                     ts: int, nonce: str) -> tuple[str, str]:
+    sig = b64u(hmac256(token, request_string_sha(method, target, str(ts), nonce, body_sha)))
     return f"{AUTH_SCHEME} pc={pc_id}, ts={ts}, nonce={nonce}, sig={sig}", nonce
 
 
@@ -225,16 +235,35 @@ def open_message(key: bytes, text: str) -> bytes:
     return raw
 
 
-# ---- optional payload encryption (2.13): AES-256-GCM, negotiated per request with "X-OTV-Enc: A256GCM" ----
+# ---- payload encryption: AES-256-GCM, mandatory since 2.23.1 ("X-OTV-Enc: A256GCM") ----
+# Every authenticated request and response body, every streamed upload and every WebSocket event is encrypted.
+# python-cryptography is a hard dependency: without it the client refuses to talk to the TV (no plaintext fallback).
 ENC_HEADER = "X-OTV-Enc"
 ENC_ALG = "A256GCM"
 ENC_CAP = "enc-a256gcm"
-try:  # python-cryptography is optional; without it the link stays on signed plaintext (2.12 behaviour)
+ENC_STREAM_ALG = "A256GCM-STREAM"      # PUT /v1/cast/file and PUT /v1/themes/<name>, streamed to disk on the TV
+ENC_STREAM_CAP = "enc-a256gcm-stream"
+ENC_WS_CAP = "enc-ws"                  # WebSocket event frames
+STREAM_CHUNK = 64 * 1024               # plaintext bytes per chunk; each chunk adds a 16-byte GCM tag
+TAG = 16
+try:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM as _AESGCM
     HAVE_AES = True
-except ImportError:  # pragma: no cover
+except ImportError:  # pragma: no cover - exercised by tests that hide the module
     _AESGCM = None
     HAVE_AES = False
+
+MISSING_AES = ("python-cryptography is required: Omarchy Link encrypts everything it sends to the TV and never "
+               "falls back to plaintext. Install the python-cryptography package from your distribution")
+
+
+class CryptoUnavailable(RuntimeError):
+    pass
+
+
+def require_aes() -> None:
+    if not HAVE_AES or _AESGCM is None:
+        raise CryptoUnavailable(MISSING_AES)
 
 
 def enc_key(token: bytes) -> bytes:
@@ -242,11 +271,113 @@ def enc_key(token: bytes) -> bytes:
 
 
 def seal(token: bytes, aad: str, plain: bytes) -> bytes:
+    require_aes()
     iv = os.urandom(12)
     return iv + _AESGCM(enc_key(token)).encrypt(iv, plain, aad.encode())
 
 
 def unseal(token: bytes, aad: str, sealed: bytes) -> bytes:
+    require_aes()
     if len(sealed) < 28:
         raise ValueError("short ciphertext")
     return _AESGCM(enc_key(token)).decrypt(sealed[:12], sealed[12:], aad.encode())
+
+
+# ---- streamed uploads (A256GCM-STREAM) ----
+# key  = HKDF(token, "OTV1 enc salt", "OTV1 enc stream\n" + request nonce)   (one key per request)
+# body = chunk_0 || ... || chunk_{n-1}, n = max(1, ceil(L / 64 KiB)); chunk_i = AES-GCM(key, iv = i as 12-byte
+#        big-endian, plaintext bytes [i*64K, (i+1)*64K), aad = "OTV1-ES\n<i>\n" + ("last" | "more")).
+# Every chunk but the last is 64 KiB + 16; the receiver knows the last one by the Content-Length, and the aad's
+# "last" flag plus the counter iv stop truncation, reordering and splicing. The HMAC signs the ciphertext.
+
+def stream_key(token: bytes, nonce: str) -> bytes:
+    return hkdf(token, b"OTV1 enc salt", b"OTV1 enc stream\n" + nonce.encode("ascii"), 32)
+
+
+def stream_wire_len(size: int) -> int:
+    return size + TAG * max(1, -(-size // STREAM_CHUNK))
+
+
+def _chunk_aad(i: int, last: bool) -> bytes:
+    return b"OTV1-ES\n%d\n%s" % (i, b"last" if last else b"more")
+
+
+def seal_stream(token: bytes, nonce: str, source, size: int):
+    """Yields the encrypted body chunk by chunk. `source` is bytes or a path; memory stays at one chunk.
+    Encryption is deterministic for a given (token, nonce), so the caller can hash a first pass and send a second."""
+    require_aes()
+    aes = _AESGCM(stream_key(token, nonce))
+    n = max(1, -(-size // STREAM_CHUNK))
+    if isinstance(source, (bytes, bytearray, memoryview)):
+        if len(source) != size:
+            raise ValueError("upload size changed")
+        view = memoryview(source)
+        for i in range(n):
+            yield aes.encrypt(i.to_bytes(12, "big"), bytes(view[i * STREAM_CHUNK:(i + 1) * STREAM_CHUNK]),
+                              _chunk_aad(i, i == n - 1))
+        return
+    with open(source, "rb") as f:
+        for i in range(n):
+            part = f.read(STREAM_CHUNK)
+            if len(part) != min(STREAM_CHUNK, size - i * STREAM_CHUNK):
+                raise ValueError("upload size changed while sending")
+            yield aes.encrypt(i.to_bytes(12, "big"), part, _chunk_aad(i, i == n - 1))
+        if f.read(1):
+            raise ValueError("upload size changed while sending")
+
+
+def open_stream(token: bytes, nonce: str, read, wire_len: int, write) -> int:
+    """Decrypts a streamed body: read(n) -> bytes, write(bytes). Returns the plaintext length.
+    Raises ValueError on any tampering (bad tag, truncation, wrong length)."""
+    require_aes()
+    aes = _AESGCM(stream_key(token, nonce))
+    left, i, total = wire_len, 0, 0
+    if left < TAG:
+        raise ValueError("short encrypted upload")
+    while left > 0:
+        m = min(STREAM_CHUNK + TAG, left)
+        if m < TAG:
+            raise ValueError("truncated chunk")
+        buf = b""
+        while len(buf) < m:
+            part = read(m - len(buf))
+            if not part:
+                raise ValueError("eof in encrypted upload")
+            buf += part
+        try:
+            plain = aes.decrypt(i.to_bytes(12, "big"), buf, _chunk_aad(i, left == m))
+        except Exception as e:  # cryptography.exceptions.InvalidTag
+            raise ValueError("encrypted upload failed authentication") from e
+        write(plain)
+        total += len(plain)
+        left -= m
+        i += 1
+    return total
+
+
+# ---- WebSocket event frames ("enc-ws") ----
+# Text frame "e1 <b64url(iv || ciphertext || tag)>"; key = HKDF(ws session key, "OTV1 ws enc"), aad = "OTV1-WS-E\n"
+# + the sender ("pc" or "tv"). The JSON inside still carries seq, so order and replay checks are unchanged.
+
+def ws_enc_key(ws_key: bytes) -> bytes:
+    return hkdf(ws_key, b"OTV1 ws enc salt", b"OTV1 ws enc", 32)
+
+
+def seal_ws(ws_key: bytes, sender: str, payload: bytes) -> str:
+    require_aes()
+    iv = os.urandom(12)
+    return "e1 " + b64u(iv + _AESGCM(ws_enc_key(ws_key)).encrypt(iv, payload, b"OTV1-WS-E\n" + sender.encode()))
+
+
+def open_ws(ws_key: bytes, sender: str, text: str) -> bytes:
+    require_aes()
+    tag, sep, blob = text.partition(" ")
+    if tag != "e1" or not sep:
+        raise ValueError("unencrypted event frame")
+    raw = unb64u(blob)
+    if len(raw) < 28:
+        raise ValueError("short event frame")
+    try:
+        return _AESGCM(ws_enc_key(ws_key)).decrypt(raw[:12], raw[12:], b"OTV1-WS-E\n" + sender.encode())
+    except Exception as e:
+        raise ValueError("event frame failed authentication") from e

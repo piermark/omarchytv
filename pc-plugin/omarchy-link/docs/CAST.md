@@ -27,7 +27,7 @@ omarchy-link desktop                                                     # launc
 | Web pages | DashCast (`catt cast_site`), patchy | the TV browser via `ACTION_VIEW` | n/a |
 | Images | Cast default receiver | Omarchy-styled viewer | n/a |
 | Text | no | yes, text card in Omarchy colours | n/a |
-| Local files | catt serves them from the PC (port 45000-47000) | upload over the signed channel (≤ `castUploadMax`), or an opt-in temporary server | live stream from the PC |
+| Local files | catt serves them from the PC (port 45000-47000) | encrypted upload over the signed channel (≤ `castUploadMax`; launcher 2.23.1+), or an opt-in temporary server | live stream from the PC |
 | Auth | none (Cast is open on the LAN by design) | paired, HMAC-signed, LAN-only | the same plus a one-time URL |
 
 **Choice:**
@@ -46,7 +46,7 @@ When one is open:
 - **Link route:** omarchy-link's own server binds only to the PC address that faces the TV, on a random port by default. Set `"castPort": 0` to keep that default, or an integer from 1024 through 65535 in `config.json` to use a fixed port for a scoped firewall rule. It answers only the TV's IP and serves one URL with a 192-bit random token, with Range support for seeking. It closes when the TV reports `ended`/`stopped`/`error`, after 10 minutes idle (1 minute for the screen), or after 4 hours at most. The CLI stays running until then.
 - **Cast route:** catt's own server is used, and it serves while catt runs.
 
-Small files (at most the TV's `castUploadMax`, 64 MiB on the mock) are uploaded over the signed channel instead, with no port at all. Above 8 MiB, `--serve` streams rather than uploads, so playback starts sooner.
+Small files (at most the TV's `castUploadMax`, 64 MiB on the mock) are uploaded over the signed, AES-256-GCM encrypted channel instead (launcher 2.23.1 or newer; an older one is refused, never sent the file in the clear), with no port at all. Above 8 MiB, `--serve` streams rather than uploads, so playback starts sooner.
 
 ### Firewall (ufw on Omarchy)
 

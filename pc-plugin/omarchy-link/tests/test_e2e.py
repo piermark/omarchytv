@@ -336,11 +336,36 @@ class E2E(unittest.TestCase):
         self.assertEqual((ev["type"], ev["data"]["foreground"]["label"]), ("status", "Disney+"))
         s.send("ping")
         # a forged frame (wrong key) is rejected by the client
-        conn, key, seq, lock = self.tv.clients[0]
+        conn, key, seq, lock = self.tv.clients[0][:4]
         with lock:
             seq[0] += 1
             conn.send_text(crypto.seal_message(b"z" * 32, json.dumps({"seq": seq[0], "type": "shortcut",
                                                                        "data": {"command": "x"}}).encode()))
+        with self.assertRaises(ValueError):
+            s.recv()
+        s.close()
+
+    def test_events_are_encrypted_both_ways(self):
+        """2.23.1: event frames are AES-GCM ("e1 ..."), never JSON in the clear; a frame sealed only with the
+        2.12 HMAC (what an older launcher sends) or encrypted under another key is refused."""
+        p = self.pair()
+        c = link.Client(p.tv, p.pc_id)
+        sent = []
+        s = c.events()
+        orig = s.conn.send_text
+        s.conn.send_text = lambda t: (sent.append(t), orig(t))[1]
+        s.recv()
+        s.send("ping", {"secret": "pc-to-tv-marker"})
+        for _ in range(50):
+            if any(m.get("type") == "ping" for m in self.tv.seen):
+                break
+            time.sleep(0.05)
+        self.assertTrue(any((m.get("data") or {}).get("secret") == "pc-to-tv-marker" for m in self.tv.seen))
+        self.assertTrue(sent and all(t.startswith("e1 ") and "pc-to-tv-marker" not in t for t in sent))
+        conn, key, seq, lock = self.tv.clients[0][:4]
+        with lock:
+            seq[0] += 1
+            conn.send_text(crypto.seal_ws(b"z" * 32, "tv", json.dumps({"seq": seq[0], "type": "x", "data": {}}).encode()))
         with self.assertRaises(ValueError):
             s.recv()
         s.close()

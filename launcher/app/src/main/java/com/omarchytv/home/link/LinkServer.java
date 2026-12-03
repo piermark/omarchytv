@@ -522,9 +522,15 @@ public final class LinkServer {
         String method, target, version;
         final Map<String, String> headers = new HashMap<>();
         byte[] body = new byte[0];
-        /** Streamed upload: the body went to {@link #upload}; this is hex(SHA-256) of it. */
+        /** Streamed upload: the body went to {@link #upload}; this is hex(SHA-256) of the bytes on the wire (what the
+         *  HMAC signs: the ciphertext when {@link #uploadEnc}). */
         String bodySha;
+        /** hex(SHA-256) of the file itself: equal to {@link #bodySha} unless the upload arrived encrypted. */
+        String plainSha;
+        /** True when the upload came as A256GCM-STREAM and was decrypted on its way to disk. */
+        boolean uploadEnc;
         File upload;
+        /** Length of the file (the plaintext when the upload was encrypted). */
         long bodyLen;
         String peer;
 
@@ -752,7 +758,7 @@ public final class LinkServer {
             }
             File tdir = CustomThemes.root(host.wallpaperDir());
             Response no = receiveUpload(req, in, len, tdir, false);
-            if (no != null) return no;
+            if (no != null) return no;   // (receiveUpload removed its temp file)
             try {
                 return handleBody(req, in, out, sock, false);
             } finally {
@@ -867,29 +873,62 @@ public final class LinkServer {
             return r;
         }
         File tmp = new File(dir, ".up-" + LinkCrypto.hex(LinkCrypto.randomBytes(8)) + ".tmp");
-        java.security.MessageDigest md;
+        java.security.MessageDigest md, plainMd;
         try {
             md = java.security.MessageDigest.getInstance("SHA-256");
+            plainMd = java.security.MessageDigest.getInstance("SHA-256");
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IOException(e);
         }
+        // 2.23.1: "X-OTV-Enc: A256GCM-STREAM" = 64 KiB AES-GCM chunks (LinkCrypto.openStream). Each chunk is
+        // authenticated with the pairing token's key before it is written, so a stranger cannot fill the disk with
+        // anything; the HMAC over the ciphertext (checked by authenticate()) then ties it to this request.
+        byte[] encToken = null;
+        String encNonce = null;
+        if (LinkCrypto.ENC_STREAM_ALG.equals(req.header(LinkCrypto.ENC_HEADER))) {
+            Map<String, String> f = parseAuthorization(req.header("Authorization"));
+            LinkStore.Pc pc = f == null ? null : store.get(f.get("pc"));
+            if (pc == null) {
+                Response r = new Response(401, err("unauthorized", "missing or bad Authorization"));
+                r.close = true;
+                return r;
+            }
+            encToken = pc.token;
+            encNonce = f.get("nonce");
+            req.uploadEnc = true;
+        }
         req.upload = tmp;
-        byte[] buf = new byte[64 * 1024];
-        long left = len;
+        long plainLen = len;
         try (FileOutputStream fo = new FileOutputStream(tmp)) {
-            while (left > 0) {
-                int r = in.read(buf, 0, (int) Math.min(buf.length, left));
-                if (r < 0) throw new IOException("eof in body");
-                md.update(buf, 0, r);
-                fo.write(buf, 0, r);
-                left -= r;
+            if (encToken != null) {
+                java.io.OutputStream plainOut = new java.security.DigestOutputStream(fo, plainMd);
+                try {
+                    plainLen = LinkCrypto.openStream(encToken, encNonce, new java.security.DigestInputStream(in, md), len, plainOut);
+                } catch (java.security.GeneralSecurityException e) {
+                    tmp.delete();
+                    req.upload = null;
+                    Response r = new Response(400, err("bad_enc", "payload decryption failed"));
+                    r.close = true;   // the rest of the body is not read
+                    return r;
+                }
+            } else {
+                byte[] buf = new byte[64 * 1024];
+                long left = len;
+                while (left > 0) {
+                    int r = in.read(buf, 0, (int) Math.min(buf.length, left));
+                    if (r < 0) throw new IOException("eof in body");
+                    md.update(buf, 0, r);
+                    fo.write(buf, 0, r);
+                    left -= r;
+                }
             }
         } catch (IOException e) {
             tmp.delete();
             throw e;
         }
         req.bodySha = LinkCrypto.hex(md.digest());
-        req.bodyLen = len;
+        req.plainSha = encToken != null ? LinkCrypto.hex(plainMd.digest()) : req.bodySha;
+        req.bodyLen = plainLen;
         return null;
     }
 
@@ -925,9 +964,11 @@ public final class LinkServer {
         // ---- authenticated from here
         Auth a = authenticate(req);
         if (a.error != null) return a.error;
-        // Optional AES-256-GCM payloads. The HMAC signature covers the ciphertext, so auth is unchanged;
-        // clients that don't send the header keep the 2.12 plaintext behaviour.
-        final boolean enc = LinkCrypto.ENC_ALG.equals(req.header(LinkCrypto.ENC_HEADER)) && req.upload == null;
+        // AES-256-GCM payloads. The HMAC signature covers the ciphertext, so auth is unchanged. The 2.23.1 plugin
+        // always sends the header (and refuses an answer without it); a signed client that sends none (the Android
+        // phone companion, third-party clients) is still served in the clear, as before. A streamed upload that
+        // arrived as A256GCM-STREAM was decrypted by receiveUpload; its answer is encrypted like any other.
+        final boolean enc = req.upload == null ? LinkCrypto.ENC_ALG.equals(req.header(LinkCrypto.ENC_HEADER)) : req.uploadEnc;
         if (enc && req.body.length > 0) {
             try {
                 req.body = LinkCrypto.open(a.token, "OTV1-E\n" + a.nonce, req.body);
@@ -1126,21 +1167,11 @@ public final class LinkServer {
     private Auth authenticate(Request req) {
         Auth a = new Auth();
         String rawAuth = req.header("Authorization").trim();
-        if (("/mcp".equals(req.target) || "/v1/mcp".equals(req.target)) && rawAuth.startsWith("Bearer ")) {
-            String tokStr = rawAuth.substring(7).trim();
-            byte[] cand = decodeBearerToken(tokStr);
-            if (cand != null) {
-                for (LinkStore.Pc pc : store.list()) {
-                    if (LinkCrypto.equal(cand, pc.token)) {
-                        a.pcId = pc.id;
-                        a.token = pc.token;
-                        a.nonce = "mcp";
-                        if (store.seen(pc.id, req.peer)) host.onPcsChanged(null);
-                        return a;
-                    }
-                }
-            }
-            a.error = new Response(401, err("unauthorized", "invalid MCP Bearer token"));
+        if (rawAuth.startsWith("Bearer ")) {
+            // 2.23.1: the pairing token is the HMAC and encryption key; it is never a Bearer credential (it had no
+            // nonce, no timestamp, and crossed the LAN in clear text on /mcp). App tokens (otva_..., scoped and
+            // revocable) are answered by AppApi before this point; everything else must be OTV1-signed.
+            a.error = new Response(401, err("unauthorized", "a Bearer token must be an app token (omarchy-link token add NAME --scope read|notify|control); the pairing token is not accepted"));
             return a;
         }
         Map<String, String> f = parseAuthorization(rawAuth);
@@ -1415,23 +1446,6 @@ public final class LinkServer {
         return new Response(404, err("not_found", null));
     }
 
-    private static byte[] decodeBearerToken(String s) {
-        if (s == null || s.isEmpty()) return null;
-        if (s.matches("^[0-9a-fA-F]{64}$")) {
-            byte[] out = new byte[32];
-            for (int i = 0; i < 32; i++) out[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
-            return out;
-        }
-        try {
-            return LinkCrypto.unb64u(s);
-        } catch (IllegalArgumentException ignored) {
-        }
-        try {
-            return com.omarchytv.home.ApiCompat.unb64(s);
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
-    }
 
     /** The launcher's own versionName, as reported by the Host status; "0" only if the host has none. */
     private String launcherVersion() {
@@ -1445,7 +1459,8 @@ public final class LinkServer {
 
     /**
      * Native Model Context Protocol (MCP) JSON-RPC 2.0 endpoint (/mcp and /v1/mcp) for Grok Bot, Claude,
-     * Hermes, and desktop MCP clients. Authenticated via OTV1 HMAC or Authorization: Bearer <paired-token>.
+     * Hermes, and desktop MCP clients. Authenticated via OTV1 HMAC (the paired PC) or an app token (AppApi). Since 2.23.1
+     * the pairing token is not accepted as a Bearer credential.
      */
     Response mcp(JSONObject req, AppApi.Principal who) throws Exception {
         Object id = req.has("id") ? req.get("id") : JSONObject.NULL;
@@ -2005,6 +2020,8 @@ public final class LinkServer {
             caps0.put("cinemarchy");
             caps0.put("plugins");
             caps0.put("enc-a256gcm");
+            caps0.put("enc-a256gcm-stream");   // 2.23.1: PUT /v1/cast/file and /v1/themes/<name> as A256GCM-STREAM
+            caps0.put("enc-ws");               // 2.23.1: event frames as "e1 ..." when the upgrade asks for X-OTV-Enc
             caps0.put("mcp");   // v-next: PUT/DELETE /v1/banners/<package> (PNG), GET /v1/banners   // v2.10.1: PUT/DELETE /v1/themes/<name>, GET /v1/themes, POST /v1/themes/<name>/select   // §6 Agents: PUT/GET /v1/agents, agent_activity, agent_ask
             if (host.sharedTheme() != null) caps0.put("theme-share");   // v2.21 GET /v1/theme, /v1/theme/wallpaper (no token)
             caps0.put("office");   // v2.20 GrokBot Office: PUT/GET /v1/office, office_hire / office_hire_result
@@ -2060,14 +2077,14 @@ public final class LinkServer {
         if (req.bodyLen == 0) return new Response(400, err("bad_cast", "empty file"));
         // v2.10: allowlist by content (first bytes), never by name or Content-Type.
         if (Cast.sniff(req.upload) == null) return new Response(415, err("unsupported_type", "allowed: jpeg png gif webp mp4 mkv webm ts mp3 ogg flac wav text"));
-        File target = new File(dir, req.bodySha);
+        File target = new File(dir, req.plainSha);   // named by the SHA-256 of the file, however it arrived
         if (target.isFile() && target.length() == req.bodyLen) {
             target.setLastModified(System.currentTimeMillis());
         } else if (!req.upload.renameTo(target)) {
             throw new IOException("rename");
         }
-        Cast.sweep(dir, System.currentTimeMillis(), req.bodySha, CAST_FILES, CAST_BYTES);
-        return new Response(200, new JSONObject().put("file", req.bodySha).put("size", req.bodyLen));
+        Cast.sweep(dir, System.currentTimeMillis(), req.plainSha, CAST_FILES, CAST_BYTES);
+        return new Response(200, new JSONObject().put("file", req.plainSha).put("size", req.bodyLen));
     }
 
     private Response castControl(JSONObject body) throws Exception {
@@ -3074,10 +3091,13 @@ public final class LinkServer {
         final byte[] ks;
         final Socket sock;
         final OutputStream out;
+        /** 2.23.1: frames are AES-GCM "e1 ..." (the PC asked for it); false = the 2.12 HMAC form of older plugins. */
+        final boolean enc;
         long sendSeq, recvSeq;
         volatile boolean closed;
 
-        WsClient(String pcId, byte[] ks, Socket sock, OutputStream out) {
+        WsClient(String pcId, byte[] ks, Socket sock, OutputStream out, boolean enc) {
+            this.enc = enc;
             this.pcId = pcId;
             this.ks = ks;
             this.sock = sock;
@@ -3089,7 +3109,17 @@ public final class LinkServer {
             sendSeq++;
             String payload = "{\"seq\":" + sendSeq + ",\"type\":" + JSONObject.quote(type) + ",\"data\":"
                     + (data == null ? "{}" : data.toString()) + "}";
-            frame(0x1, LinkCrypto.utf8(LinkCrypto.seal(ks, payload)));
+            String text;
+            if (enc) {
+                try {
+                    text = LinkCrypto.sealWs(ks, "tv", payload);
+                } catch (java.security.GeneralSecurityException e) {
+                    throw new IOException("encrypt event: " + e);
+                }
+            } else {
+                text = LinkCrypto.seal(ks, payload);
+            }
+            frame(0x1, LinkCrypto.utf8(text));
         }
 
         synchronized void frame(int opcode, byte[] payload) throws IOException {
@@ -3136,8 +3166,10 @@ public final class LinkServer {
         r.headers.put("Sec-WebSocket-Protocol", "omarchytv-link.v1");
         r.headers.put("X-OTV-Nonce", serverNonce);
         r.headers.put("X-OTV-Sig", LinkCrypto.signResponse(a.token, a.nonce, 101, LinkCrypto.utf8(serverNonce)));
+        final boolean encWs = LinkCrypto.ENC_ALG.equals(req.header(LinkCrypto.ENC_HEADER));
+        if (encWs) r.headers.put(LinkCrypto.ENC_HEADER, LinkCrypto.ENC_ALG);   // answered, so the PC knows frames are sealed
         write(out, r);
-        WsClient c = new WsClient(a.pcId, LinkCrypto.wsSessionKey(a.token, a.nonce, serverNonce), sock, out);
+        WsClient c = new WsClient(a.pcId, LinkCrypto.wsSessionKey(a.token, a.nonce, serverNonce), sock, out, encWs);
         sock.setSoTimeout(70_000);   // the PC pings every 25 s; we ping too
         linkUp(c);
         host.log("events: " + a.pcId.substring(0, Math.min(6, a.pcId.length())) + "… connected");
@@ -3192,8 +3224,8 @@ public final class LinkServer {
 
     /** One sealed frame from the PC; false = protocol violation (bad MAC or seq), close. */
     private boolean incoming(WsClient c, String text) throws IOException, JSONException {
-        String payload = LinkCrypto.open(c.ks, text);
-        if (payload == null) return false;
+        String payload = c.enc ? LinkCrypto.openWs(c.ks, "pc", text) : LinkCrypto.open(c.ks, text);
+        if (payload == null) return false;   // an encrypted socket never accepts an unencrypted frame
         JSONObject m;
         try {
             m = new JSONObject(payload);
