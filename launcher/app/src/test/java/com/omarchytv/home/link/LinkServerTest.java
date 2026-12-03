@@ -1530,19 +1530,31 @@ public class LinkServerTest {
         badH.put("Authorization", "Bearer wrongtoken");
         assertEquals(401, http("POST", "/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}".getBytes(StandardCharsets.UTF_8), badH).status);
 
-        // 2. Bearer token authentication on /mcp
+        // 2. 2.23.1: the pairing token is the HMAC/encryption key, never a Bearer credential, in either encoding
+        for (String enc : new String[]{LinkCrypto.b64u(token), LinkCrypto.hex(token)}) {
+            Map<String, String> pairingH = new HashMap<>();
+            pairingH.put("Authorization", "Bearer " + enc);
+            for (String path : new String[]{"/mcp", "/v1/mcp"}) {
+                Resp r = http("POST", path, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}".getBytes(StandardCharsets.UTF_8), pairingH);
+                assertEquals(path, 401, r.status);
+                assertTrue(new String(r.body, StandardCharsets.UTF_8).contains("app token"));
+            }
+        }
+        // 3. a scoped, revocable app token works on both paths; the tools it may call follow its scope
+        String ro = appToken("Hermes", "read");
         Map<String, String> bearerH = new HashMap<>();
-        bearerH.put("Authorization", "Bearer " + LinkCrypto.b64u(token));
+        bearerH.put("Authorization", "Bearer " + ro);
         Resp init = http("POST", "/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}".getBytes(StandardCharsets.UTF_8), bearerH);
         assertEquals(200, init.status);
         assertEquals("omarchytv-mcp", init.json().getJSONObject("result").getJSONObject("serverInfo").getString("name"));
         // The TV advertises its own launcher version, never a hard-coded one (it said 2.12.0 until 2.14.0-beta).
         assertEquals("2.14.0", init.json().getJSONObject("result").getJSONObject("serverInfo").getString("version"));
-
-        // 3. tools/list via Bearer
-        Resp list = http("POST", "/mcp", "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}".getBytes(StandardCharsets.UTF_8), bearerH);
+        Resp list = http("POST", "/v1/mcp", "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}".getBytes(StandardCharsets.UTF_8), bearerH);
         assertEquals(200, list.status);
-        assertTrue(list.json().getJSONObject("result").getJSONArray("tools").length() >= 8);
+        assertTrue(list.json().getJSONObject("result").getJSONArray("tools").length() >= 1);
+        String id = signed("GET", "/v1/tokens", "").json().getJSONArray("apps").getJSONObject(0).getString("id");
+        assertEquals(200, signed("DELETE", "/v1/tokens/" + id, "").status);
+        assertEquals(401, http("POST", "/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}".getBytes(StandardCharsets.UTF_8), bearerH).status);   // revoked
 
         // 4. tools/call tv_set_theme via OTV1 signed request on /v1/mcp
         JSONObject callReq = new JSONObject()

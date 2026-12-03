@@ -19,7 +19,7 @@ the simplest (read-only, no pairing) to full control (MCP).
 | Radiomarchy and parts of OmarchyTV | `omarchy-link radio`, `omarchy-link open`, MCP `tv_radio`, `tv_open` | `read` / `control` | 2.21 |
 | The same on LG / Samsung | `omarchy-tv notify`, `page`, `ask`, `omarchy-tv mcp --bridge` | the bridge's agent key (not the TV's ask code) | 2.21 |
 | Diagnostics and logs | `omarchy-link tv logs`, `GET /v1/diagnostics`, MCP `tv_diagnostics` | app token `control`, or the paired PC | 2.21 |
-| Control the TV from an AI agent | MCP: on the TV (`/v1/mcp`) or on the PC (`omarchy-tv mcp`) | app token (tools of its scope), PC token, MCP Bearer token | 2.12, more in 2.21 |
+| Control the TV from an AI agent | MCP: on the TV (`/v1/mcp`) or on the PC (`omarchy-tv mcp`) | app token (tools of its scope) or the paired PC (OTV1-signed); `omarchy-tv mcp` has its own Bearer token | 2.12, more in 2.21 |
 | The same, from another box | `omarchy-tv mcp --http --tailscale` | Bearer token, tailnet peers only | 2.21 |
 | The same, from the cloud | `omarchy-tv mcp --cloudflare NAME --access` | Cloudflare Access + Bearer token; read + notify by default | 2.21 |
 | Live AI agents and PC stats on the TV | `omarchy-link agents`, widgets, Remote panes | paired PC | 2.10–2.15 |

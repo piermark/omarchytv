@@ -1167,21 +1167,11 @@ public final class LinkServer {
     private Auth authenticate(Request req) {
         Auth a = new Auth();
         String rawAuth = req.header("Authorization").trim();
-        if (("/mcp".equals(req.target) || "/v1/mcp".equals(req.target)) && rawAuth.startsWith("Bearer ")) {
-            String tokStr = rawAuth.substring(7).trim();
-            byte[] cand = decodeBearerToken(tokStr);
-            if (cand != null) {
-                for (LinkStore.Pc pc : store.list()) {
-                    if (LinkCrypto.equal(cand, pc.token)) {
-                        a.pcId = pc.id;
-                        a.token = pc.token;
-                        a.nonce = "mcp";
-                        if (store.seen(pc.id, req.peer)) host.onPcsChanged(null);
-                        return a;
-                    }
-                }
-            }
-            a.error = new Response(401, err("unauthorized", "invalid MCP Bearer token"));
+        if (rawAuth.startsWith("Bearer ")) {
+            // 2.23.1: the pairing token is the HMAC and encryption key; it is never a Bearer credential (it had no
+            // nonce, no timestamp, and crossed the LAN in clear text on /mcp). App tokens (otva_..., scoped and
+            // revocable) are answered by AppApi before this point; everything else must be OTV1-signed.
+            a.error = new Response(401, err("unauthorized", "a Bearer token must be an app token (omarchy-link token add NAME --scope read|notify|control); the pairing token is not accepted"));
             return a;
         }
         Map<String, String> f = parseAuthorization(rawAuth);
@@ -1456,23 +1446,6 @@ public final class LinkServer {
         return new Response(404, err("not_found", null));
     }
 
-    private static byte[] decodeBearerToken(String s) {
-        if (s == null || s.isEmpty()) return null;
-        if (s.matches("^[0-9a-fA-F]{64}$")) {
-            byte[] out = new byte[32];
-            for (int i = 0; i < 32; i++) out[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
-            return out;
-        }
-        try {
-            return LinkCrypto.unb64u(s);
-        } catch (IllegalArgumentException ignored) {
-        }
-        try {
-            return com.omarchytv.home.ApiCompat.unb64(s);
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
-    }
 
     /** The launcher's own versionName, as reported by the Host status; "0" only if the host has none. */
     private String launcherVersion() {
@@ -1486,7 +1459,8 @@ public final class LinkServer {
 
     /**
      * Native Model Context Protocol (MCP) JSON-RPC 2.0 endpoint (/mcp and /v1/mcp) for Grok Bot, Claude,
-     * Hermes, and desktop MCP clients. Authenticated via OTV1 HMAC or Authorization: Bearer <paired-token>.
+     * Hermes, and desktop MCP clients. Authenticated via OTV1 HMAC (the paired PC) or an app token (AppApi). Since 2.23.1
+     * the pairing token is not accepted as a Bearer credential.
      */
     Response mcp(JSONObject req, AppApi.Principal who) throws Exception {
         Object id = req.has("id") ? req.get("id") : JSONObject.NULL;
