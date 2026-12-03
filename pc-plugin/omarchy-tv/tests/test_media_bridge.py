@@ -19,12 +19,15 @@ class MediaBridgeTest(unittest.TestCase):
         self.env.start()
         self.tok = mock.patch.object(webos, "bridge_token", return_value="ABCD1234")
         self.tok.start()
+        self.plain = mock.patch.object(webos, "_plain_media_allowed", return_value=True)   # the PC user's castServe opt-in
+        self.plain.start()
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), webos.WebOSHandler)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
     def tearDown(self):
         self.srv.shutdown()
         self.tok.stop()
+        self.plain.stop()
         self.env.stop()
 
     def get(self, path, hdr=None):
@@ -34,6 +37,16 @@ class MediaBridgeTest(unittest.TestCase):
                 return r.status, dict(r.headers), r.read()
         except urllib.error.HTTPError as e:
             return e.code, dict(e.headers), e.read()
+
+    def test_nothing_is_served_without_the_pc_users_opt_in(self):
+        st, _, b = self.get("/v1/media/list?path=Video", {"X-Omarchy-Token": "ABCD1234"})
+        f = json.loads(b)["files"][0]
+        with mock.patch.object(webos, "_plain_media_allowed", return_value=False):
+            st, _, b = self.get("/v1/media/list?path=Video", {"X-Omarchy-Token": "ABCD1234"})
+            self.assertEqual((st, json.loads(b)["error"]), (403, "plaintext_off"))
+            self.assertEqual(self.get(f["url"])[0], 403)       # a URL signed earlier does not work either
+            self.assertEqual(self.get(f["subUrl"])[0], 403)
+        self.assertEqual(self.get(f["url"])[0], 200)
 
     def test_list_needs_the_code_and_signs_every_file(self):
         self.assertEqual(self.get("/v1/media/list?path=Video")[0], 401)
