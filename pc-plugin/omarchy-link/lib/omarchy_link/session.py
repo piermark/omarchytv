@@ -564,6 +564,11 @@ class Session:
             return
         if proc and proc.poll() is None:
             return
+        from . import cast   # noqa: PLC0415
+        if not cast.plaintext_allowed(self.cfg):   # the mirror is an unencrypted MPEG-TS stream: only if the PC user allowed it
+            self.log("TV screen mirror request ignored: the stream is unencrypted and \"castServe\" is off")
+            self._tell_tv("Screen mirror is off: it is an unencrypted stream. Allow it on the PC (castServe) to use it.")
+            return
         argv = [exe, "cast", "--screen", "--via", "link", "--notify"]
         if mode != "allow":
             if shutil.which("omarchy-notification-send"):
@@ -636,10 +641,40 @@ class Session:
                 pos = data.get("position")
                 if isinstance(pos, (int, float)) and pos > 0:
                     item["position"] = float(pos)
-                cast.via_link(client, item, serve_ok=True, wait=True, out=self.log)
+                # What the TV asks for is delivered encrypted (an upload the TV plays from its own disk), or declined.
+                # Serving it as plain HTTP is only for a PC user who turned on "castServe"; the TV cannot turn it on.
+                cast.via_link(client, item, serve_ok=cast.plaintext_allowed(self.cfg), wait=True, out=self.log)
             except Exception as e:  # noqa: BLE001
                 self.log(f"media play {p.name}: {e}")
+                # The TV's list row clips the title at about 24 characters and the detail at about 45.
+                short = {"too_large": ("Not played: too big", "Over the encrypted-link limit; see castServe"),
+                         "no_encrypted_upload": ("Not played: old TV app", "Update the TV app to 2.23.1 or newer"),
+                         "serve_needed": ("Not played: HTTP is off", "Plain HTTP is off: castServe on the PC")}
+                if isinstance(e, cast.CastError) and e.code in short:   # the full reason is in the log line above
+                    self._decline_media(str(data.get("path", "")), *short[e.code])
         threading.Thread(target=run, daemon=True).start()
+
+    def _decline_media(self, path: str, text: str, detail: str = "") -> None:
+        """Say why a file was not played, in Cinemarchy's own list (a media_list with `error`, and optionally
+        `errorDetail`, shown as a row above the folder), because the TV's notifications may be off. Best effort."""
+        if not self.stream:
+            return
+        parent = path.rsplit("/", 1)[0][:1024] if "/" in path else ""
+        try:
+            res = media.listing(parent)
+        except Exception:  # noqa: BLE001 - the message matters more than the folder
+            res = {"path": parent, "dirs": [], "files": []}
+        res["error"] = text[:200]
+        if detail:
+            res["errorDetail"] = detail[:200]
+        self.stream.send("media_list", res)
+
+    def _tell_tv(self, text: str) -> None:
+        """A short message on the TV (why a file was not played). Best effort."""
+        try:
+            self.client.request("POST", "/v1/notify", {"text": text[:200], "from": "Omarchy PC"}, timeout=4)
+        except Exception as e:  # noqa: BLE001 - the log line above already says why
+            self.log(f"tell the TV: {e}")
 
     def _living(self) -> living.Living:
         lv = getattr(self, "living", None)

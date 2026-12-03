@@ -187,7 +187,7 @@ class CastE2E(unittest.TestCase):
     def test_file_server_rules(self):
         f = self.files / "song.mp3"
         f.write_bytes(bytes(range(256)) * 4)
-        srv = cast.FileServer("127.0.0.1", "song.mp3", "audio/mpeg", path=str(f))
+        srv = cast.FileServer("127.0.0.1", "song.mp3", "audio/mpeg", path=str(f), opt_in=True)
         self.addCleanup(srv.close)
         req = urllib.request.Request(srv.url, headers={"Range": "bytes=10-19"})
         with urllib.request.urlopen(req, timeout=5) as r:
@@ -198,13 +198,13 @@ class CastE2E(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(bad, timeout=5)
             self.assertEqual(e.exception.code, 404)
-        other = cast.FileServer("127.0.0.1", "song.mp3", "audio/mpeg", path=str(f))
+        other = cast.FileServer("127.0.0.1", "song.mp3", "audio/mpeg", path=str(f), opt_in=True)
         other.allow = "192.168.1.99"  # only the TV's address may fetch
         self.addCleanup(other.close)
         with self.assertRaises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(other.url, timeout=5)
         self.assertEqual(e.exception.code, 403)
-        short = cast.FileServer("127.0.0.1", "song.mp3", "audio/mpeg", path=str(f), idle=1)
+        short = cast.FileServer("127.0.0.1", "song.mp3", "audio/mpeg", path=str(f), idle=1, opt_in=True)
         time.sleep(2.5)
         self.assertTrue(short.closed.is_set())  # idle: closed by itself
 
@@ -215,7 +215,7 @@ class CastE2E(unittest.TestCase):
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         with mock.patch.object(cast.config, "load_config", return_value={"castPort": port}):
-            srv = cast.FileServer("127.0.0.1", f.name, "image/png", path=str(f))
+            srv = cast.FileServer("127.0.0.1", f.name, "image/png", path=str(f), opt_in=True)
         self.addCleanup(srv.close)
         self.assertEqual(srv.httpd.server_address[1], port)
         with urllib.request.urlopen(srv.url, timeout=5) as response:
@@ -223,7 +223,7 @@ class CastE2E(unittest.TestCase):
         for bad in (-1, 1, 1023, 65536, "47800", None, True):
             with self.subTest(port=bad), mock.patch.object(cast.config, "load_config", return_value={"castPort": bad}):
                 with self.assertRaises(cast.CastError):
-                    cast.FileServer("127.0.0.1", f.name, "image/png", path=str(f))
+                    cast.FileServer("127.0.0.1", f.name, "image/png", path=str(f), opt_in=True)
 
     def test_screen_experimental(self):
         tv = self.tv()
@@ -231,7 +231,7 @@ class CastE2E(unittest.TestCase):
         rec.write_text("import sys, time\nwhile True:\n    sys.stdout.buffer.write(b'G' * 188 * 8); sys.stdout.flush(); time.sleep(0.01)\n")
         helpers.HOME.joinpath(".config/omarchy-link").mkdir(parents=True, exist_ok=True)
         helpers.HOME.joinpath(".config/omarchy-link/config.json").write_text(
-            json.dumps({"screenCommand": [sys.executable, str(rec)]}))
+            json.dumps({"screenCommand": [sys.executable, str(rec)], "castServe": True}))   # the mirror is unencrypted: opt-in
         r = self.jcast("--screen")
         self.assertEqual((r["app"], r["state"]), ("player", "stopped"))
         c = tv.casts[-1]

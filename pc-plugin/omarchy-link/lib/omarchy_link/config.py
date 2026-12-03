@@ -75,7 +75,7 @@ DEFAULTS = {
     "aiSourcesFromTv": True,
     "castPrefer": "cast",       # Send to TV: "cast" (Google Cast via catt) or "link" (OmarchyTV) first
     "castDevice": None,         # Cast device name; None = the only one / the one named like the TV
-    "castServe": False,         # allow a temporary TV-only port for local files (also --serve)
+    "castServe": False,         # UNENCRYPTED serving from this PC (plain HTTP, TV-only port): big files, --screen, console (also --serve). Off.
     "agentMonitor": {"enabled": False},  # live agent feed on the TV (docs/AGENTS.md); off until enabled
     "agentControlFromTv": False,  # let the TV send instructions to an idle agent session
     "agentConfirm": True,       # ...and only after a click on a PC notification

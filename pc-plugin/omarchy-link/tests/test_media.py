@@ -84,7 +84,7 @@ class TvEvents(unittest.TestCase):
         item = via.call_args[0][1]
         self.assertEqual(item["path"], str((home / "Video/film.mkv").resolve()))
         self.assertEqual(item["position"], 42.0)
-        self.assertTrue(via.call_args[1]["serve_ok"])
+        self.assertFalse(via.call_args[1]["serve_ok"])   # 2.23.2: encrypted upload or declined, never plaintext by default
         with mock.patch.object(media, "resolve", return_value=None), mock.patch.object(cast, "via_link") as via2:
             s.handle_media_play({"path": "../etc/passwd"})
         via2.assert_not_called()

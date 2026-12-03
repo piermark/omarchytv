@@ -1043,6 +1043,10 @@ def cmd_room(a, cfg):
 def cmd_console(a, cfg):
     """v2.21 a tmux pane or a log file of this PC on the TV, read-only, until Ctrl+C."""
     from . import console
+    if not cast.plaintext_allowed(cfg, a.serve):
+        print("omarchy-link console: the page is served as plain HTTP on the LAN (" + cast.UNENCRYPTED + "), so it is "
+              "off. Allow it with --serve or \"castServe\": true in config.json", file=sys.stderr)
+        return 2
     if a.file:
         title, source = Path(a.file).name, (lambda: console.file_text(a.file))
         try:
@@ -1069,7 +1073,7 @@ def cmd_console(a, cfg):
     if not p.paired:
         return EXIT_NOT_PAIRED
     tv_host = str(p.tv["address"]).strip("[]")
-    srv, url = console.serve(console.lan_ip(tv_host), source, title, allow={tv_host})
+    srv, url = console.serve(console.lan_ip(tv_host), source, title, allow={tv_host}, opt_in=True)   # checked above
     import signal
 
     def _stop(*_):
@@ -1081,7 +1085,7 @@ def cmd_console(a, cfg):
             pass
     try:
         _call(cfg, "POST", "/v1/page", {"url": url})
-        print(f"On the TV (read-only): {url}  ·  Ctrl+C to stop")
+        print(f"On the TV (read-only): {url}  ·  Ctrl+C to stop  ·  plain HTTP on the LAN, unencrypted")
         import time as _t
         while True:
             _t.sleep(3600)
@@ -1230,7 +1234,7 @@ def cmd_cast(a, cfg):
         if a.at and "position" not in item and item["kind"] in ("youtube", "video", "audio"):
             item["position"] = cast.seconds(a.at)
         _warn_relay(cfg, item, say)   # v2.21: a tailnet TV reached only through DERP: big files and screens crawl
-        serve_ok = bool(a.serve or cfg.get("castServe") or item.get("screen"))
+        serve_ok = cast.plaintext_allowed(cfg, a.serve)   # the PC user's one switch for unencrypted serving (screen included)
         errors, result = [], None
         for route in cast.choose(item, a.via, cfg, serve_ok):
             try:
@@ -1708,9 +1712,11 @@ def main(argv=None) -> int:
     s.add_argument("--from", dest="source")
     s.add_argument("--quiet", action="store_true")
     s.set_defaults(fn=cmd_room)
-    s = sub.add_parser("console", help="a tmux pane or a log of this PC on the TV, read-only (Ctrl+C stops)")
+    s = sub.add_parser("console", help="a tmux pane or a log of this PC on the TV, read-only (Ctrl+C stops; unencrypted, needs --serve or castServe)")
     s.add_argument("--tmux", help="tmux target, e.g. agents:0.1 (default: this pane)")
     s.add_argument("--file", help="show the end of this log file instead")
+    s.add_argument("--serve", action="store_true",
+                   help="allow it: the page is plain HTTP on the LAN (unencrypted); \"castServe\": true in config.json does the same")
     s.set_defaults(fn=cmd_console)
     s = sub.add_parser("action", help=argparse.SUPPRESS)
     s.add_argument("id")
@@ -1738,9 +1744,11 @@ def main(argv=None) -> int:
     s.add_argument("--at", help="start position: 90, 1m30s, 1:30 (also the --seek target)")
     s.add_argument("--clipboard", action="store_true", help="send what is on the clipboard")
     s.add_argument("--text", help="show this text on the TV (OmarchyTV only)")
-    s.add_argument("--screen", action="store_true", help="EXPERIMENTAL: mirror the screen (OmarchyTV only, 1-3 s latency)")
+    s.add_argument("--screen", action="store_true", help="EXPERIMENTAL: mirror the screen (OmarchyTV only, 1-3 s latency; "
+                                                        "an unencrypted stream: needs --serve or castServe)")
     s.add_argument("--serve", action="store_true",
-                   help="allow a temporary port for local files too big to upload (TV-only, one-time URL)")
+                   help="allow UNENCRYPTED serving from this PC (plain HTTP, TV-only, one-time URL): files too big to upload, "
+                        "and --screen. Off by default; \"castServe\": true in config.json does the same")
     s.add_argument("--wait", action="store_true", help="follow playback state until it ends")
     s.add_argument("--stop", action="store_true", help="stop what is playing")
     s.add_argument("--control", choices=["play", "pause", "seek"], help="control OmarchyTV playback")

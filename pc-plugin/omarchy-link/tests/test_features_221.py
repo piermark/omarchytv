@@ -220,7 +220,7 @@ class Approve(unittest.TestCase):
 class Console(unittest.TestCase):
     def test_strip_and_read_only_server(self):
         self.assertEqual(console.strip("\x1b[1;32mok\x1b[0m\x07 done"), "ok done")
-        srv, url = console.serve("127.0.0.1", lambda: "line1\n\x1b[31mline2\x1b[0m\n", "test")
+        srv, url = console.serve("127.0.0.1", lambda: "line1\n\x1b[31mline2\x1b[0m\n", "test", opt_in=True)
         try:
             page = urllib.request.urlopen(url, timeout=5).read().decode()
             self.assertIn("read-only", page)
@@ -233,7 +233,7 @@ class Console(unittest.TestCase):
                 urllib.request.urlopen(req, timeout=5)
         finally:
             srv.shutdown()
-        srv, url = console.serve("127.0.0.1", lambda: "x", "test", allow={"192.168.1.5"})
+        srv, url = console.serve("127.0.0.1", lambda: "x", "test", allow={"192.168.1.5"}, opt_in=True)
         try:
             with self.assertRaises(urllib.error.HTTPError) as e:   # not the TV: refused even with the path
                 urllib.request.urlopen(url + "text", timeout=5)

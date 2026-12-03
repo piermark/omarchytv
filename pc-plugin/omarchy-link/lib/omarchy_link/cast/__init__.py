@@ -7,9 +7,12 @@ Two routes, picked per item:
          opens the right app (YouTube, its own player, an Omarchy-styled image viewer, a text card,
          or the browser). Local files are uploaded over the signed channel when small enough.
 
-The PC opens no listening port unless the user opts in (--serve / "castServe": true, or --screen).
-Then a temporary HTTP server binds to the LAN address facing the TV only, answers only the
-TV's IP, serves one unguessable URL, and stops when playback ends, after idle, or at a hard deadline.
+Everything that goes to the TV over the Link is encrypted. Local files go as encrypted uploads (up to the TV's
+castUploadMax). The PC opens no listening port, and serves no plaintext bytes, unless the PC user opts in to
+UNENCRYPTED serving (--serve, or "castServe": true in config.json). That one switch also covers --screen and
+`console`. Then a temporary HTTP server binds to the LAN address facing the TV only, answers only the TV's IP,
+serves one unguessable URL, and stops when playback ends, after idle, or at a hard deadline. The bytes on that
+connection are plain HTTP: anyone on the LAN who can see the traffic can read them.
 """
 from __future__ import annotations
 
@@ -263,6 +266,16 @@ def cast_stop(device: str | None) -> bool:
 
 
 # ------------------------------------------------------------------ opt-in temporary server
+UNENCRYPTED = ("unencrypted: the TV fetches these bytes over plain HTTP, readable by anyone who can see the LAN "
+               "traffic")
+
+
+def plaintext_allowed(cfg: dict | None, flag: bool = False) -> bool:
+    """The one switch for serving bytes from this PC unencrypted: --serve on the command, or "castServe": true in
+    config.json. Off unless the PC user turned it on; nothing the TV asks for can turn it on."""
+    return bool(flag or (cfg or {}).get("castServe") is True)
+
+
 def local_ip_for(host: str) -> str:
     """The address of this PC's interface that routes to `host` (no packet is sent)."""
     fam = socket.AF_INET6 if ":" in host else socket.AF_INET
@@ -272,10 +285,15 @@ def local_ip_for(host: str) -> str:
 
 
 class FileServer:
-    """Serves exactly one file, or one live stream, at one random URL, to one IP. Opt-in only."""
+    """Serves exactly one file, or one live stream, at one random URL, to one IP, over PLAIN HTTP. Opt-in only:
+    the caller must pass opt_in=True, which it gets from plaintext_allowed() (the PC user's --serve or castServe).
+    Without it nothing is bound, so a new call site that forgets the check fails closed."""
 
     def __init__(self, tv_host: str, name: str, mime: str, path: str | None = None, live_argv: list | None = None,
-                 idle: float = 600, lifetime: float = 4 * 3600):
+                 idle: float = 600, lifetime: float = 4 * 3600, *, opt_in: bool):
+        if opt_in is not True:
+            raise CastError("serving bytes from this PC is unencrypted and is off: allow it with --serve or "
+                            "\"castServe\": true in config.json", "serve_needed")
         bind = local_ip_for(tv_host)
         if not netcheck.is_lan_address(bind):
             raise CastError(f"refusing to serve on {bind}: not a LAN address", "not_lan")
@@ -498,11 +516,17 @@ def via_link(client, item: dict, serve_ok: bool = False, wait: bool = False, out
     body["from"] = socket.gethostname()[:40]
     server = None
     if item.get("screen"):
-        server = FileServer(client.host, "screen.ts", item["mime"], live_argv=item["screen"], idle=60, lifetime=lifetime)
+        # a live stream cannot go through the encrypted upload: it is served as plain MPEG-TS, only when allowed
+        if not serve_ok:
+            raise CastError("mirroring the screen is an unencrypted stream (" + UNENCRYPTED + "), so it is off. Allow it "
+                            "with --serve or \"castServe\": true in config.json", "serve_needed")
+        server = FileServer(client.host, "screen.ts", item["mime"], live_argv=item["screen"], idle=60,
+                            lifetime=lifetime, opt_in=serve_ok)
         body["url"] = server.url
     elif item.get("path"):
         size = item["size"]
-        if caps["upload"] and size <= caps["uploadMax"] and not (serve_ok and size > (8 << 20)):
+        # Encrypted first, always: whatever the TV accepts goes as an encrypted upload, even when serving is allowed.
+        if caps["upload"] and size <= caps["uploadMax"]:
             data = Path(item["path"]).read_bytes()
             sha = hashlib.sha256(data).hexdigest()
             r = client.request("PUT", "/v1/cast/file", raw=data, content_type=item["mime"],
@@ -512,13 +536,18 @@ def via_link(client, item: dict, serve_ok: bool = False, wait: bool = False, out
             body["file"] = sha
         elif serve_ok:
             server = FileServer(client.host, Path(item["path"]).name, item["mime"], path=item["path"],
-                                idle=idle, lifetime=lifetime)
+                                idle=idle, lifetime=lifetime, opt_in=serve_ok)
             body["url"] = server.url
+        elif not caps["upload"]:
+            raise CastError(f"{Path(item['path']).name} was not sent: this TV's launcher cannot receive encrypted files "
+                            "(update it to 2.23.1 or newer). Streaming it from this PC is unencrypted and is off; "
+                            "allow it with --serve or \"castServe\": true in config.json", "no_encrypted_upload")
         else:
             mb = lambda n: f"{n / (1 << 20):.0f} MiB"
-            limit = f"up to {mb(caps['uploadMax'])}" if caps["upload"] else "no uploads"
-            raise CastError(f"{Path(item['path']).name} is {mb(size)}; the TV accepts {limit}. Add --serve to stream it "
-                            "from this PC (a temporary port, for the TV only, closed after playback)", "too_large")
+            raise CastError(f"{Path(item['path']).name} is {mb(size)}; the TV accepts up to {mb(caps['uploadMax'])} over "
+                            "the encrypted link. Streaming a bigger file from this PC is unencrypted and is off; allow "
+                            "it with --serve or \"castServe\": true in config.json (a temporary port, for the TV only, "
+                            "closed after playback)", "too_large")
     events = client.events() if (server or wait) else None
     q: "queue.Queue" = queue.Queue()
     if events:
@@ -535,7 +564,8 @@ def via_link(client, item: dict, serve_ok: bool = False, wait: bool = False, out
         if server:
             result["served"] = True   # #82: a stream the TV must fetch from this PC (the CLI hints at ufw if it fails)
             result["tvIp"] = server.allow
-            out(f"Serving {item['title']} to the TV only, at a one-time address; stops when playback ends.")
+            out(f"Serving {item['title']} to the TV only, at a one-time address; stops when playback ends. "
+                "This stream is unencrypted (plain HTTP on the LAN).")
         if not events:
             return result
         last_ping = time.time()
