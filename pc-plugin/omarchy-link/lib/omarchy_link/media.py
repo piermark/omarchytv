@@ -4,7 +4,8 @@ Roots are the XDG user folders (Videos, Music, Pictures, Download, as set in ~/.
 localised names work: "Video", "Scaricati", ...), plus ~/Movies when it exists; OMARCHY_MEDIA_DIRS (":"-separated)
 replaces them. Paths on the wire are "<root name>/<sub>/<file>": never absolute, never "..", never hidden entries,
 and every resolved path must stay inside its root after symlinks. Listings are capped. Files are served only by the
-callers (the LG/Samsung bridge with a signed URL, Android through omarchy-link's one-time FileServer).
+callers, never as plaintext unless the PC user opted in ("castServe"): the LG/Samsung bridge (a signed URL, plain
+HTTP, 403 without the opt-in), Android as an encrypted upload (or omarchy-link's one-time FileServer with the opt-in).
 """
 from __future__ import annotations
 

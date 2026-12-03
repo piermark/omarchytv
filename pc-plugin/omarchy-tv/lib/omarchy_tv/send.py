@@ -1,7 +1,9 @@
 """omarchy-tv send: stream a local file or a link from this PC to Cinemarchy on the paired TV.
 
-Local files are served over the LAN by omarchy-link's one-time FileServer (TV IP only, random URL, closed
-after playback); links go straight to the TV. Optional subtitles (.srt / .vtt, local or http) and an
+Local files go to the TV as encrypted uploads (omarchy-link, up to the TV's upload limit); links go straight to
+the TV. A file too big to upload, or a local subtitle, is only streamed from this PC if its user allowed
+UNENCRYPTED serving (--serve, or "castServe": true in omarchy-link's config.json): omarchy-link's one-time
+FileServer, plain HTTP, TV IP only, closed after playback. Otherwise the send is declined with a message. Optional subtitles (.srt / .vtt, local or http) and an
 "up next" queue mode. Every send is recorded on the TV under Cinemarchy > omarchy-link://pc > From PC.
 """
 from __future__ import annotations
@@ -17,9 +19,11 @@ from pathlib import Path
 SUB_MIME = {".srt": "application/x-subrip", ".vtt": "text/vtt"}
 ASS_EXT = (".ass", ".ssa")   # the TV players read SRT/VTT only: converted to SRT on the PC before sending
 VIDEO_EXT = (".mp4", ".mkv", ".webm", ".m4v", ".mov", ".avi", ".mpg", ".mpeg", ".ts", ".m2ts", ".wmv", ".flv")
-USAGE = ("Usage: omarchy-tv send <FILE|URL> [--sub FILE.srt|.vtt|.ass|URL] [--queue] [--title TITLE] [--at MM:SS]\n"
+USAGE = ("Usage: omarchy-tv send <FILE|URL> [--sub FILE.srt|.vtt|.ass|URL] [--queue] [--title TITLE] [--at MM:SS] [--serve]\n"
          "       omarchy-tv send --pick   (file picker; used by the Omarchy menu entry)\n"
-         "  Streams a local video/audio file over the LAN (TV only, one-time URL) or sends a link to Cinemarchy.\n"
+         "  Uploads a local video/audio file to the TV, encrypted (up to its upload limit), or sends a link to Cinemarchy.\n"
+         "  --serve allows UNENCRYPTED plain-HTTP streaming from this PC (TV only, one-time URL) for a file too big to\n"
+         "  upload and for a local subtitle; off by default (\"castServe\": true in omarchy-link's config.json does the same).\n"
          "  --queue adds the link to Cinemarchy's Up-Next queue instead of playing now (links only).")
 
 
@@ -28,7 +32,7 @@ class SendError(Exception):
 
 
 def parse_args(args: list[str]) -> dict:
-    o = {"target": None, "sub": None, "queue": False, "title": None, "at": None, "help": False, "pick": False}
+    o = {"target": None, "sub": None, "queue": False, "title": None, "at": None, "help": False, "pick": False, "serve": False}
     i = 0
     while i < len(args):
         a = args[i]
@@ -38,6 +42,8 @@ def parse_args(args: list[str]) -> dict:
             o["queue"] = True
         elif a == "--pick":
             o["pick"] = True
+        elif a == "--serve":
+            o["serve"] = True
         elif a in ("--sub", "--subs", "--subtitle", "--title", "--at") and i + 1 < len(args):
             o[{"--subs": "sub", "--subtitle": "sub"}.get(a, a[2:])] = args[i + 1]
             i += 1
@@ -174,7 +180,7 @@ def queue_body(item: dict) -> dict:
 
 
 def run(args: list[str], client_factory, out=print, picker=None, notify=None) -> int:
-    from omarchy_link import cast
+    from omarchy_link import cast, config as link_config
     try:
         o = parse_args(args)
     except SendError as e:
@@ -196,6 +202,7 @@ def run(args: list[str], client_factory, out=print, picker=None, notify=None) ->
     try:
         item = cast.classify(o["target"], title=o["title"], position=o["at"])
         sub = subtitle_source(o["sub"] or auto_subtitle(o["target"]))
+        auto_sub = bool(sub) and not o["sub"]
     except (cast.CastError, SendError) as e:
         out(f"✗ {e}")
         return 1
@@ -206,10 +213,18 @@ def run(args: list[str], client_factory, out=print, picker=None, notify=None) ->
         item["kind"] = "video"   # a bare stream link (HLS/DASH/progressive): let the TV player try it
     c = client_factory()
     sub_server = None
+    serve_ok = cast.plaintext_allowed(link_config.load_config(), o["serve"])   # the PC user's one switch
     try:
+        if sub and sub.get("path") and not o["queue"] and not serve_ok and auto_sub:
+            out(f"i not sending the subtitle file next to it ({Path(sub['path']).name}): it would have to stream unencrypted (--serve)")
+            sub = None
+        if sub and sub.get("path") and not o["queue"] and not serve_ok:
+            out("✗ a local subtitle can only reach the TV as an unencrypted stream from this PC, which is off: "
+                "add --serve (or \"castServe\": true in omarchy-link's config.json), or give the subtitle as a link")
+            return 1
         if sub and sub.get("path") and not o["queue"]:
             sub_server = cast.FileServer(c.host, Path(sub["path"]).name, sub["mime"], path=sub["path"],
-                                         idle=4 * 3600, lifetime=6 * 3600)
+                                         idle=4 * 3600, lifetime=6 * 3600, opt_in=serve_ok)
             item["subtitle"] = sub_server.url
         elif sub and sub.get("url"):
             item["subtitle"] = sub["url"]
@@ -224,7 +239,7 @@ def run(args: list[str], client_factory, out=print, picker=None, notify=None) ->
             c.request("POST", "/v1/cinemarchy/queue", body)
             out(f"＋ Queued on Cinemarchy (queue://up-next): {item['title']}" + (" (with subtitles)" if sub else ""))
             return 0
-        res = cast.via_link(c, item, serve_ok=True, wait=bool(item.get("path")), out=out)
+        res = cast.via_link(c, item, serve_ok=serve_ok, wait=bool(item.get("path")), out=out)
         out(f"▶ Sent to Cinemarchy: {item['title']}" + (" (with subtitles)" if item.get("subtitle") else "")
             + f" · {res.get('state', 'opening')}")
         return 0 if res.get("state") not in ("error", "failed") else 1

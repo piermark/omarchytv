@@ -3,7 +3,7 @@
 `omarchy-link console` shows a tmux pane (the current one inside tmux, or --tmux TARGET) or the end of a log file
 (--file PATH) as a page on the TV, tiled like any page. A small HTTP server on this PC's LAN address serves it under
 a random path, refreshing once a second; only the paired TV's address may read it (plain HTTP
-on the LAN, like the TV's own pages), and nothing can be typed from the TV. Ctrl+C or SIGTERM stops it and closes the page.
+on the LAN, UNENCRYPTED, so it only starts when the PC user allowed it: --serve or "castServe": true), and nothing can be typed from the TV. Ctrl+C or SIGTERM stops it and closes the page.
 Keep an agent in the tmux session of your Super+~ drop-down terminal and watch it from the couch.
 """
 
@@ -102,7 +102,9 @@ def lan_ip(tv_host: str) -> str:
         s.close()
 
 
-def serve(bind: str, source, title: str, allow=None):
+def serve(bind: str, source, title: str, allow=None, *, opt_in: bool):
+    if opt_in is not True:   # plain HTTP: never without the PC user's opt-in (cast.plaintext_allowed)
+        raise PermissionError("the console page is unencrypted and is off: allow it with --serve or castServe")
     token = secrets.token_urlsafe(12)
     cls = http.server.ThreadingHTTPServer
     if ":" in bind:

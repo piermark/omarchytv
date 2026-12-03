@@ -127,7 +127,7 @@ resume are the same key on the TV).
 
 Use the TV as a second Hyprland monitor (`omarchy-tv screen extend`), or mirror and stop
 the session. After a successful extend the tab shows the layout and a way to move a window
-to that screen.
+to that screen. Mirroring is an unencrypted stream, so it needs `"castServe": true` in `config.json` (see [CAST.md](CAST.md#ports-and-privacy)); the extended monitor goes through the same stream.
 
 **Camera on the TV** (OmarchyTV 2.23, Android TV): **Start** opens a page in your browser,
 which asks for the webcam and microphone; the TV then asks its owner (Don't allow has the
@@ -252,6 +252,8 @@ this button. It opens no port of its own at any other time. While the bridge run
 listens on 8765 on the LAN; stop it when the TV is set up. The widget stores the bridge's
 pid (mode 0600, checked against `/proc`) so it can stop a bridge it started even after the
 shell restarts, and it never stops one started elsewhere.
+
+The bridge is plain HTTP, and an LG or Samsung TV cannot do Omarchy Link's encryption, so the bridge **does not serve your media folders** (Cinemarchy › Omarchy PC) unless you turn on `"castServe": true` in `config.json`. Without it the TV's list shows a message saying so. Turn it on only on a network you trust: the files then cross the LAN unencrypted.
 
 With the bridge on, Televideo, the Guide, AI LIVE and the night shift work from the bar:
 

@@ -2,6 +2,7 @@ import json, os, sys, tempfile, threading, unittest, urllib.error, urllib.reques
 from unittest import mock
 from http.server import HTTPServer
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "omarchy-link", "lib"))
 from omarchy_tv import webos
 
 
@@ -29,6 +30,51 @@ class WebOSBridgeTest(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+
+class WebOSPlainMediaTest(unittest.TestCase):
+    """The bridge serves PC media as plain HTTP (an LG/Samsung TV cannot do Link's encryption): only if the PC user allowed it."""
+
+    def get(self, path, token="TESTCODE"):
+        srv = HTTPServer(("127.0.0.1", 0), webos.WebOSHandler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            req = urllib.request.Request(f"http://127.0.0.1:{srv.server_port}{path}", headers={"X-Omarchy-Token": token})
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return r.status, json.loads(r.read().decode("utf-8")) if r.headers.get("Content-Type", "").startswith("application/json") else r.read()
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read().decode("utf-8"))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_config_switch_fails_closed(self):
+        from omarchy_link import config
+        for cfg, want in (({}, False), ({"castServe": False}, False), ({"castServe": "yes"}, False), ({"castServe": 1}, False),
+                          ({"castServe": True}, True)):
+            with mock.patch.object(config, "load_config", lambda c=cfg: c):
+                self.assertIs(webos._plain_media_allowed(), want, cfg)
+        with mock.patch.object(config, "load_config", side_effect=OSError("boom")):
+            self.assertFalse(webos._plain_media_allowed())
+
+    def test_media_routes_refuse_by_default(self):
+        with mock.patch.object(webos, "bridge_token", lambda: "TESTCODE"), mock.patch.object(webos, "_plain_media_allowed", lambda: False):
+            code, body = self.get("/v1/media/list?path=")
+            self.assertEqual((code, body["error"]), (403, "plaintext_off"))
+            self.assertIn("unencrypted", body["message"])
+            code, body = self.get("/v1/media/f/sig/Videos/film.mkv")
+            self.assertEqual((code, body["error"]), (403, "plaintext_off"))
+
+    def test_media_list_works_when_the_pc_user_allowed_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            (__import__("pathlib").Path(d) / "clip.mp4").write_bytes(b"0" * 10)
+            env = {"OMARCHY_MEDIA_DIRS": d}
+            with mock.patch.dict(os.environ, env), mock.patch.object(webos, "bridge_token", lambda: "TESTCODE"), \
+                 mock.patch.object(webos, "_plain_media_allowed", lambda: True):
+                code, body = self.get("/v1/media/list?path=")
+                self.assertEqual(code, 200)
+                self.assertNotIn("error", body)
 
 
 class FakeGrokbot:

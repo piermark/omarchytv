@@ -11,7 +11,7 @@ MAY are used as in RFC 2119.
 | | TV (launcher) | PC (Omarchy) |
 |---|---|---|
 | Role | HTTP + WebSocket **server**, TCP **47800** | client |
-| Advertises | mDNS `_omarchytv._tcp` | nothing, opens no port (except an opt-in, temporary, TV-only one for `cast --serve` / `--screen`, §6 Cast) |
+| Advertises | mDNS `_omarchytv._tcp` | nothing, opens no port (except an UNENCRYPTED, temporary, TV-only one that exists only if the PC user turned on `--serve` / `"castServe": true`, for big files, `cast --screen` and `console`; off by default, §6 Cast) |
 | Shows | IP + 6-digit code (logo menu → *Connect Omarchy Linux*) | asks for the code |
 | Holds | paired PCs + tokens (internal storage) | token (`~/.local/state/omarchy-link/pairing.json`, 0600) |
 
@@ -286,6 +286,13 @@ Capability `media:camera-in` (Android 8+ with a WebView). One call at a time; th
 `omarchy-link camera` serves the capture page on `127.0.0.1` behind a random path (Host checked), opens it in the
 browser and relays these three calls. Media goes browser to TV on the LAN, never through omarchy-link, never
 recorded. While the call runs the TV shows a red "camera and mic from the PC" badge.
+
+### The LG / Samsung bridge does not serve media unless the PC user allows it (2.23.2)
+
+`GET /v1/media/list`, `/v1/media/f/…` and `/v1/media/s/…` answer `403 {"error":"plaintext_off","message"}` unless
+`"castServe": true` is set in omarchy-link's `config.json`. The bridge is plain HTTP and webOS/Tizen cannot do the
+encrypted upload, so these bytes would be readable on the LAN. A signed URL issued while the switch was on stops
+working when it is turned off. Nothing the TV sends can turn it on.
 
 ### The LG / Samsung TV's own remote, on the bridge (v2.23)
 
@@ -921,10 +928,20 @@ A new cast replaces the one playing; send `cast_state stopped` for the old one.
 - Send it at least on each state change and every 10 s while playing.
 - The PC stops its temporary server on `ended`, `stopped` or `error`.
 
-**Local files the TV fetches from the PC** (opt-in on the PC, `url` like
+**Local files the TV fetches from the PC** (an UNENCRYPTED mode, off by default; `url` like
 `http://192.168.1.20:41234/cast/<token>/film.mkv`): the PC answers only the TV's address and
 supports `Range` (use it for seeking). The URL works only while the cast lasts. The TV must not
-store it or show it to other apps.
+store it or show it to other apps. These bytes are plain HTTP on the LAN: the Link's encryption does not cover
+them (§9). The PC serves them only when its user turned on `--serve` or `"castServe": true` in `config.json`.
+Nothing the TV sends can turn that on, and the plugin never serves a byte in plaintext otherwise (2.23.2).
+
+**What the PC does when the TV asks for a file of its own** (`media_play`, Cinemarchy › PC folders), and for
+`cast <file>`: a file up to `castUploadMax` goes as an encrypted `PUT /v1/cast/file` (A256GCM-STREAM, §5.1) and
+is cast by its `file` hash, with no port. A bigger file, or a launcher without `cast-upload`, is declined with a
+message (for `media_play`, a `media_list` event with `error` set, which Cinemarchy shows as a row above the folder), unless the PC user allowed unencrypted serving, which is then the
+fallback for that file only. A file that fits is always uploaded encrypted, even when serving is allowed. A live
+screen (`cast --screen`, the TV's mirror request) cannot be uploaded, so it needs the same opt-in, and `console`
+too.
 
 **`POST /v1/cast/control`:** `{action, id?, position?}`, where `id` defaults to the current cast and `seek` takes `position` in seconds. The reply is `{ok:true}`, or `409 {"error":"nothing_playing"}`.
 
@@ -1105,8 +1122,11 @@ during the screensaver (that is when the PC shows "screensaver"), with at most
   (2.13 to 2.23.0 encrypted only the in-memory REST bodies, and only when the TV advertised it. The 2.23.0
   plugin sent cast files and theme ZIPs signed but not sealed, and events with an HMAC only. That is fixed.)
   Still visible to someone on the same Wi-Fi: request paths, query strings, headers, sizes and timing. Cast
-  streams are not part of Link: a URL or a `--serve` stream is fetched by the TV from its source over whatever
-  that source speaks (usually plain HTTP on the LAN, with a one-time URL). No tokens or keys are ever sent.
+  streams are not part of Link: a URL is fetched by the TV from its source over whatever that source speaks. The
+  PC's own plain-HTTP stream (`--serve`: a file too big to upload, `--screen`, and the `console` page) is
+  UNENCRYPTED, readable by anyone who can see the LAN traffic, and exists only when the PC user turned it on
+  (`--serve` or `"castServe": true`, off by default; nothing the TV sends can turn it on). Files within
+  `castUploadMax` never use it (2.23.2). No tokens or keys are ever sent.
   There is no TLS: encryption and authentication both rest on the pairing token, so a LAN attacker who watches
   the pairing sees only the SPAKE2 messages (no offline guessing of the 6-digit code). v2 can add TLS with the TV's
   AndroidKeyStore self-signed certificate. Its SHA-256 would be bound into the

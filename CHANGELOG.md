@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.23.2] — 2026-12-03 (`versionCode 34`; Android TV launcher and the Omarchy Link plugin 2.23.2; webOS, Tizen and the `omarchy-tv` command's version stay 2.23.0)
+
+Security release. It completes the Omarchy plugin marketplace security review
+([#16147](https://github.com/omacom/omarchy-plugin-marketplace/issues/16147)): after 2.23.1 the control messages and
+uploads were encrypted, but the PC could still serve a media file to the TV over plain HTTP by default. Now it never
+does unless you turn that on. The plugin carries the fix and works with the 2.23.1 launcher; the 2.23.2 launcher only
+adds a clearer message (below), so update both when you can.
+
+### Security
+
+- **A file the TV asks for (Cinemarchy › PC folders) is delivered encrypted, or declined.** Until now the PC served
+  such a file over plain HTTP whenever it was larger than 8 MiB, or the TV had no upload capability. Now every file up
+  to the TV's upload limit (64 MiB) goes as the encrypted `A256GCM-STREAM` upload and plays from the TV's disk; a bigger
+  file is declined and Cinemarchy's list says why.
+- **Unencrypted serving exists only as an opt-in of the PC user**: `"castServe": true` in `config.json` or `--serve`.
+  It covers a file too big to upload, `cast --screen` (the screen mirror, a live stream), `omarchy-link console` and
+  `omarchy-tv send`'s big files and local subtitles. Off by default, documented as unencrypted, and nothing the TV
+  sends can enable it. The plugin fails closed: the server classes refuse to start without the explicit opt-in.
+- **The LG/Samsung bridge (`omarchy-tv webos-serve`) serves no media unless the PC user allows it.** Its Cinemarchy
+  routes (`/v1/media/list`, `/f/`, `/s/`) are plain HTTP, and webOS/Tizen cannot do Link's encryption, so they answer
+  `403 plaintext_off` (shown in the TV's list) unless `"castServe": true`. Same single switch. No change to the webOS
+  or Tizen apps was needed.
+- Consequence to know: screen mirroring (including the bar's Mirror button) and `console` now do nothing, with a clear
+  message, until `castServe` is turned on. Files above 64 MiB are declined by default.
+
+### Changed
+
+- **Android launcher**: when the PC declines a file, Cinemarchy's `[!]` row shows the whole reason (it was clipped to 24
+  characters) and a second line (`errorDetail`). The decline works on launcher 2.23.1 too, with a shorter title.
+
+### Compatibility
+
+- Plugin 2.23.2 with a 2.23.1 launcher: everything works (uploads are the same encrypted stream); a declined file shows a short title only.
+- Launcher 2.23.2 with a 2.23.1 plugin: unchanged behaviour (the plugin still serves large files in plaintext, so update the plugin).
+
 ## [2.23.1] — 2026-12-03 (`versionCode 33`; Android TV launcher and the Omarchy Link plugin 2.23.1; webOS, Tizen and `omarchy-tv` stay 2.23.0)
 
 Security release. It brings the Omarchy Link plugin in line with the security review of the Omarchy plugin marketplace

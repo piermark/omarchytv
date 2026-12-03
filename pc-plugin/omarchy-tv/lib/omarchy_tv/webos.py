@@ -40,6 +40,9 @@ AI credit balances, and desktop wallpaper over LAN HTTP with CORS enabled:
   GET /v1/media/f/<sig>/<path>     -> the file, with Range (seek), for the TV's own player; sig = HMAC of the path
                                    with the ask code, so only URLs from an authorised listing work.
   GET /v1/media/s/<sig>/<path>     -> the subtitle as WebVTT (an .srt converted on the fly).
+                                   These media routes are plain HTTP on the LAN (an LG/Samsung TV cannot do
+                                   Omarchy Link's encryption), so they answer 403 "plaintext_off" unless the PC
+                                   user turned on "castServe": true in omarchy-link's config.json (off by default).
   GET /v1/status also carries "liftoff": a running/just finished build or update (omarchy-link liftoff) or null.
 """
 from __future__ import annotations
@@ -122,6 +125,19 @@ def _link_mod(name: str):
         return __import__(f"omarchy_link.{name}", fromlist=[name])   # optional: omarchy-link may not be installed
     except Exception:
         return None
+
+
+def _plain_media_allowed() -> bool:
+    """The PC user's one switch for unencrypted serving ("castServe": true in omarchy-link's config.json). Fails closed."""
+    cast, cfg = _link_mod("cast"), _link_mod("config")
+    try:
+        return bool(cast and cfg and cast.plaintext_allowed(cfg.load_config()))
+    except Exception:
+        return False
+
+
+PLAIN_OFF = ("This PC does not stream media to LG/Samsung TVs: that is plain HTTP on the LAN (unencrypted) and is off. "
+             "Allow it with \"castServe\": true in omarchy-link's config.json.")
 
 
 def _liftoff_public():
@@ -899,6 +915,9 @@ class WebOSHandler(BaseHTTPRequestHandler):
         if not self._authorized():
             self._send_json({"error": "unauthorized"}, 401)
             return
+        if not _plain_media_allowed():
+            self._send_json({"error": "plaintext_off", "message": PLAIN_OFF}, 403)
+            return
         q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
         res = m.listing((q.get("path") or [""])[0])
         key = bridge_token()
@@ -915,6 +934,9 @@ class WebOSHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "not found"}, 404)
             return
         sub, sig, rel = parts[3] == "s", parts[4], urllib.parse.unquote(parts[5])
+        if not _plain_media_allowed():
+            self._send_json({"error": "plaintext_off", "message": PLAIN_OFF}, 403)
+            return
         if not m.verify(bridge_token(), rel, sig):
             self._send_json({"error": "forbidden"}, 403)
             return

@@ -2236,7 +2236,8 @@ public final class LinkServer {
     static JSONObject mediaList(JSONObject d) throws JSONException {
         JSONObject out = new JSONObject().put("path", safeRel(d.optString("path", "")));
         if (d.has("parent") && !d.isNull("parent")) out.put("parent", safeRel(d.optString("parent", "")));
-        if (d.has("error")) out.put("error", printable(d.optString("error", ""), 24));
+        if (d.has("error")) out.put("error", printable(d.optString("error", ""), 60));   // 2.23.2: why a file was not played
+        if (d.has("errorDetail")) out.put("errorDetail", printable(d.optString("errorDetail", ""), 80));
         JSONArray dirs = new JSONArray(), files = new JSONArray();
         JSONArray in = d.optJSONArray("dirs");
         for (int i = 0; in != null && i < in.length() && i < 2000; i++) {

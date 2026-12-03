@@ -1,6 +1,8 @@
 import os, sys, tempfile, unittest
+from unittest import mock
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "omarchy-link" / "lib"))
 from omarchy_tv import send
 
 
@@ -64,6 +66,52 @@ class SendTest(unittest.TestCase):
             i = Path(d, "a.png"); i.write_bytes(b"0")
             self.assertEqual(send.run([str(i)], FakeClient, lambda *_: None), 1)
         self.assertEqual(send.run(["--help"], FakeClient, lambda *_: None), 0)
+
+    def _send(self, args, cfg=None):
+        """Run send with the Link layer stubbed: returns (rc, via_link kwargs or None, FileServer kwargs or None, out)."""
+        seen = {"via": None, "srv": None}
+        def via(c, item, **kw):
+            seen["via"] = dict(kw, item=item); return {"state": "playing"}
+        class Srv:
+            url = "http://h/s"
+            def __init__(self, *a, **kw): seen["srv"] = kw
+            def close(self): pass
+        out = []
+        from omarchy_link import cast, config
+        with mock.patch.object(cast, "via_link", via), mock.patch.object(cast, "FileServer", Srv), \
+             mock.patch.object(config, "load_config", lambda: cfg or {}):
+            rc = send.run(args, FakeClient, out.append)
+        return rc, seen["via"], seen["srv"], out
+
+    def test_local_file_is_encrypted_only_by_default(self):
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d, "clip.mp4"); v.write_bytes(b"0")
+            rc, via, srv, _ = self._send([str(v)])
+            self.assertEqual((rc, via["serve_ok"], srv), (0, False, None))
+            rc, via, _, _ = self._send([str(v), "--serve"])
+            self.assertTrue(via["serve_ok"])
+            rc, via, _, _ = self._send([str(v)], {"castServe": True})
+            self.assertTrue(via["serve_ok"])
+            rc, via, _, _ = self._send([str(v)], {"castServe": "yes"})
+            self.assertFalse(via["serve_ok"])
+
+    def test_local_subtitle_needs_the_opt_in(self):
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d, "clip.mp4"); v.write_bytes(b"0")
+            s = Path(d, "x.srt"); s.write_text("1\n00:00:01,000 --> 00:00:02,000\nhi\n")
+            rc, via, srv, out = self._send([str(v), "--sub", str(s)])
+            self.assertEqual((rc, via, srv), (1, None, None))   # refused before anything is sent
+            self.assertIn("unencrypted", out[-1])
+            rc, via, srv, _ = self._send([str(v), "--sub", str(s), "--serve"])
+            self.assertEqual((rc, srv["opt_in"]), (0, True))
+
+    def test_subtitle_next_to_the_file_is_dropped_not_streamed(self):
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d, "clip.mp4"); v.write_bytes(b"0")
+            Path(d, "clip.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nhi\n")
+            rc, via, srv, out = self._send([str(v)])
+            self.assertEqual((rc, srv), (0, None))
+            self.assertNotIn("subtitle", via["item"])
 
 
 if __name__ == "__main__":

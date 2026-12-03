@@ -32,6 +32,21 @@ public class MediaListTest {
     }
 
     @Test
+    public void declineReasonIsShownButBounded() throws Exception {
+        JSONObject in = new JSONObject().put("path", "Video")
+                .put("error", "Not played: too big").put("errorDetail", "Over the encrypted-link limit; see castServe")
+                .put("dirs", new JSONArray()).put("files", new JSONArray());
+        JSONObject out = LinkServer.mediaList(in);
+        assertEquals("Not played: too big", out.getString("error"));
+        assertEquals("Over the encrypted-link limit; see castServe", out.getString("errorDetail"));
+        String longText = new String(new char[500]).replace('\0', 'x') + "\u0007";
+        JSONObject clipped = LinkServer.mediaList(new JSONObject().put("path", "").put("error", longText).put("errorDetail", longText));
+        assertEquals(60, clipped.getString("error").length());
+        assertEquals(80, clipped.getString("errorDetail").length());
+        assertFalse(LinkServer.mediaList(new JSONObject().put("path", "")).has("errorDetail"));
+    }
+
+    @Test
     public void safeRelRefusesEscapes() {
         assertEquals("", LinkServer.safeRel("../x"));
         assertEquals("", LinkServer.safeRel("/abs"));
