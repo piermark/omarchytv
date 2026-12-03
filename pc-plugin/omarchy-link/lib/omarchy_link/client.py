@@ -27,6 +27,13 @@ def _hp(host: str, port: int) -> str:
 # PUT /v1/themes/<name>: a theme ZIP, streamed to disk on the TV like a cast file
 STREAMED_THEME = re.compile(r"^/v1/themes/[^/?#]+$")
 
+
+class FileBody:
+    """A file to upload without loading it: the request encrypts it chunk by chunk from disk (64 KiB in memory)."""
+
+    def __init__(self, path: str, size: int):
+        self.path, self.size = str(path), int(size)
+
 class LinkError(Exception):
     def __init__(self, message: str, status: int = 0, code: str = ""):
         super().__init__(message)
@@ -139,19 +146,27 @@ class Client:
         if streamed and crypto.ENC_STREAM_CAP not in self._caps():
             raise LinkError("this TV's OmarchyTV launcher cannot receive encrypted files yet: update it to 2.23.1 or "
                             "newer (files and theme ZIPs are never sent unencrypted)", 0, "enc_required")
-        body = raw if raw is not None else (json.dumps(payload).encode() if payload is not None else b"")
+        from_disk = isinstance(raw, FileBody)
+        if from_disk and not streamed:
+            raise ValueError("only streamed uploads can be sent from a file")
+        body = raw if (raw is not None and not from_disk) else (json.dumps(payload).encode() if payload is not None else b"")
         ts = int(time.time()) + self.skew
         nonce = crypto.b64u(os.urandom(16))
         headers = {"User-Agent": USER_AGENT}
         if streamed:
             # The TV writes these to disk as they arrive, so they go as 64 KiB AES-GCM chunks (crypto.seal_stream):
             # one pass hashes the ciphertext for the signature, a second sends it; memory stays at one chunk.
-            size = len(body)
+            source, size = (raw.path, raw.size) if from_disk else (body, len(body))
             wire_sha = hashlib.sha256()
-            for part in crypto.seal_stream(self.token, nonce, body, size):
-                wire_sha.update(part)
+            try:
+                for part in crypto.seal_stream(self.token, nonce, source, size):
+                    wire_sha.update(part)
+            except ValueError as e:   # the file changed size between the check and the read
+                raise LinkError(f"upload aborted: {e}", 0, "bad_upload") from e
+            except OSError as e:
+                raise LinkError(f"cannot read the file to send: {e}", 0, "bad_upload") from e
             auth, nonce = crypto.sign_request_sha(self.token, self.pc_id, method, path, wire_sha.hexdigest(), ts, nonce)
-            send_body = crypto.seal_stream(self.token, nonce, body, size)
+            send_body = crypto.seal_stream(self.token, nonce, source, size)
             headers.update({crypto.ENC_HEADER: crypto.ENC_STREAM_ALG, "Content-Length": str(crypto.stream_wire_len(size)),
                             "Content-Type": content_type})
         else:

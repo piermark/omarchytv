@@ -43,6 +43,9 @@ NATIVE_KEYS = KEYS - {"notifications", "sleep_lock"} | {"input", "info", "channe
 # v2.23 an LG / Samsung TV's own remote through the bridge (omarchy-tv native): no notifications or blanking there
 # power / sleep / wakeup: not in the protocol (PROTOCOL.md §4 "never"), so the bar never sends them
 
+MAX_PLAY_WORKERS = 4   # files the TV may have in flight at once (each worker waits for its playback to end)
+_PLAY_WORKERS = threading.BoundedSemaphore(MAX_PLAY_WORKERS)
+
 
 class Session:
     def __init__(self, out=sys.stdout):
@@ -634,6 +637,11 @@ class Session:
             return
         from . import cast   # noqa: PLC0415 - only when the TV asks for a file
         client = self.client
+        # A worker waits for its playback to end, so the TV cannot pile them up: past MAX_PLAY_WORKERS it is declined.
+        if not _PLAY_WORKERS.acquire(blocking=False):
+            self.log(f"media play {p.name}: too many files in flight, declined")
+            self._decline_media(str(data.get("path", "")), "Not played: busy", "Too many files at once; try again soon")
+            return
 
         def run():
             try:
@@ -649,10 +657,18 @@ class Session:
                 # The TV's list row clips the title at about 24 characters and the detail at about 45.
                 short = {"too_large": ("Not played: too big", "Over the encrypted-link limit; see castServe"),
                          "no_encrypted_upload": ("Not played: old TV app", "Update the TV app to 2.23.1 or newer"),
-                         "serve_needed": ("Not played: HTTP is off", "Plain HTTP is off: castServe on the PC")}
+                         "serve_needed": ("Not played: HTTP is off", "Plain HTTP is off: castServe on the PC"),
+                         "busy": ("Not played: busy", "Another file is still being sent; try again soon"),
+                         "bad_upload": ("Not played: send failed", "The file changed or the TV refused it")}
                 if isinstance(e, cast.CastError) and e.code in short:   # the full reason is in the log line above
                     self._decline_media(str(data.get("path", "")), *short[e.code])
-        threading.Thread(target=run, daemon=True).start()
+            finally:
+                _PLAY_WORKERS.release()
+        try:
+            threading.Thread(target=run, daemon=True).start()
+        except BaseException:
+            _PLAY_WORKERS.release()
+            raise
 
     def _decline_media(self, path: str, text: str, detail: str = "") -> None:
         """Say why a file was not played, in Cinemarchy's own list (a media_list with `error`, and optionally

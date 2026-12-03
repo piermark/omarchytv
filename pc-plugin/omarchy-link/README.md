@@ -81,8 +81,8 @@ an older TV keeps working as before.
   (`omarchy-tv webos-serve`) listens on port **8765 only while it runs**, and it starts only from the bar's
   LG · Samsung button. The bar keeps its pid (0600, checked against `/proc`) so it can stop a bridge it started
   even after the shell restarted, and never touches one started elsewhere. The PC serves no media in plaintext:
-  files, whether you send them or the TV asks for them, go as encrypted uploads, or are declined when too big for
-  that. Only if you turn on `"castServe": true` (or pass `--serve`) does it open a temporary, TV-only plain-HTTP
+  files, whether you send them or the TV asks for them, go as encrypted uploads (at most 64 MiB, size checked before
+  the file is read, streamed from disk in 64 KiB pieces, one upload at a time), or are declined when too big or busy. Only if you turn on `"castServe": true` (or pass `--serve`) does it open a temporary, TV-only plain-HTTP
   port, for a big file, `--screen` or `console`: off by default, documented as unencrypted.
 - What the TV still cannot do (typing into other apps' fields on Android TV, arrows on Android 12 and older,
   the PC as a webcam for Meet or Zoom on the TV, power, and the rest) is listed with what the TV would need in

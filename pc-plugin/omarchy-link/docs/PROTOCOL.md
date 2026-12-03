@@ -55,7 +55,11 @@ mDNS and updates its stored address. The token stays valid.
   only for the mock. Anything else gets `403 {"error":"not_lan"}`, then the
   connection closes. The TV SHOULD bind to the LAN address, not every interface.
 - Size caps: JSON bodies 64 KiB, wallpaper 8 MiB, cast uploads `castUploadMax` (Status; 64 MiB
-  suggested, 256 MiB at most), WebSocket messages 1 MiB.
+  suggested, 256 MiB at most; `castUploadMax` bounds the request body, i.e. the file plus 16 bytes per 64 KiB chunk), WebSocket messages 1 MiB.
+- The PC bounds its own uploads too (2.23.2, plugin refreshed): it `stat()`s the file before reading a byte and sends at most
+  `min(64 MiB, what castUploadMax allows)`; only one encrypted upload runs at a time per process (another request
+  is declined at once as `busy`, never queued or buffered); the file is encrypted from disk in 64 KiB chunks, so
+  memory stays at one chunk whatever the size; and the TV can have at most four `media_play` requests in flight.
   Larger requests get `413`.
 - Rate limits per peer IP: `pair/*` 1 request per 2 s. Authenticated requests
   20/s. `PUT /v1/wallpaper` 1 per 10 s. `PUT /v1/widgets`, `PUT /v1/ai` and
@@ -936,7 +940,7 @@ them (§9). The PC serves them only when its user turned on `--serve` or `"castS
 Nothing the TV sends can turn that on, and the plugin never serves a byte in plaintext otherwise (2.23.2).
 
 **What the PC does when the TV asks for a file of its own** (`media_play`, Cinemarchy › PC folders), and for
-`cast <file>`: a file up to `castUploadMax` goes as an encrypted `PUT /v1/cast/file` (A256GCM-STREAM, §5.1) and
+`cast <file>`: a file up to the PC's limit (`min(64 MiB, castUploadMax)`, checked with `stat()` before any read) goes as an encrypted `PUT /v1/cast/file` (A256GCM-STREAM, §5.1) and
 is cast by its `file` hash, with no port. A bigger file, or a launcher without `cast-upload`, is declined with a
 message (for `media_play`, a `media_list` event with `error` set, which Cinemarchy shows as a row above the folder), unless the PC user allowed unencrypted serving, which is then the
 fallback for that file only. A file that fits is always uploaded encrypted, even when serving is allowed. A live

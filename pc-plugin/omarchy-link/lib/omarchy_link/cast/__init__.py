@@ -34,11 +34,19 @@ import urllib.parse
 from pathlib import Path
 
 from .. import config, netcheck
+from .. import crypto
+from ..client import FileBody
 
 KINDS = ("url", "youtube", "video", "audio", "image", "text")
 TEXT_MAX = 32 * 1024
 TITLE_MAX = 200
 UPLOAD_MAX_DEFAULT = 64 << 20
+# What this PC itself will send as an encrypted upload, whatever the TV says it accepts (checked with stat() before
+# any byte is read), and how many uploads run at once in this process. The body is encrypted from disk in 64 KiB
+# chunks, so memory stays at one chunk; the cap and the slot bound time, TV disk and bandwidth.
+SEND_MAX = 64 << 20
+MAX_UPLOADS = 1
+_upload_slots = threading.BoundedSemaphore(MAX_UPLOADS)
 END_STATES = {"ended", "stopped", "error"}
 YOUTUBE = re.compile(r"^https?://(?:www\.|m\.|music\.)?(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|live/|embed/)"
                      r"|youtu\.be/)([A-Za-z0-9_-]{11})")
@@ -97,6 +105,12 @@ def text_item(text: str, title: str | None = None) -> dict:
     return {"kind": "text", "text": data, "title": (title or data.strip().splitlines()[0])[:TITLE_MAX]}
 
 
+def _read_head(p: Path) -> bytes:
+    """At most TEXT_MAX bytes + 4 of a file (a text card never shows more), never the whole file."""
+    with open(p, "rb") as f:
+        return f.read(TEXT_MAX + 4)
+
+
 def classify(target: str, kind: str | None = None, title: str | None = None, position=None,
              allow_text: bool = False) -> dict:
     """A link, a local file, or (allow_text) plain text -> the item we send."""
@@ -104,7 +118,7 @@ def classify(target: str, kind: str | None = None, title: str | None = None, pos
         raise CastError(f"unknown kind {kind!r}; one of: {', '.join(KINDS)}", "bad_request")
     if kind == "text":
         p = Path(target).expanduser()
-        return text_item(p.read_text(errors="replace") if p.is_file() else target, title or (p.name if p.is_file() else None))
+        return text_item(_read_head(p).decode("utf-8", "replace") if p.is_file() else target, title or (p.name if p.is_file() else None))
     s = (target or "").strip()
     if not s:
         raise CastError("nothing to send", "bad_request")
@@ -139,7 +153,7 @@ def classify(target: str, kind: str | None = None, title: str | None = None, pos
         mime = mimetypes.guess_type(p.name)[0] or ""
         k = kind or _kind_for(mime) or ("text" if p.suffix.lower() in TEXT_EXT or mime.startswith("text/") else None)
         if k == "text":
-            return text_item(p.read_bytes()[:TEXT_MAX].decode("utf-8", "replace"), title or p.name)
+            return text_item(_read_head(p).decode("utf-8", "replace"), title or p.name)
         if not k:
             raise CastError(f"{p.name}: not a video, audio, image or text file", "unsupported_kind")
         item = {"kind": k, "path": str(p), "mime": mime or "application/octet-stream", "size": p.stat().st_size,
@@ -492,6 +506,42 @@ def screen_item(cfg: dict) -> dict:
 
 
 # ------------------------------------------------------------------ route 2: OmarchyTV Link
+def upload_limit(caps: dict) -> int:
+    """File bytes this PC will upload: its own cap or the TV's, whichever is smaller. The TV's castUploadMax bounds the
+    request body, which is the file plus a 16-byte tag per 64 KiB chunk, so the file itself may be a little smaller."""
+    whole, rest = divmod(max(0, int(caps["uploadMax"])), crypto.STREAM_CHUNK + crypto.TAG)
+    tv_file = whole * crypto.STREAM_CHUNK + max(0, rest - crypto.TAG)
+    return min(SEND_MAX, tv_file)
+
+
+class upload_slot:
+    """One encrypted upload at a time per process; another request is declined at once, never queued or buffered."""
+
+    def __enter__(self):
+        if not _upload_slots.acquire(blocking=False):
+            raise CastError("another file is still being sent to the TV; try again when it has finished", "busy")
+        return self
+
+    def __exit__(self, *exc):
+        _upload_slots.release()
+        return False
+
+
+def _sha256_file(path: str, size: int) -> str:
+    """SHA-256 of a file read in 64 KiB pieces; refuses a file that is not `size` bytes any more."""
+    h, left = hashlib.sha256(), size
+    with open(path, "rb") as f:
+        while left > 0:
+            part = f.read(min(65536, left))
+            if not part:
+                break
+            h.update(part)
+            left -= len(part)
+        if left or f.read(1):
+            raise CastError(f"{Path(path).name} changed while it was being sent", "bad_upload")
+    return h.hexdigest()
+
+
 def link_caps(status: dict) -> dict:
     caps = status.get("capabilities") or []
     return {"cast": "cast" in caps, "upload": "cast-upload" in caps,
@@ -524,13 +574,18 @@ def via_link(client, item: dict, serve_ok: bool = False, wait: bool = False, out
                             lifetime=lifetime, opt_in=serve_ok)
         body["url"] = server.url
     elif item.get("path"):
-        size = item["size"]
-        # Encrypted first, always: whatever the TV accepts goes as an encrypted upload, even when serving is allowed.
-        if caps["upload"] and size <= caps["uploadMax"]:
-            data = Path(item["path"]).read_bytes()
-            sha = hashlib.sha256(data).hexdigest()
-            r = client.request("PUT", "/v1/cast/file", raw=data, content_type=item["mime"],
-                               timeout=max(30.0, len(data) / (1 << 20) * 2))
+        try:
+            size = os.stat(item["path"]).st_size   # the size checked below is the file's size now, before any read
+        except OSError as e:
+            raise CastError(f"{Path(item['path']).name}: cannot read it ({e.strerror or e})", "no_such_file") from e
+        body["size"] = size
+        limit = upload_limit(caps)
+        # Encrypted first, always: whatever fits goes as an encrypted upload, even when serving is allowed.
+        if caps["upload"] and size <= limit:
+            with upload_slot():
+                sha = _sha256_file(item["path"], size)
+                r = client.request("PUT", "/v1/cast/file", raw=FileBody(item["path"], size), content_type=item["mime"],
+                                   timeout=max(30.0, size / (1 << 20) * 2))
             if r.get("file") != sha:
                 raise CastError("the TV stored a different file", "bad_upload")
             body["file"] = sha
@@ -543,9 +598,9 @@ def via_link(client, item: dict, serve_ok: bool = False, wait: bool = False, out
                             "(update it to 2.23.1 or newer). Streaming it from this PC is unencrypted and is off; "
                             "allow it with --serve or \"castServe\": true in config.json", "no_encrypted_upload")
         else:
-            mb = lambda n: f"{n / (1 << 20):.0f} MiB"
-            raise CastError(f"{Path(item['path']).name} is {mb(size)}; the TV accepts up to {mb(caps['uploadMax'])} over "
-                            "the encrypted link. Streaming a bigger file from this PC is unencrypted and is off; allow "
+            mb = lambda n: f"{n / (1 << 20):.2f} MiB".replace(".00 ", " ")
+            raise CastError(f"{Path(item['path']).name} is {mb(size)}; at most {mb(limit)} can go over the encrypted "
+                            "link (this PC's limit, or the TV's if lower). Streaming a bigger file from this PC is unencrypted and is off; allow "
                             "it with --serve or \"castServe\": true in config.json (a temporary port, for the TV only, "
                             "closed after playback)", "too_large")
     events = client.events() if (server or wait) else None
