@@ -89,6 +89,7 @@ All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/re
 - **Unencrypted serving is an opt-in of the PC user** (`"castServe": true` in Omarchy Link's `config.json`, or `--serve`), off by default, documented as unencrypted: files above 64 MiB, the screen mirror, `omarchy-link console`, big files and local subtitles of `omarchy-tv send`, and the LG/Samsung bridge's media routes. Nothing the TV sends can turn it on.
 - **Heads-up**: the screen mirror and files above 64 MiB are therefore off until you turn `castServe` on.
 - **The launcher** shows the whole reason when the PC declines a file (it was clipped to 24 characters).
+- **Plugin refreshed on 3 December 2026 (same 2.23.2 number):** the PC now checks a file's size against its own 64 MiB cap before reading it, sends one encrypted file at a time, and encrypts from disk in 64 KiB chunks instead of loading the whole file (the marketplace review's follow-up). Launcher and APK unchanged.
 - I checked it on the Android TV emulator with the traffic captured: a 12 MiB film chosen on the TV plays through the encrypted upload with none of its bytes on the wire, and a 72 MiB one is declined with nothing sent. Reports from real TVs are welcome as GitHub issues.
 
 ---
