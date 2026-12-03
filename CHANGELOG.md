@@ -2,7 +2,9 @@
 
 ## [2.23.1] — 2026-12-03 (`versionCode 33`; Android TV launcher and the Omarchy Link plugin 2.23.1; webOS, Tizen and `omarchy-tv` stay 2.23.0)
 
-Security release, for the Omarchy plugin marketplace review (#16147).
+Security release. It brings the Omarchy Link plugin in line with the security review of the Omarchy plugin marketplace
+([#16147](https://github.com/omacom/omarchy-plugin-marketplace/issues/16147)): encryption is mandatory, file and theme uploads are encrypted, and the plugin's runtime directory
+is safe. The launcher and the plugin change together, so **update the TV and the plugin together** (TV first).
 
 ### Security
 
@@ -31,6 +33,7 @@ Security release, for the Omarchy plugin marketplace review (#16147).
 
 ### Compatibility
 
+- Update the TV and the plugin together: the review fixes (#16147) need both sides.
 - Plugin 2.23.1 with a launcher older than 2.23.1: REST calls work from 2.13 on; cast files, theme ZIPs and the event
   socket are refused with "update the TV to 2.23.1" (never sent in the clear). Before 2.13 nothing works.
 - Launcher 2.23.1 with a plugin from 2.12 to 2.23.0: unchanged.
