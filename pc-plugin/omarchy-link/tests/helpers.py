@@ -12,6 +12,7 @@ TMP = Path(tempfile.mkdtemp(prefix="omarchy-link-test-")).resolve()
 HOME = TMP / "home"
 os.environ.update(HOME=str(HOME), XDG_RUNTIME_DIR=str(TMP / "run"), XDG_CONFIG_HOME=str(HOME / ".config"),
                   XDG_STATE_HOME=str(HOME / ".local/state"), XDG_CACHE_HOME=str(HOME / ".cache"))
+(TMP / "run").mkdir(mode=0o700)   # a real XDG_RUNTIME_DIR exists and is 0700 (config checks it)
 os.environ.pop("OMARCHY_LINK_MDNS", None)
 # Hermetic: the real AI CLIs (and cast/recorder/clipboard tools) installed on this machine (claude, codex, ...) must never run in tests.
 # Running one in the fake HOME makes it write ~/.claude.json, which then reads as "signed in" for

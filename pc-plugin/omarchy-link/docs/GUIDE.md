@@ -281,10 +281,10 @@ unsigned manifest: those calls say so, the rest works. `omarchy-tv native forget
 - Pairing uses a single-use 6-digit code with SPAKE2: no offline guessing, and 5 attempts
   per code.
 - Every request, response and event is authenticated (HMAC with the pairing token),
-  timestamped and replay-protected. REST bodies can also be encrypted (AES-256-GCM) when
-  `python-cryptography` is installed and the TV advertises it. See
-  [PROTOCOL.md](PROTOCOL.md) §9 for what is not encrypted (paths, headers, file uploads,
-  WebSocket events and cast streams).
+  timestamped and replay-protected. Since 2.23.1 all bodies are also encrypted (AES-256-GCM) and
+  there is no plaintext fallback: REST bodies, file uploads (cast files, theme ZIPs) and WebSocket events.
+  `python-cryptography` is required, and the TV must run the launcher 2.23.1 or newer for files and events.
+  See [PROTOCOL.md](PROTOCOL.md) §5.1 and §9 for what is still visible (paths, headers, sizes, cast streams).
 - The TV cannot run commands on the PC. “PC” shortcuts are ids mapped to commands you
   wrote, and they ask for confirmation by default.
 - The six-digit pairing code and the LG/Samsung ask code are never shown whole in the

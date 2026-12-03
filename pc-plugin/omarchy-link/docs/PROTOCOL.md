@@ -48,7 +48,8 @@ mDNS and updates its stored address. The token stays valid.
 ## 3. Transport and limits
 
 - HTTP/1.1 and RFC 6455 WebSocket on the same port. JSON is UTF-8. No TLS in v1
-  (see §9). Every message that needs integrity is MACed.
+  (see §9). Every message is MACed, and since 2.23.1 every authenticated body is also encrypted
+  with AES-256-GCM (§5.1).
 - The TV MUST accept connections only from its own subnet (check the peer
   address against the active network's `LinkProperties` prefix). Loopback is
   only for the mock. Anything else gets `403 {"error":"not_lan"}`, then the
@@ -156,6 +157,40 @@ X-OTV-Sig: b64u(HMAC-SHA256(token, "OTV1-R\n" + nonce + "\n" + status + "\n" + h
 
 The PC rejects unsigned or badly signed answers, so a spoofed TV cannot report
 fake status or swallow commands.
+
+### 5.1 Encryption (mandatory for the PC since 2.23.1)
+
+The PC never sends or accepts a plaintext body on an authenticated request. There is no switch and no fallback:
+without `python-cryptography` it refuses to pair or talk (`crypto_missing`), and a TV that cannot decrypt gets
+nothing (`enc_required`). `GET /v1/info` and the pairing messages carry no token or secret and stay as they are.
+`enc_key = HKDF-SHA256(token, salt = "OTV1 enc salt", info = "OTV1 enc", 32)`.
+
+| What | Header | Format | AAD |
+|---|---|---|---|
+| JSON and small bodies (requests), and every non-empty answer | `X-OTV-Enc: A256GCM` | `iv(12) \|\| ciphertext \|\| tag(16)` | request `"OTV1-E\n" + nonce`, answer `"OTV1-E-R\n" + nonce` |
+| `PUT /v1/cast/file`, `PUT /v1/themes/<name>` (streamed to disk on the TV) | `X-OTV-Enc: A256GCM-STREAM` | 64 KiB chunks, see below | per chunk |
+| WebSocket text frames (§7) | `X-OTV-Enc: A256GCM` on the upgrade, echoed by the TV | `"e1 " + b64u(iv \|\| ct \|\| tag)` | `"OTV1-WS-E\n" + "pc" or "tv"` |
+
+The HMAC (§5) signs the bytes on the wire, i.e. the ciphertext, so the TV authenticates a request before it
+decrypts anything.
+
+**Streamed uploads.** Key: `HKDF-SHA256(token, "OTV1 enc salt", "OTV1 enc stream\n" + nonce, 32)` (one key per request).
+The plaintext of length `L` is cut into `n = max(1, ceil(L / 65536))` chunks of 64 KiB (the last one shorter).
+Chunk `i` is sent as `AES-GCM(key, iv = i as 12 bytes big-endian, chunk, aad = "OTV1-ES\n" + i + "\n" + ("last" if i = n-1 else "more"))`,
+so the body is `L + 16·n` bytes and `Content-Length` is exactly that. The signature's body hash is `SHA-256` of the
+ciphertext body. The TV streams to disk (memory: one chunk), authenticates and decrypts each chunk as it arrives,
+and deletes the file if any chunk fails, if the last chunk is not flagged `last`, or if the length does not fit.
+The counter IV and the `last` flag stop truncation, reordering and splicing.
+
+**Capabilities (`GET /v1/status`).** `enc-a256gcm` (bodies), `enc-a256gcm-stream` (streamed uploads), `enc-ws`
+(events). A launcher older than 2.23.1 lacks the last two: the PC refuses to upload files and to open the event
+socket on it, rather than send them in the clear. A launcher older than 2.13 lacks all three: the PC refuses every
+call. Update the launcher.
+
+**Launcher side.** The launcher still accepts an unencrypted body from a *signed* client that sends no
+`X-OTV-Enc` header (the Android phone companion's wallpaper/banner/theme uploads and third-party clients). That is
+a launcher policy, not something the plugin does, and it never answers an unencrypted request with an encrypted
+body. The plugin never sends such a request.
 
 ## 6. Endpoints
 
@@ -1002,7 +1037,11 @@ X-OTV-Sig:   b64u(HMAC(token, "OTV1-R\n" + clientNonce + "\n101\n" + hex(SHA256(
 ```
 
 Session key: `ks = HMAC(token, "OTV1-WS\n" + clientNonce + "\n" + serverNonce)`.
-Every text frame in either direction is
+Since 2.23.1 the PC asks for `X-OTV-Enc: A256GCM` on the upgrade, the TV echoes it, and every text frame in
+either direction is encrypted (§5.1): `"e1 " + b64u(iv || AES-256-GCM(wsEncKey, payload) || tag)` with
+`wsEncKey = HKDF-SHA256(ks, "OTV1 ws enc salt", "OTV1 ws enc", 32)` and AAD `"OTV1-WS-E\n" + ("pc" | "tv")`.
+The PC closes the socket if the TV does not echo the header, and drops a frame that is not `e1`. (Launchers
+before 2.23.1 send `b64u(HMAC(ks, payload)) + " " + payload`, the form below, which the PC no longer accepts.)
 
 ```
 b64u(HMAC(ks, payload)) + " " + payload        payload = {"seq":n,"type":"…","data":{…}}
@@ -1058,19 +1097,24 @@ during the screensaver (that is when the PC shows "screensaver"), with at most
 
 ## 9. Security notes and limits of v1
 
-- **Authenticated everywhere, encrypted only in part.** Integrity and authenticity hold
-  for every request, response and event (HMAC-SHA256 with the pairing token, timestamp,
-  nonce). Since 2.13, REST bodies can also be encrypted: the TV advertises `enc-a256gcm`
-  in `/v1/status` capabilities, and a PC with `python-cryptography` then sends
-  `X-OTV-Enc: A256GCM` and seals the body with AES-256-GCM (key = HKDF of the token,
-  AAD bound to the request nonce and direction; the HMAC signs the ciphertext). The TV
-  seals the response the same way. `OMARCHY_LINK_ENCRYPT=0` turns it off.
-  Not encrypted, so readable by someone on the same Wi-Fi: request paths, headers and
-  query strings, bodies when the PC lacks `python-cryptography`, file uploads (themes,
-  wallpapers), WebSocket event frames (pane text, telemetry and AI `ask`/`answer` text),
-  and cast streams. No tokens or keys are ever sent. v2 can add TLS with the TV's
+- **Authenticated and encrypted.** Integrity and authenticity hold for every request, response and event
+  (HMAC-SHA256 with the pairing token, timestamp, nonce). Since 2.23.1 the confidentiality of the bodies is
+  mandatory on the PC side (§5.1): JSON bodies and answers, file uploads (cast files, theme ZIPs, wallpaper) and
+  WebSocket events (pane text, telemetry, AI `ask`/`answer` text) are all AES-256-GCM with keys derived from
+  the pairing token. The PC has no plaintext mode and no fallback; it refuses a launcher that cannot decrypt.
+  (2.13 to 2.23.0 encrypted only the in-memory REST bodies, and only when the TV advertised it. The 2.23.0
+  plugin sent cast files and theme ZIPs signed but not sealed, and events with an HMAC only. That is fixed.)
+  Still visible to someone on the same Wi-Fi: request paths, query strings, headers, sizes and timing. Cast
+  streams are not part of Link: a URL or a `--serve` stream is fetched by the TV from its source over whatever
+  that source speaks (usually plain HTTP on the LAN, with a one-time URL). No tokens or keys are ever sent.
+  There is no TLS: encryption and authentication both rest on the pairing token, so a LAN attacker who watches
+  the pairing sees only the SPAKE2 messages (no offline guessing of the 6-digit code). v2 can add TLS with the TV's
   AndroidKeyStore self-signed certificate. Its SHA-256 would be bound into the
   SPAKE2 transcript (`LP("cert:"+fp)`), so pinning would come with pairing.
+- **Runtime files.** The per-user runtime directory (`$XDG_RUNTIME_DIR/omarchy-link-<uid>`, or under the system
+  temp dir if `$XDG_RUNTIME_DIR` is not an absolute, real, 0700 directory of yours) is created `0700`, checked
+  with `lstat` (a real directory, not a symlink, owned by you) and tightened through an `O_NOFOLLOW`
+  descriptor. If it is anything else the plugin refuses to use it and writes nothing (fail closed).
 - This section covers Omarchy Link (Android TV). The LG webOS / Samsung Tizen bridge
   (`omarchy-tv webos serve`) is plain HTTP with a static ask code in the
   `X-Omarchy-Token` header: no encryption and no per-request signing.

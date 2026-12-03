@@ -204,7 +204,7 @@ The Grok Bot on the TV talks to Tom Ballard's Agent Desktop (v0.3.3) on the PC; 
 
 ## 5. Security in one screen
 
-- **Pairing**: the paired PC signs every request (OTV1) and encrypts it when python-cryptography is installed.
+- **Pairing**: the paired PC signs every request (OTV1) and, since 2.23.1, always encrypts it (AES-256-GCM, python-cryptography required, no plaintext fallback), uploads and events included.
 - **App tokens**: kept on the TV only as a SHA-256 hash. Their scope is enforced by the TV. Revoking one closes its
   live stream at once. At most 16.
 - **LAN only by default**: the tailnet needs both switches (TV and PC), and the internet is reached only through

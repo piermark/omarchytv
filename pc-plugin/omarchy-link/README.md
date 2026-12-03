@@ -129,7 +129,8 @@ omarchy-link hook add
 The widget sits on the right of the bar by default; move it from the bar settings. Every release also ships
 `omarchy-link-<version>.tar.gz` with the same folder.
 
-Requirements: Omarchy 4.5, `python3` (standard library only), `ffmpeg` or ImageMagick for the wallpaper,
+Requirements: Omarchy 4.5, `python3` with the `python-cryptography` package (the plugin
+refuses to run without it, it never falls back to plaintext), `ffmpeg` or ImageMagick for the wallpaper,
 `playerctl` (optional, for "now playing"). All of these ship with Omarchy. The plugin opens no
 port and needs no firewall change, except port 8765 while you have started the LG / Samsung
 bridge from its button. See the [usage guide](docs/GUIDE.md) for the full list (Android TV vs
@@ -291,10 +292,15 @@ Keys, when you choose to use API providers, are referenced (`env:NAME`, `file:PA
 - The TV is the server and the PC the client. Omarchy's default-deny firewall stays as it is.
 - Pairing uses a single-use 6-digit code with SPAKE2: no offline guessing, and 5 attempts per code.
 - Every request, response and event is authenticated (HMAC with the pairing token), timestamped
-  and replay-protected. Since 2.13, REST request and response bodies are also encrypted (AES-256-GCM)
-  when `python-cryptography` is installed and the TV advertises `enc-a256gcm`. Paths, headers, file
-  uploads, WebSocket events (including AI questions and answers) and cast streams are not encrypted
-  (see PROTOCOL.md §9).
+  and replay-protected. Since 2.23.1 everything the PC sends or accepts after pairing is also encrypted
+  with AES-256-GCM, and it is not optional: REST bodies and answers, uploaded cast files and theme ZIPs
+  (streamed in 64 KiB authenticated chunks) and WebSocket events (including AI questions and answers). There
+  is no plaintext mode and no downgrade: with a launcher older than 2.23.1 the plugin refuses to upload
+  files or open the event socket, and tells you to update the TV. Request paths, headers, sizes and timing
+  are still visible on the LAN, and there is no TLS (see PROTOCOL.md §5.1 and §9). Cast streams (`--serve`,
+  URLs) are fetched by the TV from their source and are not part of Link.
+- Runtime files (locks, liftoff state) live in a `0700` directory that is checked with `lstat` (a real
+  directory, yours, not a symlink); if it is not, the plugin refuses to use it.
 - The TV can't run commands on the PC. "PC" shortcuts are ids mapped to commands you wrote, and
   they ask for confirmation by default. The assistant runs AI CLIs with tools and MCP off, in an empty temp dir.
 - The pairing code and the LG/Samsung ask code are never shown whole in the widget (two characters, then dots).

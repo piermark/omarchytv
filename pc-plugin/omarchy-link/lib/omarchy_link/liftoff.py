@@ -54,8 +54,10 @@ def _write(state: dict) -> None:
 
 def read_state() -> dict | None:
     try:
+        if STATE_FILE.parent == config.RUNTIME_DIR:
+            config.runtime_dir()   # never read state out of a directory that is not ours and 0700
         return json.loads(STATE_FILE.read_text())
-    except (OSError, ValueError):
+    except (OSError, ValueError, config.UnsafeRuntimeDir):
         return None
 
 

@@ -37,6 +37,13 @@ def _conn(host: str, port: int, timeout: float) -> http.client.HTTPConnection:
     return http.client.HTTPConnection(host, port, timeout=timeout)
 
 
+def _require_crypto() -> None:
+    try:
+        crypto.require_aes()
+    except crypto.CryptoUnavailable as e:
+        raise LinkError(str(e), 0, "crypto_missing") from e
+
+
 def probe(host: str, port: int, timeout: float = 3.0) -> dict:
     """Unauthenticated GET /v1/info (manual-IP fallback)."""
     c = _conn(host, port, timeout)
@@ -86,6 +93,7 @@ def _post_plain(host: str, port: int, path: str, payload: dict, timeout: float =
 
 def pair(host: str, port: int, code: str, pc_id: str, pc_name: str) -> dict:
     """SPAKE2 pairing. Returns the TV record to store (includes the token)."""
+    _require_crypto()   # a pairing we could never use without encryption is not worth making
     a = crypto.PcPairing(code, pc_id)
     start = _post_plain(host, port, "/v1/pair/start", {
         "protocol": PROTOCOL, "pcId": pc_id, "pcName": pc_name, "t": crypto.b64u(a.message()),
@@ -112,37 +120,51 @@ class Client:
     """Authenticated client for one paired TV."""
 
     def __init__(self, tv: dict, pc_id: str, strict_subnet: bool = True):
+        _require_crypto()
         self.tv = tv
         self.pc_id = pc_id
         self.host, self.port = tv["address"], int(tv.get("port", 47800))
         self.token = base64.b64decode(tv["token"])
         self.skew = 0
-        # None = not known yet; set from /v1/status capabilities. OMARCHY_LINK_ENCRYPT=0 forces plaintext.
-        self.encrypt = None if os.environ.get("OMARCHY_LINK_ENCRYPT", "1") != "0" else False
+        self.caps = None   # /v1/status capabilities, learned from the first (encrypted, signed) status answer
         netcheck.check_host(self.host, strict_subnet)
 
     # ------------------------------------------------------------- REST
     def request(self, method: str, path: str, payload=None, raw: bytes | None = None,
                 content_type: str = "application/json", timeout: float = 8.0, _retry: bool = True):
+        """Every body goes encrypted (AES-256-GCM) and signed; every answer must come back signed and, when it has
+        a body, encrypted. There is no plaintext mode: a TV that cannot decrypt gets nothing (2.23.1)."""
+        _require_crypto()
+        streamed = raw is not None and method == "PUT" and (path == "/v1/cast/file" or STREAMED_THEME.match(path) is not None)
+        if streamed and crypto.ENC_STREAM_CAP not in self._caps():
+            raise LinkError("this TV's OmarchyTV launcher cannot receive encrypted files yet: update it to 2.23.1 or "
+                            "newer (files and theme ZIPs are never sent unencrypted)", 0, "enc_required")
         body = raw if raw is not None else (json.dumps(payload).encode() if payload is not None else b"")
         ts = int(time.time()) + self.skew
-        # The TV writes these two uploads to disk as they arrive and never decrypts them (LinkServer: enc only when
-        # req.upload == null): sealed, they reached the type check as ciphertext and got 415 (since 2.13). They go
-        # signed (the HMAC covers the bytes) but not encrypted; every other body, the wallpaper too, stays sealed.
-        streamed = raw is not None and method == "PUT" and (path == "/v1/cast/file" or STREAMED_THEME.match(path) is not None)
-        enc = bool(self.encrypt) and crypto.HAVE_AES and not streamed
         nonce = crypto.b64u(os.urandom(16))
-        if enc and body:   # the HMAC signs the ciphertext; the AAD binds it to this request's nonce
-            body = crypto.seal(self.token, "OTV1-E\n" + nonce, body)
-        auth, nonce = crypto.sign_request(self.token, self.pc_id, method, path, body, ts, nonce)
-        headers = {"Authorization": auth, "User-Agent": USER_AGENT}
-        if enc:
+        headers = {"User-Agent": USER_AGENT}
+        if streamed:
+            # The TV writes these to disk as they arrive, so they go as 64 KiB AES-GCM chunks (crypto.seal_stream):
+            # one pass hashes the ciphertext for the signature, a second sends it; memory stays at one chunk.
+            size = len(body)
+            wire_sha = hashlib.sha256()
+            for part in crypto.seal_stream(self.token, nonce, body, size):
+                wire_sha.update(part)
+            auth, nonce = crypto.sign_request_sha(self.token, self.pc_id, method, path, wire_sha.hexdigest(), ts, nonce)
+            send_body = crypto.seal_stream(self.token, nonce, body, size)
+            headers.update({crypto.ENC_HEADER: crypto.ENC_STREAM_ALG, "Content-Length": str(crypto.stream_wire_len(size)),
+                            "Content-Type": content_type})
+        else:
+            if body:   # the HMAC signs the ciphertext; the AAD binds it to this request's nonce
+                body = crypto.seal(self.token, "OTV1-E\n" + nonce, body)
+                headers["Content-Type"] = content_type
+            auth, nonce = crypto.sign_request(self.token, self.pc_id, method, path, body, ts, nonce)
             headers[crypto.ENC_HEADER] = crypto.ENC_ALG
-        if body:
-            headers["Content-Type"] = content_type
+            send_body = body or None
+        headers["Authorization"] = auth
         c = _conn(self.host, self.port, timeout)
         try:
-            c.request(method, path, body=body or None, headers=headers)
+            c.request(method, path, body=send_body, headers=headers)
             r = c.getresponse()
             data = r.read(JSON_MAX)
             sig = r.getheader("X-OTV-Sig", "")
@@ -150,12 +172,12 @@ class Client:
             resp_enc = r.getheader(crypto.ENC_HEADER, "")
         except (OSError, http.client.HTTPException) as e:   # refused, reset, or a garbled/half-open reply
             raise LinkError(f"TV unreachable: {e}") from e
+        except ValueError as e:   # the file changed size while it was being encrypted and sent
+            raise LinkError(f"upload aborted: {e}", 0, "bad_upload") from e
         finally:
             c.close()
         sealed = data
         if resp_enc == crypto.ENC_ALG and data:
-            if not enc:
-                raise LinkError("unexpected encrypted response", r.status, "bad_enc")
             try:
                 data = crypto.unseal(self.token, "OTV1-E-R\n" + nonce, data)
             except Exception as e:
@@ -164,9 +186,6 @@ class Client:
             obj = json.loads(data) if data else {}
         except ValueError:
             obj = {}
-        if (self.encrypt is None and method == "GET" and path == "/v1/status" and r.status == 200
-                and sig and hmac.compare_digest(sig, crypto.sign_response(self.token, nonce, r.status, sealed))):
-            self.encrypt = crypto.ENC_CAP in (obj.get("capabilities") or [])
         if r.status == 401 and obj.get("error") == "clock_skew" and server_time.isdigit() and _retry:
             self.skew = int(server_time) - int(time.time())
             return self.request(method, path, payload, raw, content_type, timeout, False)
@@ -175,9 +194,21 @@ class Client:
             expected = crypto.sign_response(self.token, nonce, r.status, sealed)
             if not sig or not hmac.compare_digest(sig, expected):
                 raise LinkError("response not signed by the paired TV", r.status, "bad_response_sig")
+        if data is sealed and data and r.status in (200, 204):
+            # A paired TV that read our encrypted request answers encrypted; plaintext here means a launcher
+            # older than 2.13. Refuse the answer (and so never go on to send anything in the clear).
+            raise LinkError("the TV answered without encryption: update the OmarchyTV launcher (2.23.1 or newer)",
+                            r.status, "enc_required")
         if r.status not in (200, 204):
             raise LinkError(obj.get("message") or f"HTTP {r.status}", r.status, obj.get("error", ""))
+        if method == "GET" and path == "/v1/status":
+            self.caps = set(obj.get("capabilities") or [])
         return obj
+
+    def _caps(self) -> set:
+        if self.caps is None:
+            self.status()
+        return self.caps or set()
 
     def status(self):
         return self.request("GET", "/v1/status")
@@ -232,7 +263,7 @@ class Client:
         req = (
             f"GET {path} HTTP/1.1\r\nHost: {self.host}:{self.port}\r\nUpgrade: websocket\r\n"
             f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n"
-            f"Sec-WebSocket-Protocol: omarchytv-link.v1\r\nAuthorization: {auth}\r\n"
+            f"Sec-WebSocket-Protocol: omarchytv-link.v1\r\nAuthorization: {auth}\r\n{crypto.ENC_HEADER}: {crypto.ENC_ALG}\r\n"
             f"User-Agent: {USER_AGENT}\r\n\r\n"
         )
         sock.sendall(req.encode())
@@ -261,13 +292,17 @@ class Client:
         if not server_nonce or not hmac.compare_digest(headers.get("x-otv-sig", ""), expected):
             sock.close()
             raise LinkError("event socket not signed by the paired TV", 101, "bad_response_sig")
+        if headers.get(crypto.ENC_HEADER.lower()) != crypto.ENC_ALG:
+            sock.close()   # an older launcher would send events in the clear: refuse (2.23.1)
+            raise LinkError("the TV cannot encrypt events: update the OmarchyTV launcher (2.23.1 or newer)", 101,
+                            "enc_required")
         sock.settimeout(None)
         return EventStream(ws.Conn(sock, mask=True, leftover=rest),
                            crypto.ws_session_key(self.token, nonce, server_nonce))
 
 
 class EventStream:
-    """Sealed messages both ways; seq must increase by exactly one per direction."""
+    """AES-256-GCM encrypted messages both ways (crypto.seal_ws); seq must increase by exactly one per direction."""
 
     def __init__(self, conn: ws.Conn, key: bytes):
         self.conn, self.key = conn, key
@@ -276,7 +311,7 @@ class EventStream:
         self.lock = threading.Lock()
 
     def recv(self) -> dict:
-        raw = crypto.open_message(self.key, self.conn.recv())
+        raw = crypto.open_ws(self.key, "tv", self.conn.recv())   # ValueError: unencrypted, forged or tampered
         msg = json.loads(raw)
         if msg.get("seq") != self.recv_seq + 1:
             raise LinkError("event out of sequence (replay?)")
@@ -288,7 +323,7 @@ class EventStream:
             self.send_seq += 1
             payload = json.dumps({"seq": self.send_seq, "type": msg_type, "data": data or {}},
                                  separators=(",", ":")).encode()
-            self.conn.send_text(crypto.seal_message(self.key, payload))
+            self.conn.send_text(crypto.seal_ws(self.key, "pc", payload))
 
     def close(self) -> None:
         self.conn.close()

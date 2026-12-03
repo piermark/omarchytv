@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import DEFAULT_PORT, VERSION, ai, assistant, cast, client as link, config, mdns, netcheck, panes, sync, tailnet, theme
+from . import DEFAULT_PORT, VERSION, ai, assistant, cast, client as link, config, crypto, mdns, netcheck, panes, sync, tailnet, theme
 from .session import KEYS, Session
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -1784,7 +1784,7 @@ def main(argv=None) -> int:
     except link.LinkError as e:
         print(f"omarchy-link: {e}", file=sys.stderr)
         return 1
-    except ValueError as e:
+    except (ValueError, config.UnsafeRuntimeDir, crypto.CryptoUnavailable) as e:   # a refusal, not a crash
         print(f"omarchy-link: {e}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

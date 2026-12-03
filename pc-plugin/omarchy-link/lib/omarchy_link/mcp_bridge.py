@@ -3,7 +3,7 @@
     claude mcp add omarchytv -- omarchy-link mcp            # every tool
     claude mcp add omarchytv -- omarchy-link mcp --scope notify
 
-Each JSON-RPC line from stdin goes to the TV over the paired, signed (and, with python-cryptography, encrypted)
+Each JSON-RPC line from stdin goes to the TV over the paired, signed and encrypted (AES-256-GCM, mandatory)
 link; the answer comes back on stdout. No token to copy: the pairing is the credential. --scope limits the tools
 here, before anything reaches the TV (read < notify < control, the same scopes as the TV's app tokens).
 """
