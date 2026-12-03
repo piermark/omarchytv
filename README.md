@@ -6,7 +6,7 @@ Created by **[Marco Porro](https://www.marcoporro.it)** ([x.com/MarcoPorro](http
 
 Official Synchronized Repositories: **[GitHub (`github.com/piermark/omarchytv`)](https://github.com/piermark/omarchytv)** · **[GitLab (`gitlab.com/piermark/omarchytv`)](https://gitlab.com/piermark/omarchytv)**
 
-Published: **28 November 2026 (latest release: 2.23.0 — Android TV, LG webOS & Samsung Tizen)** (`versionCode 32`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
+Published: **3 December 2026 (latest release: 2.23.1 — Android TV launcher and the Omarchy Link plugin; LG webOS and Samsung Tizen stay 2.23.0)** (`versionCode 33`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
 
 [![OmarchyTV 2.21: your TV, wired into your AI agents. Click to watch the 68-second video](docs/media/omarchytv-2.21.png)](docs/media/omarchytv-2.21.mp4)
 
@@ -78,6 +78,21 @@ All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/re
 | ![OmarchyTV Arcade game select](docs/media/webos-arcade.jpg) | ![OmaFire campfire wallpaper](docs/media/webos-omafire.jpg) | ![Live screensaver](docs/media/webos-live.jpg) |
 
 *Android screenshots come from the Android TV emulator (API 28, 1920×1080). webOS and Tizen screenshots come from the web app in headless Chrome with a Tizen shim, not from a real TV. The Arcade, OmaFire and Live shots are rendered at 1920×1080 from the shipped app assets, which is the same code that runs on Android TV, LG and Samsung.*
+
+---
+
+## What's New in `2.23.1` (`versionCode 33`)
+
+**A security release for the Android TV launcher and the Omarchy Link plugin**, made for the Omarchy plugin marketplace review. Full list in the [CHANGELOG](CHANGELOG.md#2231--2026-12-03-versioncode-33-android-tv-launcher-and-the-omarchy-link-plugin-2231-webos-tizen-and-omarchy-tv-stay-2230).
+
+- **Everything the PC sends to the TV is encrypted, and it is no longer optional.** Files (cast photos, videos, theme ZIPs) go as authenticated 64 KiB AES-256-GCM chunks, and the event socket is encrypted both ways. There is no plaintext fallback: a TV that cannot decrypt is refused, not downgraded. The plugin needs `python-cryptography`.
+- **The launcher decrypts those uploads and events.** This is the real fix for the `415` on files and theme ZIPs, replacing the 2.23.0 workaround.
+- **The pairing token is no longer accepted as a Bearer credential** on `/mcp` and `/v1/mcp`: use an app token (`omarchy-link token add NAME --scope read|notify|control`).
+- **The plugin's runtime directory fails closed** (0700, owned by you, never a symlink).
+- **Fixed**: the Remote tab of the bar popup scrolls instead of running past the card (#180).
+- **Compatibility**: plugin 2.23.1 with an older launcher still does REST calls (2.13 and newer) but refuses files and events with "update the TV to 2.23.1"; a 2.23.1 launcher still serves older plugins and the phone companion.
+
+I checked the PC plugin against the real launcher on the Android TV emulator: pairing, a photo and a video, a theme ZIP, the event socket and the remote, with the network traffic captured to confirm that no body goes out in the clear. Reports from real TVs are very welcome: please open a [GitHub issue](https://github.com/piermark/omarchytv/issues).
 
 ---
 

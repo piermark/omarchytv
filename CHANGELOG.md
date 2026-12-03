@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.23.1] — unreleased (`versionCode 33`; Android TV launcher and the Omarchy Link plugin 2.23.1; webOS, Tizen and `omarchy-tv` stay 2.23.0)
+## [2.23.1] — 2026-12-03 (`versionCode 33`; Android TV launcher and the Omarchy Link plugin 2.23.1; webOS, Tizen and `omarchy-tv` stay 2.23.0)
 
 Security release, for the Omarchy plugin marketplace review (#16147).
 
