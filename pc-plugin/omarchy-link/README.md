@@ -26,7 +26,7 @@ questions show up on the TV and you approve them from the couch, or from the bar
  Omarchy PC                                        TV on the same LAN
  ┌──────────────────────────────┐                  ┌──────────────────────────────────┐
  │ bar widget (QML)             │                  │ OmarchyTV launcher (Android TV)  │
- │   └ omarchy-link session ────┼── signed HTTPS ─▶│   Omarchy Link server :47800     │
+ │   └ omarchy-link session ────┼── AES-GCM+HMAC ─▶│   Omarchy Link server :47800     │
  │ omarchy-link CLI / MCP tools │   + WebSocket    │   (pairing code, then a token)   │
  │ AI CLIs already signed in    │◀── questions ────│   remote service, call screen    │
  │ omarchy-tv webos-serve :8765 │◀── HTTP bridge ──│ OmarchyTV app (LG webOS/Samsung) │
@@ -34,8 +34,10 @@ questions show up on the TV and you approve them from the couch, or from the bar
 ```
 
 - **Android / Google TV** (OmarchyTV launcher): the TV is the server, the PC the client. You pair once with the
-  6-digit code the TV shows; both sides prove they know it (SPAKE2) and derive a token that signs every
-  request, answer and event. Nothing leaves your LAN and the PC opens no port.
+  6-digit code the TV shows; both sides prove they know it (SPAKE2) and derive a token that signs and
+  encrypts (AES-256-GCM, always on) every request, answer, file and event. There is no TLS: request paths,
+  headers, sizes and timing stay visible on the LAN (see [PROTOCOL.md](docs/PROTOCOL.md) §5.1 and §9).
+  Nothing leaves your LAN and the PC opens no port.
 - **LG webOS and Samsung Tizen** (OmarchyTV TV app): those TVs cannot host a server, so the PC runs a small
   bridge (`omarchy-tv webos-serve`, port **8765**, only while you start it from the LG · Samsung tab). With
   `omarchy-tv native pair` the bar can also drive the TV's own remote (LG SSAP, Samsung remote channel).
