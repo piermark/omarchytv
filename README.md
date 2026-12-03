@@ -6,7 +6,7 @@ Created by **[Marco Porro](https://www.marcoporro.it)** ([x.com/MarcoPorro](http
 
 Official Synchronized Repositories: **[GitHub (`github.com/piermark/omarchytv`)](https://github.com/piermark/omarchytv)** · **[GitLab (`gitlab.com/piermark/omarchytv`)](https://gitlab.com/piermark/omarchytv)**
 
-Published: **3 December 2026 (latest release: 2.23.1 — Android TV launcher and the Omarchy Link plugin; LG webOS and Samsung Tizen stay 2.23.0)** (`versionCode 33`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
+Published: **3 December 2026 (latest release: 2.23.2 — Android TV launcher and the Omarchy Link plugin; LG webOS and Samsung Tizen stay 2.23.0)** (`versionCode 34`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
 
 [![OmarchyTV 2.21: your TV, wired into your AI agents. Click to watch the 68-second video](docs/media/omarchytv-2.21.png)](docs/media/omarchytv-2.21.mp4)
 
@@ -39,21 +39,21 @@ OmarchyTV; see [Trademarks](#trademarks).*
 
 ---
 
-## Release Downloads & Checksums (`v2.23.1`)
+## Release Downloads & Checksums (`v2.23.2`)
 
-I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.23.0` and earlier and keeps your settings. The LG webOS, Samsung Tizen and `omarchy-tv` files did not change in 2.23.1 and stay at their 2.23.0 release. The checksums of the files of a release are also in `SHA256SUMS` on it.
+I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.23.1` and earlier and keeps your settings. The LG webOS, Samsung Tizen apps and the `omarchy-tv` version number did not change in 2.23.2 and stay at their 2.23.0 release. The checksums of the files of a release are also in `SHA256SUMS` on it.
 
 | Artifact | Download | Platform | Version | Size | SHA-256 |
 |---|---|---|---|---|---|
-| **`omarchytv-release-2.23.1.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchytv-release-2.23.1.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1)** | Android TV / Google TV / Fire OS (`com.omarchytv.home`, `minSdk 24`, `targetSdk 34`) | `2.23.1` (`versionCode 33`) | `15.2 MB` | `bfce61be296bb8493aa2f5d60f381640d2519d0bae181d87c5edb1de987993cb` |
+| **`omarchytv-release-2.23.2.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.2/omarchytv-release-2.23.2.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.2)** | Android TV / Google TV / Fire OS (`com.omarchytv.home`, `minSdk 24`, `targetSdk 34`) | `2.23.2` (`versionCode 34`) | `15.2 MB` | `48c34445a2939ea02808e7bb21907486a6e667fb4220c409da007e9f4d48f1f0` |
 | **`omarchytv-webos-2.23.0-testing.ipk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchytv-webos-2.23.0-testing.ipk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | LG webOS TV (`com.omarchytv.home`, experimental) | `2.23.0` | `12.5 MB` | `ead69d2c3dfe5c989dc47c6b32e9dd3ad62ae7f8105c2aa0edf7fe290171d1a9` |
 | **`OmarchyTV-tizen-2.23.0-unsigned.wgt`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/OmarchyTV-tizen-2.23.0-unsigned.wgt)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | Samsung Tizen TV (unsigned testing build, sign it with your own Samsung certificate in Tizen Studio; see [INSTALL-TIZEN.md](tizen/INSTALL-TIZEN.md)) | `2.23.0` | `12.7 MB` | `95b73f06b58e46a6cc35db5c41fb00343418d32aac185144ffefdad4c00bc94e` |
 | **`omarchytv-mobile-2.13.0-beta.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.13.0-beta/omarchytv-mobile-2.13.0-beta.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.13.0-beta)** | Android phone installer & companion (`com.omarchytv.mobile`, `minSdk 26`) | `2.13.0-beta` (`versionCode 21300`) | `177 KB` | `e45a5c0f7ccd662279d34e80ffbf4e9581061603012e8814e5941e8909b67f79` |
-| **`omarchy-tv-pc-plugin-2.23.1.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchy-tv-pc-plugin-2.23.1.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1)** | Omarchy Linux / macOS (`omarchy-tv` + `omarchy-link`) | `2.23.1` (`omarchy-tv` stays 2.23.0) | `2.7 MB` | `dfd0aa10cc178b9af136c564f5e644851dbb0bbd71d09f1ee66374ba8421521d` |
+| **`omarchy-tv-pc-plugin-2.23.2.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.2/omarchy-tv-pc-plugin-2.23.2.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.2)** | Omarchy Linux / macOS (`omarchy-tv` + `omarchy-link`) | `2.23.2` (`omarchy-tv` stays 2.23.0) | `2.7 MB` | `a4f0571d4f980a24fc517d65fe7913e5ed80a62002d80d345459aee29db0fdc4` |
 | **`omarchy-tv-2.23.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.0/omarchy-tv-2.23.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.0)** | PC plugin `omarchy-tv` only | `2.23.0` | `140 KB` | `fc03fd0dfd57ea83286567887184df7cbf8dd226c20dcdddde7e7f83e7a55426` |
-| **`omarchy-link-2.23.1.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.1/omarchy-link-2.23.1.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.1)** | PC plugin `omarchy-link` only | `2.23.1` | `2.5 MB` | `a74a8a7ede73e862de97916d1cb54798004a7742b2b2b548ed93f9c2f757db0e` |
+| **`omarchy-link-2.23.2.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.23.2/omarchy-link-2.23.2.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.23.2)** | PC plugin `omarchy-link` only | `2.23.2` | `2.5 MB` | `54421b330f3087a76139cc51340e7f2599afd517f41bffe9d8faf2fc27ab8fbd` |
 
-All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.23.0](https://github.com/piermark/omarchytv/releases/tag/v2.23.0).
+All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.23.1](https://github.com/piermark/omarchytv/releases/tag/v2.23.1).
 
 ---
 
@@ -78,6 +78,18 @@ All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/re
 | ![OmarchyTV Arcade game select](docs/media/webos-arcade.jpg) | ![OmaFire campfire wallpaper](docs/media/webos-omafire.jpg) | ![Live screensaver](docs/media/webos-live.jpg) |
 
 *Android screenshots come from the Android TV emulator (API 28, 1920×1080). webOS and Tizen screenshots come from the web app in headless Chrome with a Tizen shim, not from a real TV. The Arcade, OmaFire and Live shots are rendered at 1920×1080 from the shipped app assets, which is the same code that runs on Android TV, LG and Samsung.*
+
+---
+
+## What's New in `2.23.2` (`versionCode 34`)
+
+**A second security release for the Android TV launcher and the Omarchy Link plugin**, completing the Omarchy plugin marketplace review ([#16147](https://github.com/omacom/omarchy-plugin-marketplace/issues/16147)). Full list in the [CHANGELOG](CHANGELOG.md).
+
+- **The PC no longer serves media in plaintext by default.** A file the TV asks for in Cinemarchy › Omarchy PC goes as the encrypted upload (up to 64 MiB) and plays from the TV's disk; a bigger file is declined, and the TV's list says why.
+- **Unencrypted serving is an opt-in of the PC user** (`"castServe": true` in Omarchy Link's `config.json`, or `--serve`), off by default, documented as unencrypted: files above 64 MiB, the screen mirror, `omarchy-link console`, big files and local subtitles of `omarchy-tv send`, and the LG/Samsung bridge's media routes. Nothing the TV sends can turn it on.
+- **Heads-up**: the screen mirror and files above 64 MiB are therefore off until you turn `castServe` on.
+- **The launcher** shows the whole reason when the PC declines a file (it was clipped to 24 characters).
+- I checked it on the Android TV emulator with the traffic captured: a 12 MiB film chosen on the TV plays through the encrypted upload with none of its bytes on the wire, and a 72 MiB one is declined with nothing sent. Reports from real TVs are welcome as GitHub issues.
 
 ---
 
@@ -540,11 +552,12 @@ Playlists are M3U, with an optional XMLTV guide (`--epg`). They show up in Cinem
 
 #### Send a video from the PC to the TV
 ```bash
-omarchy-tv send ~/Videos/film.mkv --sub film.srt      # streams the file over the LAN (one-time URL)
+omarchy-tv send ~/Videos/film.mkv                     # encrypted upload to the TV (up to its upload limit, 64 MiB)
+omarchy-tv send ~/Videos/big.mkv --sub big.srt --serve # UNENCRYPTED stream from this PC (one-time URL), opt-in; a local subtitle needs it too
 omarchy-tv send https://example.com/clip.mp4 --queue  # adds a link to Cinemarchy's Up-Next queue
 omarchy-tv send film.mkv --title "Film" --at 12:30
 ```
-Subtitles can be a local `.srt`/`.vtt`/`.ass` or a URL; a subtitle file with the same name next to the video (`film.srt`, `film.vtt`, `film.ass`) is picked up automatically, and `.ass` is converted to SRT on the PC. Run `pc-plugin/omarchy-tv/share/install-file-manager.sh` once: it adds **Send to TV (Cinemarchy)** to the Omarchy menu (`Super+Alt+Space`, Omarchy 4.5+), plus **Open With → Send to TV (Cinemarchy)** and **Scripts → Send to TV** in the file manager (`--uninstall` removes all three). The menu entry opens a file picker (zenity, kdialog or yad if installed, otherwise a list of your newest videos in `~/Videos`, `~/Downloads` and `~/Movies`) and runs `omarchy-tv send --pick`; the result shows up as a notification. On its own: `omarchy-tv menu-entry install | remove | status`. It only adds or removes its own `omarchytv-send` row in `~/.config/omarchy/extensions/omarchy-menu.jsonc`, keeps your other entries and leaves a `.bak` copy.
+Subtitles can be a local `.srt`/`.vtt`/`.ass` or a URL. A local one is streamed from this PC unencrypted, so it needs `--serve` (or `"castServe": true` in Omarchy Link's `config.json`); without it a subtitle you named is refused and one found next to the video (`film.srt`, `film.vtt`, `film.ass`) is skipped, with a note. With `--serve` it is picked up automatically, and `.ass` is converted to SRT on the PC. Run `pc-plugin/omarchy-tv/share/install-file-manager.sh` once: it adds **Send to TV (Cinemarchy)** to the Omarchy menu (`Super+Alt+Space`, Omarchy 4.5+), plus **Open With → Send to TV (Cinemarchy)** and **Scripts → Send to TV** in the file manager (`--uninstall` removes all three). The menu entry opens a file picker (zenity, kdialog or yad if installed, otherwise a list of your newest videos in `~/Videos`, `~/Downloads` and `~/Movies`) and runs `omarchy-tv send --pick`; the result shows up as a notification. On its own: `omarchy-tv menu-entry install | remove | status`. It only adds or removes its own `omarchytv-send` row in `~/.config/omarchy/extensions/omarchy-menu.jsonc`, keeps your other entries and leaves a `.bak` copy.
 
 #### Grok Bot companion on the TV (experimental)
 - **Android TV:** long-press **Menu** on the remote to select the floating bot, then **OK** opens the chat with keyboard and voice input. In `Settings → Grok Bot & AI` pick `Companion corner` (bottom-right, bottom-left, top-right, top-left), or switch `Floating companion on the home screen` off: the Grok Bot logo then disappears.
