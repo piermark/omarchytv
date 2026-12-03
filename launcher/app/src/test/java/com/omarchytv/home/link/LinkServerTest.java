@@ -422,6 +422,157 @@ public class LinkServerTest {
         return http(method, target, b, h);
     }
 
+    // ---- 2.23.1: encrypted uploads and events (PROTOCOL.md §5.1)
+
+    /** A signed PUT whose body is the A256GCM-STREAM ciphertext of {@code plain} (or {@code wire} when given). */
+    Resp signedEncrypted(String target, byte[] plain, byte[] wireOverride, byte[] sigBody) throws Exception {
+        String nonce = LinkCrypto.b64u(LinkCrypto.randomBytes(16));
+        long ts = System.currentTimeMillis() / 1000;
+        byte[] wire = wireOverride != null ? wireOverride : LinkCrypto.sealStream(token, nonce, plain);
+        String sig = LinkCrypto.signRequest(token, "PUT", target, String.valueOf(ts), nonce, sigBody != null ? sigBody : wire);
+        Map<String, String> h = new HashMap<>();
+        h.put("Authorization", "OTV1 pc=" + pcId + ", ts=" + ts + ", nonce=" + nonce + ", sig=" + sig);
+        h.put("Content-Type", "application/octet-stream");
+        h.put(LinkCrypto.ENC_HEADER, LinkCrypto.ENC_STREAM_ALG);
+        Resp r = http("PUT", target, wire, h);
+        r.headers.put("nonce-used", nonce);
+        return r;
+    }
+
+    static byte[] png(int size, long seed) {
+        byte[] img = new byte[size];
+        new java.util.Random(seed).nextBytes(img);
+        System.arraycopy(new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10}, 0, img, 0, 8);
+        return img;
+    }
+
+    @Test
+    public void encryptedCastUploadIsDecryptedBoundedAndAuthenticated() throws Exception {
+        host.castPlay = false;
+        host.castDir = new File(dir, "cache-cast");
+        pair("123456");
+        server.limits = false;
+        assertTrue(signed("GET", "/v1/status", "").json().toString().contains("enc-a256gcm-stream"));
+        assertTrue(signed("GET", "/v1/status", "").json().toString().contains("enc-ws"));
+
+        // 200 000 bytes = three full chunks and a short one; the file is named by the SHA-256 of the plaintext
+        byte[] img = png(200_000, 7);
+        Resp up = signedEncrypted("/v1/cast/file", img, null, null);
+        assertEquals(new String(up.body, StandardCharsets.UTF_8), 200, up.status);
+        assertEquals("A256GCM", up.headers.get("x-otv-enc".toLowerCase(Locale.ROOT)));   // the answer is sealed too
+        JSONObject ans = new JSONObject(new String(LinkCrypto.open(token, "OTV1-E-R\n" + up.headers.get("nonce-used"), up.body), StandardCharsets.UTF_8));
+        String sha = LinkCrypto.hex(LinkCrypto.sha256(img));
+        assertEquals(sha, ans.getString("file"));
+        assertEquals(img.length, ans.getLong("size"));
+        assertTrue(java.util.Arrays.equals(img, Files.readAllBytes(new File(host.castDir, sha).toPath())));
+        assertEquals(1, host.castDir.list().length);   // no temp file
+
+        // an exact multiple of the chunk size (last chunk full) and a one-byte file
+        byte[] exact = png(2 * LinkCrypto.STREAM_CHUNK, 8);
+        assertEquals(200, signedEncrypted("/v1/cast/file", exact, null, null).status);
+        assertTrue(java.util.Arrays.equals(exact, Files.readAllBytes(new File(host.castDir, LinkCrypto.hex(LinkCrypto.sha256(exact))).toPath())));
+        assertEquals(2, host.castDir.list().length);
+
+        int before = host.castDir.list().length;
+        byte[] other = png(150_000, 9);
+        String n = LinkCrypto.b64u(LinkCrypto.randomBytes(16));
+        byte[] wire = LinkCrypto.sealStream(token, n, other);
+
+        // a flipped bit in the ciphertext, validly signed: the GCM tag stops it, nothing stays on disk
+        byte[] flipped = wire.clone();
+        flipped[70_000] ^= 1;
+        assertEquals(400, signedEncrypted("/v1/cast/file", null, flipped, flipped).status);
+        // the last chunk dropped (the new last chunk was sealed as "more"): refused
+        byte[] cut = java.util.Arrays.copyOf(wire, 2 * (LinkCrypto.STREAM_CHUNK + LinkCrypto.GCM_TAG));
+        assertEquals(400, signedEncrypted("/v1/cast/file", null, cut, cut).status);
+        // another request's ciphertext (its nonce is in the key): refused
+        byte[] foreign = LinkCrypto.sealStream(token, LinkCrypto.b64u(LinkCrypto.randomBytes(16)), other);
+        assertEquals(400, signedEncrypted("/v1/cast/file", null, foreign, foreign).status);
+        // encrypted under a key that is not this PC's
+        byte[] stranger = LinkCrypto.sealStream(new byte[32], "x", other);
+        assertEquals(400, signedEncrypted("/v1/cast/file", null, stranger, stranger).status);
+        // good ciphertext, signature over other bytes: 401 and nothing stored
+        assertEquals(401, signedEncrypted("/v1/cast/file", other, null, new byte[5]).status);
+        // not even a chunk
+        byte[] tiny = new byte[10];
+        assertEquals(400, signedEncrypted("/v1/cast/file", null, tiny, tiny).status);
+        // text that is not an allowed type is still refused after decryption (415)
+        assertEquals(415, signedEncrypted("/v1/cast/file", new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, null, null).status);
+        assertEquals(before, host.castDir.list().length);
+
+        // too large is judged on the wire length, before anything is read
+        server.castUploadMax = 1000;
+        assertEquals(413, signedEncrypted("/v1/cast/file", new byte[1001], null, null).status);
+        server.castUploadMax = 64L << 20;
+        // an unencrypted signed upload (older plugin, phone companion) keeps working
+        byte[] plainImg = png(5000, 10);
+        assertEquals(200, signedBytes("PUT", "/v1/cast/file", plainImg, "image/png").status);
+    }
+
+    @Test
+    public void encryptedEventSocketRefusesUnencryptedFrames() throws Exception {
+        pair("123456");
+        server.limits = false;
+        for (boolean enc : new boolean[]{true, false}) {
+            String nonce = LinkCrypto.b64u(LinkCrypto.randomBytes(16));
+            long ts = System.currentTimeMillis() / 1000;
+            String sig = LinkCrypto.signRequest(token, "GET", "/v1/events", String.valueOf(ts), nonce, new byte[0]);
+            try (Socket s = new Socket(InetAddress.getLoopbackAddress(), port)) {
+                s.setSoTimeout(5000);
+                OutputStream out = s.getOutputStream();
+                out.write(("GET /v1/events HTTP/1.1\r\nHost: tv\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
+                        + (enc ? LinkCrypto.ENC_HEADER + ": " + LinkCrypto.ENC_ALG + "\r\n" : "")
+                        + "Authorization: OTV1 pc=" + pcId + ", ts=" + ts + ", nonce=" + nonce + ", sig=" + sig + "\r\n\r\n")
+                        .getBytes(StandardCharsets.ISO_8859_1));
+                out.flush();
+                InputStream in = s.getInputStream();
+                StringBuilder head = new StringBuilder();
+                while (!head.toString().endsWith("\r\n\r\n")) head.append((char) in.read());
+                String h = head.toString();
+                assertTrue(h, h.startsWith("HTTP/1.1 101"));
+                assertEquals(h, enc, h.toLowerCase(Locale.ROOT).contains("x-otv-enc: a256gcm"));
+                String serverNonce = null;
+                for (String line : h.split("\r\n")) if (line.toLowerCase(Locale.ROOT).startsWith("x-otv-nonce:")) serverNonce = line.substring(12).trim();
+                byte[] ks = LinkCrypto.wsSessionKey(token, nonce, serverNonce);
+                int b0 = in.read(), b1 = in.read();
+                assertEquals(0x81, b0);
+                int len = b1 & 0x7F;
+                if (len == 126) len = (in.read() << 8) | in.read();
+                byte[] data = new byte[len];
+                for (int i = 0; i < len; ) i += in.read(data, i, len - i);
+                String frame = new String(data, StandardCharsets.UTF_8);
+                String payload = enc ? LinkCrypto.openWs(ks, "tv", frame) : LinkCrypto.open(ks, frame);
+                assertNotNull(frame, payload);
+                assertEquals("hello", new JSONObject(payload).getString("type"));
+                assertEquals(enc, frame.startsWith("e1 "));
+                // a masked client frame in the other form closes an encrypted socket; the right form is accepted
+                String ping = "{\"seq\":1,\"type\":\"ping\",\"data\":{}}";
+                String wrong = enc ? LinkCrypto.seal(ks, ping) : LinkCrypto.sealWs(ks, "pc", ping);
+                byte[] w = LinkCrypto.utf8(wrong);
+                ByteArrayOutputStream f = new ByteArrayOutputStream();
+                f.write(0x81);
+                f.write(0x80 | (w.length < 126 ? w.length : 126));
+                if (w.length >= 126) {
+                    f.write(w.length >> 8);
+                    f.write(w.length & 0xFF);
+                }
+                f.write(new byte[]{1, 2, 3, 4});
+                for (int i = 0; i < w.length; i++) f.write(w[i] ^ (i % 4 + 1));
+                out.write(f.toByteArray());
+                out.flush();
+                int next;
+                try {
+                    next = in.read();
+                } catch (java.net.SocketTimeoutException e) {
+                    next = -2;
+                }
+                // a protocol violation (bad MAC or tag) ends the socket: EOF (or a close frame) and never a timeout
+                assertTrue("frame in the wrong form kept the socket open (enc=" + enc + ")", next == -1 || next == 0x88);
+            }
+        }
+    }
+
     @Test
     public void castValidationUploadAndControl() throws Exception {
         host.castPlay = false;
