@@ -504,6 +504,11 @@ final class HomeV29 extends FrameLayout {
         appWin.addOnLayoutChangeListener((v, l, top, r, bottom, ol, ot, or, ob) -> {
             if (top != ot) post(() -> { positionLeftWidgets(); positionRightWidgets(); fitGrid(); });
         });
+        addOnLayoutChangeListener((v, l, top, r, bottom, ol, ot, or, ob) -> {
+            if (bottom - top != ob - ot && appWin.getVisibility() != VISIBLE) {
+                post(() -> { positionLeftWidgets(); positionRightWidgets(); fitGrid(); });
+            }
+        });
         LayoutParams al = new LayoutParams(-1, -2, Gravity.BOTTOM);
         al.leftMargin = al.rightMargin = al.bottomMargin = px(32);
         addView(appWin, al);
@@ -852,7 +857,9 @@ final class HomeV29 extends FrameLayout {
         widgets.setLayoutParams(wl);
         applyRaceColumns(c.wRacing);
         term.setVisibility(activeWs == 1 && c.wTerm ? VISIBLE : GONE);
-        post(this::positionLeftWidgets);
+        appWin.setVisibility(activeWs == 1 && c.wApps ? VISIBLE : GONE);
+        if (!c.wApps && zone(act.getCurrentFocus()) == 2) focusDefault();
+        post(() -> { positionLeftWidgets(); positionRightWidgets(); fitGrid(); });
         if (editPanel == null) post(() -> applyPanelPos(c));
         gridName.setTextColor(accent());
         gridHints.setTextColor(t.fg);
@@ -938,6 +945,16 @@ final class HomeV29 extends FrameLayout {
         if (activeWs == 4) buildWorkspace();
     }
 
+    /** Y coordinate of the bottom dock's top edge, or the bottom margin when the Home app bar is hidden. */
+    static int dockTop(boolean visible, int appTop, float appTranslationY, int homeHeight, int bottomInset) {
+        if (visible) return appTop > 0 ? Math.round(appTop + appTranslationY) : 0;
+        return homeHeight > 0 ? Math.max(0, homeHeight - bottomInset) : 0;
+    }
+
+    private int dockTop() {
+        return dockTop(appWin.getVisibility() == VISIBLE, appWin.getTop(), appWin.getTranslationY(), getHeight(), px(16));
+    }
+
     private void positionLeftWidgets() {
         if (cfg == null) return;
         int termTop = Math.round(term.getTop() + term.getTranslationY());
@@ -945,16 +962,16 @@ final class HomeV29 extends FrameLayout {
                 ? Math.round(term.getBottom() + term.getTranslationY()) + px(16) : px(76);
         int left = term.isShown() ? Math.round(term.getLeft() + term.getTranslationX()) : px(32);
         left = Math.max(0, Math.min(Math.max(0, getWidth() - px(640)), left));
-        int dockTop = Math.round(appWin.getTop() + appWin.getTranslationY());
+        int dockTop = dockTop();
         int padding = aiBoxRef.getPaddingTop() + aiBoxRef.getPaddingBottom();
-        boolean above = term.isShown() && appWin.getTop() > 0
+        boolean above = term.isShown() && dockTop > 0
                 && dockTop - px(16) - top < padding + px(30);
         if (above) top = Math.max(barHeight() + px(16), termTop - px(16) - padding - aiContentHeight());
         LayoutParams lp = (LayoutParams) aiBoxRef.getLayoutParams();
         if (lp.topMargin != top || lp.leftMargin != left) {
             lp.topMargin = top; lp.leftMargin = left; aiBoxRef.setLayoutParams(lp);
         }
-        if (appWin.getTop() <= 0) return;
+        if (dockTop <= 0) return;
         int bottom = above ? termTop : dockTop;
         int available = Math.max(0, bottom - px(16) - top
                 - Math.round(aiBoxRef.getTranslationY())
@@ -972,8 +989,9 @@ final class HomeV29 extends FrameLayout {
     }
 
     private void positionRightWidgets() {
-        if (cfg == null || !rightScroll.isShown() || appWin.getTop() <= 0 || widgets.getWidth() <= 0) return;
-        int available = Math.max(0, Math.round(appWin.getTop() + appWin.getTranslationY()) - rightScroll.getTop() - px(16));
+        int dockTop = dockTop();
+        if (cfg == null || !rightScroll.isShown() || dockTop <= 0 || widgets.getWidth() <= 0) return;
+        int available = Math.max(0, dockTop - rightScroll.getTop() - px(16));
         boolean overflow = widgets.getHeight() > available;
         LayoutParams lp = (LayoutParams) rightScroll.getLayoutParams();
         int height = available;
@@ -1698,7 +1716,7 @@ final class HomeV29 extends FrameLayout {
         term.setVisibility(classic && (cfg == null || cfg.wTerm) ? VISIBLE : GONE);
         aiBoxRef.setVisibility(classic && cfg != null && cfg.wAi ? VISIBLE : GONE);
         rightScroll.setVisibility(classic ? VISIBLE : GONE);
-        appWin.setVisibility(home ? VISIBLE : GONE);
+        appWin.setVisibility(home && (cfg == null || cfg.wApps) ? VISIBLE : GONE);
         grokbotBox.setVisibility(home && cfg != null && cfg.wGrokbot && CompanionPlacement.homeTile(cfg.pluginGrokbot, cfg.companionOverlay) ? VISIBLE : GONE);
         tvWin.setVisibility(n == 2 ? VISIBLE : GONE);
         appsWin.setVisibility(n == 3 ? VISIBLE : GONE);
@@ -2317,10 +2335,11 @@ final class HomeV29 extends FrameLayout {
 
     /** The grid sits between the bar and the dock, the navigator above the dock (or under the bar with "top"). */
     private void fitGrid() {
-        if (appWin.getTop() <= 0) return;
+        int dockTop = dockTop();
+        if (dockTop <= 0) return;
         boolean top = cfg != null && "top".equals(cfg.widgetNavPosition);
         int navH = wnav.getVisibility() == VISIBLE ? px(48) : 0;
-        int dock = getHeight() - Math.round(appWin.getTop() + appWin.getTranslationY());
+        int dock = appWin.getVisibility() == VISIBLE ? getHeight() - dockTop : px(16);
         LayoutParams nl = (LayoutParams) wnav.getLayoutParams();
         nl.gravity = (top ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
         nl.topMargin = top ? px(76) : 0;
@@ -2459,7 +2478,7 @@ final class HomeV29 extends FrameLayout {
                     if (f != rightScroll && rightScroll.isShown() && rightScroll.isFocusable()
                             && rightScroll.requestFocus()) return true;
                     if (f.getParent() == ((ViewGroup) widgets.getChildAt(0)) && depBox.getVisibility() == VISIBLE && f == aiBoxRef) depBox.requestFocus();
-                    else focusApp(lastApp);
+                    else if (appWin.getVisibility() == VISIBLE) focusApp(lastApp);
                     return true;
                 }
                 return true;
@@ -2497,6 +2516,10 @@ final class HomeV29 extends FrameLayout {
     }
 
     void focusApp(int pos) {
+        if (appWin.getVisibility() != VISIBLE) {
+            if (!focusFirstVisible(widgets)) activeWsButton().requestFocus();
+            return;
+        }
         focusIn(row, rowAdapter, pos, true);
     }
 
