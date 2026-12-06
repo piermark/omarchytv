@@ -393,6 +393,17 @@ otherwise OK opens Live TV (Android has no public "tune to number" intent).
   adb shell settings put secure accessibility_enabled 1
   ```
   The config is re-read on every key press; no restart needed.
+  **Fire TV app buttons** (Prime Video, Netflix, Disney+, Music...) never reach accessibility services: Fire OS
+  handles them first. With the **OmarchyTV home button** service on and `READ_LOGS` granted ([INSTALL-TIPS](../docs/INSTALL-TIPS.md#fire-tv)),
+  `"fireButtons"` reopens what such a button started, about a second after it shows. Key it by the package the
+  button opens, or `"store"` for a button whose app isn't installed (Fire OS shows its App Store page); the binding
+  is one `app` / `intent` / `action`, as above:
+  ```json
+  "fireButtons": {
+    "com.amazon.bueller.music": {"app": "com.amazon.firetv.youtube.tv"},
+    "store": {"app": "com.amazon.firetv.youtube"}
+  }
+  ```
 - **> ask**: terminal voice assistant pane; answers come from the paired Omarchy Linux PC (see PLUGINS.md).
   Optional colour key: `"assistant": {"provider":"grok","tts":false,"key":"red"}`.
 - **Omarchy Link alignment** (PROTOCOL.md §8): pairing code in memory only (new code each time the page

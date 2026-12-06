@@ -52,6 +52,12 @@ public class HomeOverride extends AccessibilityService {
     private volatile Thread logWatch;
     private volatile Process logcat;
     private long logTakeoverAt = Long.MIN_VALUE / 2;
+    /** When the log last showed a Fire OS partner button (its App Store launcher start); read on the log thread only. */
+    private long partnerAt = Long.MIN_VALUE / 2;
+    /** A partner button's own start comes within this of the App Store launcher's. */
+    private static final long PARTNER_MS = 2_000L;
+    /** Open the binding this long after the button's app started: Amazon Music starts a second screen ~0.5 s in. */
+    private static final long PARTNER_DELAY_MS = 1_000L;
     /** Double events per Home press (Fire OS) count once; loop guard of 4 takeovers in 15 s (issue #58). */
     private final TakeoverGuard guard = new TakeoverGuard();
 
@@ -134,6 +140,7 @@ public class HomeOverride extends AccessibilityService {
                     BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
                     for (String line; (line = r.readLine()) != null; ) {
                         if (isHomeKeyStart(line, stockPkg)) main.post(this::onHomeKeyLogged);
+                        else onPartnerLine(line);
                     }
                 } catch (IOException ignored) {   // logcat could not run: try again below
                 }
@@ -154,6 +161,42 @@ public class HomeOverride extends AccessibilityService {
     private void onHomeKeyLogged() {
         long now = SystemClock.elapsedRealtime();
         if (takeOver("logged home", now)) logTakeoverAt = now;
+    }
+
+    /** Fire OS partner buttons: runs the "fireButtons" binding for the app the button just opened, if there is one. */
+    private void onPartnerLine(String line) {
+        String t = fireButtonTarget(line);
+        if (t == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (t.equals(PARTNER)) {
+            partnerAt = now;
+            return;
+        }
+        if (now - partnerAt > PARTNER_MS) return;
+        partnerAt = Long.MIN_VALUE / 2;
+        main.postDelayed(() -> {
+            if (standDown()) return;
+            LauncherConfig.KeyBinding kb = LauncherConfig.get(this).fireButtons.get(t);
+            if (kb != null) KeyMapService.run(this, kb);
+        }, PARTNER_DELAY_MS);
+    }
+
+    static final String PARTNER = "partner", STORE = "store";
+
+    /**
+     * Reads one ActivityManager line for a Fire OS partner button (Prime Video, Netflix, Disney+, Music...): PARTNER
+     * for the system's start of the App Store's launcher that every such press makes, then the package the system
+     * started, or STORE for the App Store page shown when that app isn't installed. Null for anything else. Pure.
+     */
+    static String fireButtonTarget(String line) {
+        if (!line.contains(" START u")) return null;
+        boolean system = line.trim().endsWith(" from uid 1000");
+        if (system && line.contains(" cmp=com.amazon.venezia/.pdi.AppLaunchActivity")) return PARTNER;
+        if (line.contains(" cmp=com.amazon.venezia/.details.AppDetailsActivity")) return STORE;
+        int p = line.indexOf(" pkg=");
+        if (!system || p < 0 || !line.contains("category.LEANBACK_LAUNCHER") && !line.contains("category.LAUNCHER")) return null;
+        int end = line.indexOf(' ', p + 5);
+        return end < 0 ? null : line.substring(p + 5, end);
     }
 
     /** A logged start of the stock home by the system (uid 1000), as a Home press makes. Pure, unit-tested. */
