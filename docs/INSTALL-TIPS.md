@@ -42,6 +42,18 @@ adb shell settings put secure accessibility_enabled 1
 This replaces the list of enabled services, so add any other accessibility app you use to it. Fire TV clears the
 setting on every reboot: see #58.
 
+## Fire TV
+
+- **Home from inside Fire TV Settings.** Fire TV's settings are a page of Amazon's home screen, so Home there gives
+  the Home-button service nothing to see and you stay on Amazon's home. To have OmarchyTV come back from there too,
+  allow it to read the system log's ActivityManager lines (once, it survives reboots and updates; uninstalling resets it):
+
+  ```sh
+  adb shell pm grant com.omarchytv.home android.permission.READ_LOGS
+  ```
+
+  Then turn the Home-button service off and on once (or reboot). To undo it: `pm revoke` with the same arguments.
+
 ## Link after a reboot on 1-2 GB TVs (#143)
 
 On TVs with more than 2.5 GB of RAM, Link starts at boot. On 1-2 GB TVs it starts when OmarchyTV opens, which is

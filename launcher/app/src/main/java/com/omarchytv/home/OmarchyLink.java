@@ -1258,6 +1258,7 @@ public final class OmarchyLink implements LinkServer.Host {
                 return OmarchyRemote.lock() ? 200 : 409;
             case "settings":
                 main.post(() -> {
+                    HomeOverride.pass();
                     try {
                         app.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     } catch (RuntimeException e) {

@@ -282,6 +282,7 @@ final class Walker extends FrameLayout {
         for (Object[] x : e) {
             String action = (String) x[1];
             out.add(new Item(a.getString((Integer) x[0]), type, () -> {
+                HomeOverride.pass();   // all of these are settings screens
                 try {
                     a.startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (Exception ex) {
