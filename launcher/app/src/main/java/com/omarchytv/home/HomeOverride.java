@@ -2,12 +2,20 @@ package com.omarchytv.home;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.Manifest;
+import android.app.ActivityManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -34,7 +42,16 @@ public class HomeOverride extends AccessibilityService {
     private static volatile HomeOverride instance;
     private static volatile long passUntil;
 
+    /** After a Home press seen in the log, the stock home's own window event for that press is not a new one. */
+    private static final long LOG_COVERS_MS = 3_000L;
+
     private final Set<String> homes = new HashSet<>();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    /** The stock home app's package, for the log watch (null: nothing to override). */
+    private volatile String stockPkg;
+    private volatile Thread logWatch;
+    private volatile Process logcat;
+    private long logTakeoverAt = Long.MIN_VALUE / 2;
     /** Double events per Home press (Fire OS) count once; loop guard of 4 takeovers in 15 s (issue #58). */
     private final TakeoverGuard guard = new TakeoverGuard();
 
@@ -47,15 +64,27 @@ public class HomeOverride extends AccessibilityService {
         passUntil = SystemClock.elapsedRealtime() + PASS_MS;
     }
 
+    /**
+     * OmarchyTV is opening a system settings screen. On Fire OS that is a page of Amazon's home screen (the
+     * android.settings.* intents go to a stub that starts the launcher's home activity), so without the pass the
+     * settings would be covered by OmarchyTV at once.
+     */
+    static void passIfSettings(Intent i) {
+        String a = i != null ? i.getAction() : null;
+        if (a != null && a.startsWith("android.settings.")) pass();
+    }
+
     @Override
     protected void onServiceConnected() {
         instance = this;
         loadHomes();
+        if (checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED) startLogWatch();
     }
 
     @Override
     public boolean onUnbind(Intent intent) {
         instance = null;
+        stopLogWatch();
         return super.onUnbind(intent);
     }
 
@@ -65,14 +94,94 @@ public class HomeOverride extends AccessibilityService {
         CharSequence pkg = e.getPackageName(), cls = e.getClassName();
         if (pkg == null || cls == null || !homes.contains(pkg + "/" + cls)) return;
         long now = SystemClock.elapsedRealtime();
-        if (now < passUntil || standDown() || !guard.allow(pkg + "/" + cls, now)) return;
+        if (now - logTakeoverAt < LOG_COVERS_MS) return;   // the press the log watch already answered
+        takeOver(pkg + "/" + cls, now);
+    }
+
+    /** Brings OmarchyTV over the stock home, unless told to let it be. True if it did. */
+    private boolean takeOver(String key, long now) {
+        if (now < passUntil || standDown() || !guard.allow(key, now)) return false;
+        if (moveOwnTaskToFront()) {
+            guard.started(now);
+            return true;
+        }
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClass(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try {
             startActivity(i);
             guard.started(now);
+            return true;
         } catch (RuntimeException ignored) {   // the system refused the start: the stock home stays, nothing else
+            return false;
         }
+    }
+
+    /**
+     * Opt-in, where READ_LOGS was granted over adb (adb shell pm grant com.omarchytv.home android.permission.READ_LOGS):
+     * watches ActivityManager's "START ... cat=[HOME] ... from uid 1000" lines, which the system logs for each Home
+     * press. On Fire OS the system settings are a page of Amazon's home screen, and Home from there only changes
+     * that page: no window event comes, so without this Home leaves the user on Amazon's home. Only ActivityManager
+     * lines are read, and nothing is kept.
+     */
+    private void startLogWatch() {
+        if (logWatch != null) return;
+        Thread t = new Thread(() -> {
+            while (logWatch == Thread.currentThread()) {
+                try {
+                    Process p = new ProcessBuilder("logcat", "-T", "1", "-v", "brief", "ActivityManager:I", "*:S")
+                            .redirectErrorStream(true).start();
+                    logcat = p;
+                    BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                    for (String line; (line = r.readLine()) != null; ) {
+                        if (isHomeKeyStart(line, stockPkg)) main.post(this::onHomeKeyLogged);
+                    }
+                } catch (IOException ignored) {   // logcat could not run: try again below
+                }
+                SystemClock.sleep(5_000L);   // logcat ended (unbind, or it was killed): restart unless stopped
+            }
+        }, "HomeOverride-log");
+        t.setDaemon(true);
+        logWatch = t;
+        t.start();
+    }
+
+    private void stopLogWatch() {
+        logWatch = null;
+        Process p = logcat;
+        if (p != null) p.destroy();
+    }
+
+    private void onHomeKeyLogged() {
+        long now = SystemClock.elapsedRealtime();
+        if (takeOver("logged home", now)) logTakeoverAt = now;
+    }
+
+    /** A logged start of the stock home by the system (uid 1000), as a Home press makes. Pure, unit-tested. */
+    static boolean isHomeKeyStart(String line, String stockPkg) {
+        return stockPkg != null && line.contains(" START u") && line.contains("cat=[android.intent.category.HOME]")
+                && line.contains(" cmp=" + stockPkg + "/") && line.trim().endsWith(" from uid 1000");
+    }
+
+    /**
+     * Brings OmarchyTV's existing home task back instead of starting it. After Home, Android holds activity starts
+     * from background apps for 5 s (Fire OS 7, AFTSSS: "Activity start request from ... stopped"), so a start shows
+     * the stock home that long; moving a task the app owns is not an activity start and is immediate.
+     * False when there is no home task yet (first takeover after boot): the caller starts one.
+     */
+    private boolean moveOwnTaskToFront() {
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am == null) return false;
+            for (ActivityManager.AppTask task : am.getAppTasks()) {
+                ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                ComponentName base = info.baseActivity != null ? info.baseActivity : info.baseIntent.getComponent();
+                if (info.id < 0 || base == null || !MainActivity.class.getName().equals(base.getClassName())) continue;
+                task.moveToFront();
+                return true;
+            }
+        } catch (RuntimeException ignored) {   // a task that went away meanwhile: start one instead
+        }
+        return false;
     }
 
     @Override
@@ -93,6 +202,7 @@ public class HomeOverride extends AccessibilityService {
         String stock = def != null && def.activityInfo != null ? def.activityInfo.packageName : null;
         // "android" is the chooser (no default yet); our own package means there is nothing to override.
         if ("android".equals(stock) || getPackageName().equals(stock)) stock = null;
+        stockPkg = stock;
         if (stock != null) {
             for (ResolveInfo r : pm.queryIntentActivities(home, PackageManager.MATCH_DEFAULT_ONLY)) {
                 if (r.activityInfo != null && stock.equals(r.activityInfo.packageName)) {
