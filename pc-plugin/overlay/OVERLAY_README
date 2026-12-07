@@ -1,0 +1,26 @@
+pc-plugin.patch carries the fork's PC plugin additions that upstream has not merged, on top of an official release.
+
+Base: official upstream OmarchyTV v2.23.2 (tag commit 842f9014e823ff0680a1e45c41b44951ef59f0a7), from the release archives,
+checked against the release's SHA256SUMS:
+  d700f7b03a8f4c2731c9d9288c3f90f1fceb1aa8f7571352028acccfdeeff135  omarchy-link-2.23.2.tar.gz
+  1d2defacf490bbdfc289ceb1d966ea276204f2f0855df28c3b3b7b8b7575aeb9  omarchy-tv-pc-plugin-2.23.2.tar.gz
+
+Retains:
+- the 210-second Grok reply timeout (omarchy-link/lib/omarchy_link/grokbot.py);
+- the ChatGPT Dot relay tests (omarchy-link/tests/test_chatgpt_dot.py; they load examples/chatgpt-dot/bin/grokbot-ask
+  from this repository).
+
+Dropped for 2.23.2 (issue #79): the cast change that served small files over plain HTTP on an encrypted link, and its
+test. 2.23.2 makes plaintext serving opt-in and rewrote that upload path, so the hunk no longer applies and its
+behaviour conflicts with the new policy. The T3 metadata reader and configurable cast port were already upstream.
+
+Apply from a directory that holds omarchy-link/ and omarchy-tv/ (the PC plugin updater does this to its staged copy):
+  patch -p2 --fuzz=0 --forward --batch --no-backup-if-mismatch -i pc-plugin.patch
+A hunk that no longer applies is a conflict to resolve, never something to fuzz.
+
+Regenerate after a fork change to pc-plugin/ or a new upstream release: extract both release archives into a scratch
+git repository as pc-plugin/omarchy-link and pc-plugin/omarchy-tv, commit them, apply the fork changes, and write
+`git diff --cached --full-index --src-prefix=a/ --dst-prefix=b/`. Then update the base and checksums above.
+
+Installing this file on a PC (the updater reads ~/.local/share/omarchytv-overlay/pc-plugin.patch) is a live step for the
+launcher maintainer, not part of a source change.
