@@ -6,7 +6,8 @@ This grant covers source delivery in this repository under its existing reposito
 
 - Select open, unparked issues within approved scope. Record missing binary acceptance criteria and retire issues only with evidence of their disposition.
 - Prepare source, tests and documentation from the fresh default branch and deliver them through a PR under the [repository guidance](../AGENTS.md). Follow the repository's ownership, admission and stop conditions.
-- Require a completed hosted Codex review, the [grant-verify](../.github/workflows/grant-verify.yml) check when it applies, and the repository's local checks on the exact PR head; this repository has no other hosted CI. Hold for missing or failed required evidence or open blocking findings, including where GitHub provides no branch protection. When repository policy and the drain contract permit agent merge, use the repository's required merge with an exact-head match.
+- Require a completed hosted Codex review on the exact PR head, or the eligible fallback below. Also require the [grant-verify](../.github/workflows/grant-verify.yml) check when it applies, and the repository's local checks on the exact PR head; this repository has no other hosted CI. Hold for missing or failed required evidence or open blocking findings, including where GitHub provides no branch protection. When repository policy and the drain contract permit agent merge, use the repository's required merge with an exact-head match.
+- When provider evidence shows that hosted Codex review could not complete because of quota or a service failure, use the independent source-review fallback (the CEW judgment contract at commit `9af4a7ed`, section "Hosted review is the source review") on the exact PR head. Record the provider failure and retain the fresh independent review on the PR as the review of record. Resolve blocking findings from any completed review. All required security review, CI, local proof, merge authority and live approval conditions still apply.
 
 ## Live work and stop conditions
 
@@ -17,3 +18,5 @@ This grant covers source delivery in this repository under its existing reposito
 ## Owner decisions
 
 On 2026-12-01 Chris chose **“Yes, all 13 now, source only”**, approving this repository for the source-only grant. Verdict `4e7e037e-0428-4c51-8e8d-02cf8e632013`.
+
+On 2026-12-07 Chris approved, in his own T3 app (thread `87fbb347-5411-4bf2-ada5-3acd259e4fcf`, request `toolu_01Rze5xn4mu6urfHgTQw9TZV`), using an independent fallback review when hosted Codex review cannot run. This decision adds only the fallback above, under its quota or service-failure trigger. Every other condition in this grant still applies.
