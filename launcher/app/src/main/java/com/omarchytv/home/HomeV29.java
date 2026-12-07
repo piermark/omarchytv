@@ -1004,6 +1004,22 @@ final class HomeV29 extends FrameLayout {
         return System.currentTimeMillis() / 1000L - RemotePanes.paneAt(cache, pane) > pane.optInt("ttl", 180) ? 0.55f : 1f;
     }
 
+    /**
+     * A fresh native-ai pane with no rows must not hide the AI credits a connected PC paired over Link: those
+     * still show, and "unavailable" is only for a PC with nothing paired.
+     */
+    static boolean pairedAiBehindEmptyPane(int nativeRows, boolean connected, boolean pairedCredits) {
+        return nativeRows == 0 && connected && pairedCredits;
+    }
+
+    /**
+     * AI credits sit below the terminal, outside the widget rows: Down from it goes to Deploys whenever Deploys is
+     * on screen and can take focus, else to the dock.
+     */
+    static boolean aiDownToDeploys(boolean fromAi, boolean deploysShown, boolean deploysFocusable) {
+        return fromAi && deploysShown && deploysFocusable;
+    }
+
     static double nativePercent(String value) {
         String number = value.split("\\|", 2)[0].trim();
         if (!number.matches("[0-9]+(?:\\.[0-9]+)?%?")) return -1;
@@ -1604,8 +1620,11 @@ final class HomeV29 extends FrameLayout {
                             + (reset.isEmpty() ? "" : " · " + reset), true));
                 } else aiBody.addView(line(label + "  " + value));
             }
-            if (aiBody.getChildCount() == 0) aiBody.addView(line(act.getString(R.string.native_unavailable)));
-            return;
+            if (!pairedAiBehindEmptyPane(aiBody.getChildCount(), OmarchyLink.connected(), !cfg.ai.isEmpty())) {
+                if (aiBody.getChildCount() == 0) aiBody.addView(line(act.getString(R.string.native_unavailable)));
+                return;
+            }
+            aiBody.setAlpha(1f);   // the paired credits below are live, not the stale pane's
         }
         if (!OmarchyLink.connected() && cfg.aiAt > 0 || cfg.ai.isEmpty() && !OmarchyLink.connected()) {
             aiBody.addView(offline());
@@ -2456,10 +2475,11 @@ final class HomeV29 extends FrameLayout {
                     return true;
                 }
                 if (z == 1) {
+                    // Before the overflow scroll: focusing Deploys scrolls it into view, and Down from Deploys still reaches the scroll.
+                    if (aiDownToDeploys(f == aiBoxRef, depBox.isShown(), depBox.isFocusable()) && depBox.requestFocus()) return true;
                     if (f != rightScroll && rightScroll.isShown() && rightScroll.isFocusable()
                             && rightScroll.requestFocus()) return true;
-                    if (f.getParent() == ((ViewGroup) widgets.getChildAt(0)) && depBox.getVisibility() == VISIBLE && f == aiBoxRef) depBox.requestFocus();
-                    else focusApp(lastApp);
+                    focusApp(lastApp);
                     return true;
                 }
                 return true;

@@ -27,6 +27,22 @@ public class NativeHomeDetailsTest {
     }
 
     @Test
+    public void emptyNativeAiPaneKeepsPairedCredits() {
+        assertTrue(HomeV29.pairedAiBehindEmptyPane(0, true, true));
+        assertFalse(HomeV29.pairedAiBehindEmptyPane(2, true, true));    // the pane's own rows win
+        assertFalse(HomeV29.pairedAiBehindEmptyPane(0, true, false));   // nothing paired: "unavailable"
+        assertFalse(HomeV29.pairedAiBehindEmptyPane(0, false, true));   // PC gone: no live credits to show
+    }
+
+    @Test
+    public void downFromAiReachesVisibleDeploys() {
+        assertTrue(HomeV29.aiDownToDeploys(true, true, true));
+        assertFalse(HomeV29.aiDownToDeploys(true, false, true));   // Deploys hidden: the dock
+        assertFalse(HomeV29.aiDownToDeploys(true, true, false));
+        assertFalse(HomeV29.aiDownToDeploys(false, true, true));   // other widgets keep their route
+    }
+
+    @Test
     public void grokbotWidgetIsOnUnlessTurnedOff() throws Exception {
         assertTrue(new LauncherConfig(null, new JSONObject(), 0L).wGrokbot);
         assertFalse(new LauncherConfig(null, new JSONObject().put("homeWidgets", new JSONObject().put("grokbot", false)), 0L).wGrokbot);
