@@ -39,7 +39,7 @@ public class KeyMapService extends AccessibilityService {
         longFired = true;
         count = 0;
         LauncherConfig.KeyBinding[] b = LauncherConfig.get(this).keys.get(activeKey);
-        if (b != null) run(b[LauncherConfig.LONG_PRESS]);
+        if (b != null) run(this, b[LauncherConfig.LONG_PRESS]);
     };
 
     private final Runnable resolve = this::resolveNow;
@@ -81,7 +81,7 @@ public class KeyMapService extends AccessibilityService {
         LauncherConfig.KeyBinding[] b = LauncherConfig.get(this).keys.get(activeKey);
         int n = count;
         reset();
-        if (b != null && n > 0) run(LauncherConfig.keyPressBinding(b, n));
+        if (b != null && n > 0) run(this, LauncherConfig.keyPressBinding(b, n));
     }
 
     /**
@@ -101,29 +101,30 @@ public class KeyMapService extends AccessibilityService {
         longFired = false;
     }
 
-    private void run(LauncherConfig.KeyBinding kb) {
+    /** Runs one binding (also used by HomeOverride for Fire OS partner buttons). */
+    static void run(android.content.Context c, LauncherConfig.KeyBinding kb) {
         if (kb == null) return;
         try {
             switch (kb.type) {
                 case LauncherConfig.KeyBinding.APP: {
-                    PackageManager pm = getPackageManager();
+                    PackageManager pm = c.getPackageManager();
                     Intent i = pm.getLeanbackLaunchIntentForPackage(kb.value);
                     if (i == null) i = pm.getLaunchIntentForPackage(kb.value);
                     if (i == null) throw new ActivityNotFoundException(kb.value);
-                    startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     break;
                 }
                 case LauncherConfig.KeyBinding.INTENT: {
                     Intent i = Intent.parseUri(kb.value, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     try {
-                        startActivity(i);
+                        c.startActivity(i);
                     } catch (ActivityNotFoundException nobody) {
-                        sendBroadcast(i);   // not an activity: maybe a broadcast
+                        c.sendBroadcast(i);   // not an activity: maybe a broadcast
                     }
                     break;
                 }
                 case LauncherConfig.KeyBinding.ACTION:
-                    startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_ACTION, kb.value)
+                    c.startActivity(new Intent(c, MainActivity.class).putExtra(MainActivity.EXTRA_ACTION, kb.value)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     break;
                 default:
@@ -131,7 +132,7 @@ public class KeyMapService extends AccessibilityService {
             }
         } catch (Exception ex) {
             Log.w(TAG, "key binding " + kb.type + " " + kb.value + " failed: " + ex);
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, R.string.not_available, Toast.LENGTH_SHORT).show();
         }
     }
 

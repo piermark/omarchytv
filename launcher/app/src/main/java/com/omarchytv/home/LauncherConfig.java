@@ -42,6 +42,12 @@ final class LauncherConfig {
     final String voiceKey;
     /** Remote key bindings (omarchytv.json "keys"), keyed by Android keycode; see {@link #keyBindings}. */
     final java.util.Map<Integer, KeyBinding[]> keys;
+    /**
+     * Fire OS partner buttons (omarchytv.json "fireButtons"), keyed by the package the button opens, or "store" for
+     * a button whose app is not installed (it opens the App Store page). Fire OS handles these buttons before any
+     * accessibility service, so HomeOverride's log watch opens the binding right after (see fireButtonTarget).
+     */
+    final java.util.Map<String, KeyBinding> fireButtons;
 
     /** What one press type of a remote key does: type is "app" (package), "intent" (URI string) or "action" (id). */
     static final class KeyBinding {
@@ -88,6 +94,18 @@ final class LauncherConfig {
                 any |= b[i] != null;
             }
             if (any) out.put(code, b);
+        }
+        return out;
+    }
+
+    /** Parses "fireButtons": {"com.amazon.bueller.music": {"app": "pkg"}, "store": {...}}; invalid bindings dropped. */
+    static java.util.Map<String, KeyBinding> fireButtonBindings(JSONObject o) {
+        java.util.Map<String, KeyBinding> out = new java.util.HashMap<>();
+        if (o == null) return out;
+        for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+            String target = it.next();
+            KeyBinding kb = keyBinding(o.optJSONObject(target));
+            if (kb != null && !target.trim().isEmpty()) out.put(target.trim(), kb);
         }
         return out;
     }
@@ -772,7 +790,7 @@ final class LauncherConfig {
         if (j != null) {
             for (java.util.Iterator<String> it = j.keys(); it.hasNext(); ) {
                 String k = it.next();
-                if (k.equals("ai") || k.equals("aiAt") || k.equals("aiSources") || k.equals("keys")) continue;
+                if (k.equals("ai") || k.equals("aiAt") || k.equals("aiSources") || k.equals("keys") || k.equals("fireButtons")) continue;
                 Object v = j.opt(k);
                 if (k.equals("link") && v instanceof JSONObject) {
                     // only link.enabled matters for the screen; pcs/panes/providers change without a rebuild
@@ -832,6 +850,7 @@ final class LauncherConfig {
         voiceKey = "assistant".equals(vk) || "launcher".equals(vk) ? vk : "companion";
         keys = Collections.unmodifiableMap(keyBindings(j != null ? j.optJSONObject("keys") : null,
                 n -> android.view.KeyEvent.keyCodeFromString("KEYCODE_" + n)));
+        fireButtons = Collections.unmodifiableMap(fireButtonBindings(j != null ? j.optJSONObject("fireButtons") : null));
         JSONObject tv = j != null ? j.optJSONObject("tv") : null;
         tvEnabled = tv == null || tv.optBoolean("enabled", true);
         JSONObject workspaces = j != null ? j.optJSONObject("workspaces") : null;

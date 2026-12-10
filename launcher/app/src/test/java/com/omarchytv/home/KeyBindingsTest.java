@@ -85,4 +85,15 @@ public class KeyBindingsTest {
         assertNull(LauncherConfig.keyPressBinding(longOnly, 1));
         assertTrue(!LauncherConfig.keyWaitsForMore(longOnly, 1));
     }
+
+    @Test
+    public void fireButtonsKeepOnlyValidBindings() throws Exception {
+        java.util.Map<String, LauncherConfig.KeyBinding> f = LauncherConfig.fireButtonBindings(new JSONObject(
+                "{\"com.amazon.bueller.music\": {\"app\": \"com.amazon.firetv.youtube.tv\"},"
+                        + " \"store\": {\"action\": \"walker\"}, \"bad\": {\"action\": \"nope\"}, \"x\": 3}"));
+        assertEquals(2, f.size());
+        assertEquals("com.amazon.firetv.youtube.tv", f.get("com.amazon.bueller.music").value);
+        assertEquals(LauncherConfig.KeyBinding.ACTION, f.get("store").type);
+    }
 }
+

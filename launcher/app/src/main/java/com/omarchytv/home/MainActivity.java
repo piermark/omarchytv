@@ -1503,6 +1503,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
     private boolean tryOpen(Intent i) {
         if (i == null) return false;
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        HomeOverride.passIfSettings(i);
         try {
             startActivity(i);
             return true;
