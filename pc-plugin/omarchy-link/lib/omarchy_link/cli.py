@@ -1530,6 +1530,12 @@ def cmd_tailscale(a, cfg):
     return 0
 
 
+def _client_or_none(cfg):
+    """The paired TV's client, or None (commands that also work on the PC alone)."""
+    p = config.Pairing.load()
+    return link.Client(p.tv, p.pc_id, not cfg.get("allowOtherSubnets")) if p.paired else None
+
+
 def cmd_wireguard(a, cfg):
     """v2.24: on | off | add NET | status. On: a TV on a private address off this PC's subnets is reached through
     a WireGuard tunnel that is up, and the tunnel's own networks go to the TV (which has its own switch)."""
@@ -1553,10 +1559,14 @@ def cmd_wireguard(a, cfg):
         nets = list(dict.fromkeys(have + nets))[:netpolicy.MAX_NETS]
         config.save_config({"wireguard": True, "wireguardNets": nets})
         try:
-            r = _client(cfg).request("PUT", "/v1/link/wireguard", {"nets": nets})
+            c = _client_or_none(cfg)
+            if c is None:
+                raise RuntimeError("no TV paired yet")
+            r = c.request("PUT", "/v1/link/wireguard", {"nets": nets})
             tv_on = bool(r.get("enabled")) if isinstance(r, dict) else False
         except Exception as e:   # an older TV (404) or no TV paired yet: the PC side still works
-            print(f"the TV did not take the networks ({str(e)[:80]}); update the launcher to 2.24")
+            hint = "pair a TV, then run this again" if "no TV paired" in str(e) else "update the launcher to 2.24"
+            print(f"the TV did not take the networks ({str(e)[:80]}); {hint}")
             tv_on = None
         print("WireGuard on for this PC: " + ", ".join(nets))
         if tv_on is False:
@@ -1565,7 +1575,9 @@ def cmd_wireguard(a, cfg):
     if a.action == "off":
         config.save_config({"wireguard": False, "wireguardNets": None})
         try:
-            _client(cfg).request("PUT", "/v1/link/wireguard", {"nets": []})
+            c = _client_or_none(cfg)
+            if c is not None:
+                c.request("PUT", "/v1/link/wireguard", {"nets": []})
         except Exception:
             pass
         print("WireGuard off: Omarchy Link talks to this PC's own subnets (and the tailnet, if on).")
@@ -1574,7 +1586,8 @@ def cmd_wireguard(a, cfg):
     out = {"enabled": cfg.get("wireguard") is True, "nets": cfg.get("wireguardNets", []),
            "interfaces": [{"name": w["name"], "nets": [str(n) for n in w["nets"]]} for w in up]}
     try:
-        out["tv"] = _client(cfg).request("GET", "/v1/link/wireguard")
+        c = _client_or_none(cfg)
+        out["tv"] = c.request("GET", "/v1/link/wireguard") if c is not None else None
     except Exception:
         out["tv"] = None
     if a.json:
@@ -1713,7 +1726,9 @@ def cmd_newyear(a, cfg):
         on = a.action == "on"
         config.save_config({"newYear": on})
         try:   # the TV's own 23:59 switch too (2.24 launcher); an older TV keeps working with the PC's call
-            _client(cfg).request("PATCH", "/v1/settings", {"newYear": on})
+            c = _client_or_none(cfg)
+            if c is not None:
+                c.request("PATCH", "/v1/settings", {"newYear": on})
         except Exception:
             pass
         print("New Year countdown " + ("on: in the bar from 26 December, on the TV at 23:59 on the 31st."
