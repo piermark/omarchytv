@@ -3,8 +3,8 @@
 ## [2.24.0] — unreleased (Android TV launcher, the Omarchy Link plugin and the `omarchy-tv` command)
 
 The end-of-year release: build the TV by talking, open widgets, AI themes, OmarchyTV Wrapped, the New Year countdown,
-a winter screensaver pack, an offline mode and WireGuard. **Every new feature is off by default**; turn on what you
-like.
+a winter screensaver pack, an offline mode and WireGuard. **Every new feature is off by default** (except Wrapped's
+own counters, which never leave the TV); turn on what you like.
 
 ### Added
 
@@ -19,8 +19,9 @@ like.
   with `widgets export | import`. The AI maker can use installed packs by name. Example pack: `github-repo`.
 - **OmarchyTV Wrapped** (Settings › Screensaver › OmarchyTV Wrapped, `omarchy-link wrapped show | card`). The year in a
   few slides, computed on the TV: the apps you used most (Android's own usage stats, when OmarchyTV has usage access),
-  and, when *Wrapped: keep this year's summary* is on, hours of Pulse and screensaver, your theme, casts, Radiomarchy
-  songs and agent questions. `omarchy-link wrapped card` saves a share card (PNG) in the theme's colours. Nothing
+  hours of Pulse and screensaver, your theme, casts, Radiomarchy songs and agent questions. These counters start with
+  2.24, stay on the TV and are on by default (Settings › Screensaver › *Wrapped: keep this year's summary* turns
+  them off). `omarchy-link wrapped card` saves a share card (PNG) in the theme's colours. Nothing
   leaves the TV unless your paired PC asks.
 - **New Year countdown** (`omarchy-link newyear on`, or Settings › Screensaver on the TV). The last minute counted on
   the TV (the last ten seconds read aloud), then fireworks in the theme's colours, "Happy 2027!", and the lights flash
@@ -34,6 +35,7 @@ like.
   through your own WireGuard tunnel home, next to Tailscale. The TV accepts the tunnel's private networks only after
   you turn *Allow WireGuard networks* on, on the TV.
 - **Hide the Home app bar** (`homeWidgets.apps`, #181, thanks @AGA-Imports).
+- **Apps without a TV banner show their icon** on the Home row, with their name under it (#184, thanks @ballrune).
 
 ### Fixed
 

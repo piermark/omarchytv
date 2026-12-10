@@ -64,7 +64,7 @@ final class WebSettings {
         f.add(new Field("weather.lon", "home", "number", "Weather longitude", null, -180, 180));
         f.add(new Field("weather.place", "home", "string", "Weather place name", "", 0, 40));
         f.add(new Field("saverSound", "screensaver", "bool", "Screensaver sound", true, 0, 0));
-        f.add(new Field("wrapped", "screensaver", "bool", "Wrapped: keep this year's summary on the TV", false, 0, 0));   // v2.24
+        f.add(new Field("wrapped", "screensaver", "bool", "Wrapped: keep this year's summary on the TV", true, 0, 0));   // v2.24
         f.add(new Field("newYear", "screensaver", "bool", "New Year countdown at 23:59 on 31 December", false, 0, 0));   // v2.24
         f.add(new Field("pulseNotice", "screensaver", "bool", "Pulse notices", false, 0, 0));
         f.add(new Field("screensaver.pulseScene", "screensaver", "enum", "Pulse scene", "sphere", 0, 0,   // v2.24 (AI themes)

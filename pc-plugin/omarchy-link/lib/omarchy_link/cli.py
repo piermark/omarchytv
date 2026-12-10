@@ -1769,7 +1769,7 @@ def cmd_wrapped(a, cfg):
     if not s.get("usage"):
         print("(no app hours: give OmarchyTV usage access on the TV)")
     if not s.get("recording"):
-        print("(no Pulse, themes or casts yet: on the TV, Settings > Screensaver > Wrapped: keep this year's summary)")
+        print("(no Pulse, themes or casts: Wrapped's counters are off on the TV, or started only with 2.24)")
     return 0
 
 

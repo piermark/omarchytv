@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * v2.24 OmarchyTV Wrapped: the year's own counters, kept on the TV only (omarchytv-wrapped prefs, one JSON per year)
- * while "Wrapped: keep this year's summary" is on (off by default). Plain Java so it is unit-tested. Nothing here is
+ * while "Wrapped: keep this year's summary" is on (on by default since 2.24). Plain Java so it is unit-tested. Nothing here is
  * ever sent anywhere unless the paired PC asks (GET /v1/wrapped).
  *
  * <p>{"year": 2026, "since": "2026-12-11", "pulseMs", "saverMs", "casts", "radio", "questions", "themes": {name: days},

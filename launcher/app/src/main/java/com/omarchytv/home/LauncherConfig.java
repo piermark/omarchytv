@@ -322,7 +322,7 @@ final class LauncherConfig {
     final boolean offline;
     /** v2.24 the New Year countdown at 23:59 on 31 December (NewYear); off by default. */
     final boolean newYear;
-    /** v2.24 Wrapped: keep this year's own counters on the TV (link/WrappedStats); off by default. */
+    /** v2.24 Wrapped: keep this year's own counters on the TV (link/WrappedStats); on by default, Settings turns it off. */
     final boolean wrapped;
     /** v2.21: tones with warn / alert notifications and spoken ones ("link": {"notifySound": false} silences both). */
     final boolean notifySound;
@@ -764,7 +764,7 @@ final class LauncherConfig {
         offline = j != null && j.optBoolean("offline", false);   // v2.24 offline mode, off by default
         com.omarchytv.home.link.NetPolicy.offline = offline;
         newYear = j != null && j.optBoolean("newYear", false);
-        wrapped = j != null && j.optBoolean("wrapped", false);
+        wrapped = j == null || j.optBoolean("wrapped", true);   // 2.24: on (the counters never leave the TV)
         JSONObject ap = j != null ? j.optJSONObject("aiPane") : null;
         aiOffline = ap != null && "hide".equals(ap.optString("offline")) ? "hide" : "stale";
         aiAt = j != null ? j.optLong("aiAt", 0) : 0;

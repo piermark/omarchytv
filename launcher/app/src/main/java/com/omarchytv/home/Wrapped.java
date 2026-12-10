@@ -22,7 +22,7 @@ import java.util.Map;
 /**
  * v2.24 OmarchyTV Wrapped, computed on the TV. The apps come from Android's own usage stats (when OmarchyTV has usage
  * access); Pulse, the screensaver, themes, casts, Radiomarchy and agent questions come from {@link WrappedStats},
- * which counts only while "Wrapped: keep this year's summary" is on (off by default). Nothing leaves the TV unless the
+ * which counts only while "Wrapped: keep this year's summary" is on (on by default; Settings turns it off). Nothing leaves the TV unless the
  * paired PC asks for it (omarchy-link wrapped).
  */
 final class Wrapped {
