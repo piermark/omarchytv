@@ -440,7 +440,9 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
 
     /** The app's own icon, for tiles that have no TV banner (Home's icon fallback). */
     Drawable iconAt(int position) {
-        return position >= 0 && position < items.size() ? items.get(position).icon : null;
+        if (position < 0 || position >= items.size()) return null;
+        Entry e = items.get(position);
+        return e.web != null || e.page != null ? null : e.icon;   // web apps and agent pages: their name, not a generic globe
     }
 
     String labelAt(int position) {

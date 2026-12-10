@@ -2862,9 +2862,15 @@ final class HomeV29 extends FrameLayout {
                 iv.setScaleType(iconArt ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 iv.setImageDrawable(banner);
                 iv.setVisibility(banner != null ? VISIBLE : GONE);
-                iv.setPadding(px(2), px(2), px(2), px(2));
+                // #184: an app icon keeps its name under it (a banner already carries the name)
+                if (iconArt) iv.setPadding(px(8), px(6), px(8), px(30));
+                else iv.setPadding(px(2), px(2), px(2), px(2));
                 tv.setText(apps.labelAt(app));
-                tv.setVisibility(banner != null ? GONE : VISIBLE);
+                tv.setVisibility(banner != null && !iconArt ? GONE : VISIBLE);
+                tv.setGravity(iconArt ? Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
+                tv.setMaxLines(iconArt ? 1 : 2);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, (iconArt ? 17 : 24) * s * big);
+                tv.setPadding(px(10), 0, px(10), iconArt ? px(6) : 0);
                 tv.setTextColor(cfg.textTiles ? t.fg : t.fgBright);
                 GradientDrawable bg = new GradientDrawable();
                 bg.setColor(cfg.textTiles ? t.bgLight : Theme.withAlpha(t.bgLight, Math.max(0.30f, opacity(cfg) + noBlur() - 0.15f)));
