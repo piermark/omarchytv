@@ -1,0 +1,10 @@
+{
+  "name": "github-repo",
+  "description": "A GitHub repository: stars, open issues, latest release.",
+  "version": "1.0.0",
+  "author": "OmarchyTV",
+  "homepage": "https://github.com/piermark/omarchytv-plugin",
+  "fields": {"stars": "stars", "issues": "open issues and pull requests", "release": "latest release tag", "name": "owner/repo"},
+  "args": {"repo": "owner/repo, e.g. basecamp/omarchy"},
+  "refreshMin": 60
+}

@@ -1587,6 +1587,124 @@ def cmd_wireguard(a, cfg):
     return 0
 
 
+def cmd_maker(a, cfg):
+    """v2.24 build the TV by talking: on | off | status | widget TEXT | theme TEXT | photo FILE | undo | refresh."""
+    import time
+    from . import maker
+    if a.action in ("on", "off"):
+        config.save_config({"maker": a.action == "on"})
+        if a.action == "on":
+            print("AI maker on. On the TV, press the mic and say: \"make me a widget with the weather in Rome\",")
+            print("\"a cyberpunk theme in the rain\", \"bigger\", \"undo\". Widgets that read the internet ask you on the TV")
+            print("first (Settings > Agents: agent messages and questions on).")
+        else:
+            print("AI maker off. The widgets it made stay on the TV, but their data is no longer refreshed.")
+        return 0
+    mk = maker.Maker(lambda: _client(cfg),
+                     lambda system, text, conv: assistant.Assistant().ask(text, system=system, conversation=conv,
+                                                                          raw=True)["text"])
+    text = " ".join(a.text or [])
+    if a.action == "status":
+        out = {"enabled": cfg.get("maker") is True, **mk.listing()}
+        if a.json:
+            print(json.dumps(out, indent=2))
+            return 0
+        print(f"AI maker: {'on' if out['enabled'] else 'off'}   undo steps: {out['undo']}")
+        for w in out["widgets"]:
+            print(f"  {w['id']}\t{w['title']}\t{w['type']}\tevery {w['refreshMin']} min\t{', '.join(w['hosts']) or '-'}")
+        print("approved hosts: " + (", ".join(out["hosts"]) or "-"))
+        return 0
+    if a.action == "refresh":
+        s = mk.load()
+        for w in s["widgets"].values():
+            w["at"] = 0
+        mk.save(s)
+        print(f"refreshed {mk.refresh_due()} widget(s)")
+        return 0
+    if a.action == "photo":
+        p = Path(text).expanduser() if text else maker.latest_photo()
+        if not p or not p.is_file():
+            print("give a photo: omarchy-link maker photo ~/Downloads/sunset.jpg")
+            return 2
+        print(f"theme: {mk.photo_theme(p, 'cli')}")
+        return 0
+    kind = {"widget": "widget", "theme": "theme", "undo": "undo", "edit": "edit"}[a.action]
+    if kind != "undo" and not text:
+        print(f"say what you want: omarchy-link maker {a.action} \"...\"")
+        return 2
+    if kind == "edit":
+        s = mk.load()
+        last = max(s["widgets"].items(), key=lambda kv: kv[1].get("at", 0), default=(None, None))[0]
+        if not last:
+            print("no AI widget yet")
+            return 1
+        mk.recent["cli"] = {"widget": last, "at": time.time()}
+    print(mk._run(text, "cli", a.lang, kind, None))
+    return 0
+
+
+def cmd_widgets(a, cfg):
+    """v2.24 open widgets: community packs (install | list | remove | add) and shareable files (export | import | delete)."""
+    from . import maker
+    from .maker import packs
+    mk = maker.Maker(lambda: _client(cfg), None)
+    arg = a.arg
+    try:
+        if a.action == "list":
+            ps = packs.installed()
+            if a.json:
+                print(json.dumps({"packs": ps, **mk.listing()}, indent=2))
+                return 0
+            print("widget packs:" if ps else "no widget packs (omarchy-link widgets install <folder | https git URL>)")
+            for p in ps:
+                kind = "+".join(k for k, on in (("source", p["has_source"]), ("widget", p["has_widget"])) if on) or "-"
+                print(f"  {p['name']}\t{p['version'] or '-'}\t{kind}\t{p['description']}")
+            for w in mk.listing()["widgets"]:
+                print(f"widget on the TV: {w['id']}\t{w['title']}")
+            return 0
+        if a.action == "install":
+            if not arg:
+                print("omarchy-link widgets install <folder | https git URL>")
+                return 2
+            if not a.yes:
+                print(f"A widget pack's source is a program that runs on this PC, as you, every few minutes.")
+                print(f"Install only packs you trust; read its source first. Install {arg}? [y/N] ", end="", flush=True)
+                if sys.stdin.readline().strip().lower() not in ("y", "yes", "s", "si", "sì"):
+                    print("not installed")
+                    return 1
+            p = packs.install(arg)
+            print(f"installed {p['name']} {p['version']}: {p['description']}")
+            if p["has_widget"]:
+                print(f"put its widget on the TV: omarchy-link widgets add {p['name']}")
+            print("the AI maker can now use it by name (\"make me a widget with " + p["name"] + "\")")
+            return 0
+        if a.action == "remove":
+            print("removed" if packs.remove(arg or "") else "no such pack")
+            return 0
+        if a.action == "add":
+            print("on the TV: " + mk.place(packs.ready_widget(arg or ""), lang=a.lang))
+            return 0
+        if a.action == "import":
+            rec = json.loads(Path(arg or "").expanduser().read_text(encoding="utf-8"))
+            print("on the TV: " + mk.place(rec, lang=a.lang))
+            return 0
+        if a.action == "export":
+            out = json.dumps(mk.export(arg or ""), indent=2, ensure_ascii=False)
+            if a.file:
+                Path(a.file).expanduser().write_text(out + "\n", encoding="utf-8")
+                print(f"saved {a.file}")
+            else:
+                print(out)
+            return 0
+        if a.action == "delete":
+            print("deleted" if mk.remove(arg or "") else "no such AI widget")
+            return 0
+    except (packs.PackError, maker.rc.RecipeError, KeyError, OSError, ValueError, RuntimeError, link.LinkError) as e:
+        print(f"widgets: {e}")
+        return 1
+    return 2
+
+
 def cmd_offline(a, cfg):
     """v2.24: on | off | status. On: omarchy-link reaches nothing outside the house; only local AI models answer."""
     if a.action in ("on", "off"):
@@ -1689,6 +1807,24 @@ def main(argv=None) -> int:
     s.add_argument("net", nargs="?")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_wireguard)
+    s = sub.add_parser("maker", help="AI widgets and themes from words (off by default): on | off | status | widget TEXT | "
+                                     "edit TEXT | theme TEXT | photo [FILE] | undo | refresh")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "widget", "edit", "theme", "photo", "undo", "refresh"],
+                   default="status")
+    s.add_argument("text", nargs="*")
+    s.add_argument("--lang", default=None)
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_maker)
+    s = sub.add_parser("widgets", help="open widgets: list | install SRC | remove PACK | add PACK | import FILE | "
+                                       "export ID [FILE] | delete ID")
+    s.add_argument("action", nargs="?", choices=["list", "install", "remove", "add", "import", "export", "delete"],
+                   default="list")
+    s.add_argument("arg", nargs="?")
+    s.add_argument("file", nargs="?")
+    s.add_argument("--yes", action="store_true", help="install without asking")
+    s.add_argument("--lang", default=None)
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_widgets)
     s = sub.add_parser("offline", help="offline mode: no internet for omarchy-link, local AI only: on | off | status")
     s.add_argument("action", nargs="?", choices=["on", "off", "status"], default="status")
     s.set_defaults(fn=cmd_offline)

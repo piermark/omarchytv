@@ -1,0 +1,12 @@
+{
+  "title": "Omarchy on GitHub",
+  "icon": "★",
+  "size": [3, 2],
+  "refreshMin": 60,
+  "sources": {"gh": {"type": "pack", "name": "github-repo", "args": {"repo": "basecamp/omarchy"}}},
+  "view": {"type": "lines", "rows": [
+    {"label": "Stars", "value": "{gh.stars}"},
+    {"label": "Open", "value": "{gh.issues}"},
+    {"label": "Release", "value": "{gh.release}"}
+  ]}
+}

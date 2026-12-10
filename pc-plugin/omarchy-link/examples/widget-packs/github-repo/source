@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Example widget pack source: reads {"args": {"repo": "owner/repo"}, "lang": ".."} on stdin, prints fields as JSON."""
+import json
+import os
+import re
+import sys
+import urllib.request
+
+req = json.load(sys.stdin)
+repo = str((req.get("args") or {}).get("repo") or "basecamp/omarchy")
+if not re.match(r"^[\w.-]+/[\w.-]+$", repo):
+    sys.exit("repo must be owner/repo")
+if os.environ.get("OMARCHY_OFFLINE") == "1":   # respect the offline mode
+    print(json.dumps({"name": repo, "stars": "offline", "issues": "-", "release": "-"}))
+    sys.exit(0)
+
+
+def get(path):
+    r = urllib.request.Request("https://api.github.com/repos/" + repo + path,
+                               headers={"User-Agent": "omarchytv-widget-pack", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(r, timeout=10) as f:
+        return json.load(f)
+
+
+info = get("")
+try:
+    release = get("/releases/latest").get("tag_name", "-")
+except Exception:
+    release = "-"
+print(json.dumps({"name": repo, "stars": info.get("stargazers_count", 0), "issues": info.get("open_issues_count", 0),
+                  "release": release}))

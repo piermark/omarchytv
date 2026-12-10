@@ -65,6 +65,8 @@ final class WebSettings {
         f.add(new Field("weather.place", "home", "string", "Weather place name", "", 0, 40));
         f.add(new Field("saverSound", "screensaver", "bool", "Screensaver sound", true, 0, 0));
         f.add(new Field("pulseNotice", "screensaver", "bool", "Pulse notices", false, 0, 0));
+        f.add(new Field("screensaver.pulseScene", "screensaver", "enum", "Pulse scene", "sphere", 0, 0,   // v2.24 (AI themes)
+                "sphere", "skyline", "orbit", "calm", "hacker", "noir", "mars", "monolith"));
         f.add(new Field("wallpaperLoop", "screensaver", "bool", "Loop the wallpaper video", false, 0, 0));
         f.add(new Field("bootSound", "screensaver", "bool", "Boot sound", true, 0, 0));
         f.add(new Field("arcadeSound", "screensaver", "bool", "Arcade sound", true, 0, 0));

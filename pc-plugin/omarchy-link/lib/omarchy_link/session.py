@@ -299,6 +299,19 @@ class Session:
 
         if not self.cfg.get("assistant", True):
             return send("answer_error", {"error": "disabled", "message": "the assistant is off on the PC"})
+        if self.cfg.get("maker") is True:   # v2.24 "build the TV by talking" (off by default)
+            text, sess, lang = str(data.get("text", ""))[:2000], data.get("session") or None, data.get("lang")
+            kind = self._maker().intent(text, sess)
+            if kind:
+                mk = self._maker()
+                if kind == "undo":
+                    msg = mk._run(text, sess or "cli", lang, kind, None)
+                else:
+                    msg = mk.start(text, sess, lang, kind, done=self._maker_done)
+                send("answer", {"text": "", "done": True, "final": msg, "session": sess or "", "provider": "maker",
+                                "model": None})
+                self._ask_record(" ".join(text.split())[:80], "maker", None)
+                return
         asked = " ".join(str(data.get("text", "")).split())[:80]
         try:
             res = self.assistant.ask(data.get("text", ""), provider=data.get("provider") or None,
@@ -323,6 +336,26 @@ class Session:
             self.log(f"assistant: {e}")
             send("answer_error", {"error": assistant.error_code(str(e)), "message": str(e)[:200]})
             self._ask_record(asked, None, assistant.error_code(str(e)))
+
+    # ------------------------------------------------------------ v2.24 AI maker (widgets and themes)
+    def _maker(self):
+        if getattr(self, "_maker_obj", None) is None:
+            from . import maker
+            self._maker_obj = maker.Maker(
+                self._client,
+                lambda system, text, conversation: self.assistant.ask(text, system=system, conversation=conversation,
+                                                                       raw=True)["text"],
+                log=self.log)
+        return self._maker_obj
+
+    def _maker_done(self, message: str) -> None:
+        c = self._client()
+        if c is None:
+            return
+        try:
+            c.request("POST", "/v1/notify", {"text": message[:300], "from": "OmarchyTV AI", "level": "info", "speak": True})
+        except (link.LinkError, OSError, ValueError) as e:   # agent messages off on the TV: the widget is still there
+            self.log(f"maker: {e}")
 
     # ------------------------------------------------------------ live agent monitor (PC -> TV)
     def _reload_cfg(self) -> None:
@@ -870,6 +903,8 @@ class Session:
                 if c:
                     self.push_home(c)
                     self.push_grokbot(c)
+                if c and self.cfg.get("maker") is True and tick % 30 == 0:   # v2.24 AI widgets' data
+                    threading.Thread(target=self._maker().refresh_due, daemon=True).start()
                 minutes = max(5, int(self.cfg.get("aiRefreshMinutes", 15)))
                 if c and time.time() - self.last_ai > minutes * 60:
                     self.push_ai(c)

@@ -248,8 +248,9 @@ class Assistant:
         return {"providers": public(provs), "default": default if default in ids else (ids[0] if ids else None)}
 
     def ask(self, text: str, provider: str | None = None, conversation: str | None = None,
-            lang: str | None = None, on_delta=None, system: str | None = None) -> dict:
-        """system: v2.23 a task prompt of its own (the remote planner) instead of the TV assistant's."""
+            lang: str | None = None, on_delta=None, system: str | None = None, raw: bool = False) -> dict:
+        """system: v2.23 a task prompt of its own (the remote planner) instead of the TV assistant's.
+        raw: v2.24 the AI maker's JSON, not cleaned for speech (colours keep their '#'); never shown on the TV."""
         text = " ".join(str(text or "").split())
         if not text:
             raise ValueError("empty text")
@@ -288,7 +289,8 @@ class Assistant:
             if chosen["_cfg"].get("system") and not task:   # 2.20 GrokBot Office: a hired bot's name and role come first
                 system = str(chosen["_cfg"]["system"])[:1500] + "\n\n" + system
             req = Request(text, self.memory.get(conversation), system, lang, on_delta, ctx.timeout, ctx)
-            reply = clean_reply(chosen["_mod"].ask(chosen["_cfg"], req))
+            got = chosen["_mod"].ask(chosen["_cfg"], req)
+            reply = str(got or "").strip()[:MAX_ANSWER * 2] if raw else clean_reply(got)
             if not reply:
                 raise ProviderError("empty answer")
         finally:
