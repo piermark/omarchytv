@@ -262,6 +262,10 @@ final class TteSaver {
         }
         drawn = false;
         LauncherConfig cfg = LauncherConfig.get(ctx);
+        if (!cfg.living && WinterView.isWinter(cfg.screensaverArt)) {   // v2.24 the winter pack: native, no WebView
+            showWinter(cfg);
+            return;
+        }
         boolean pulse = !cfg.living && "pulse".equals(cfg.screensaverArt) && !"native".equals(forceMode);   // v2.15
         if (!pulse && !cfg.living && ("native".equals(forceMode) || AsciiSaverView.isAquarium(cfg))) {   // v2.14 Live needs the page
             toNative("aquarium/nativo");
@@ -351,6 +355,20 @@ final class TteSaver {
 
     private AsciiSaverView placeholder;
 
+    private WinterView winter;
+
+    private void showWinter(LauncherConfig cfg) {
+        if (web != null) {
+            root.removeView(web);
+            web.loadUrl("about:blank");
+            web.destroy();
+            web = null;
+        }
+        winter = new WinterView(ctx, cfg.screensaverArt, cfg.screensaverClock);
+        root.addView(winter, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        winter.start();
+    }
+
     private AsciiSaverView newNative() {
         AsciiSaverView v = new AsciiSaverView(ctx, null);
         v.setShowClock(LauncherConfig.get(ctx).screensaverClock);   // #83: the Screensaver > Clock row does something
@@ -439,5 +457,6 @@ final class TteSaver {
         }
         if (fallback != null) fallback.stop();
         if (placeholder != null) placeholder.stop();
+        if (winter != null) winter.stop();
     }
 }

@@ -3516,7 +3516,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
 
     private AsciiMenu.Page screensaverPage() {
         LauncherConfig cfg = LauncherConfig.get(this);
-        String[] logos = {"pulse", "radiomarchy", "aquarium", "aquarium-classic", "omarchy-tv", "omarchy", "cinemarchy", "original"};
+        String[] logos = {"pulse", "winter-snow", "winter-aurora", "winter-village", "radiomarchy", "aquarium", "aquarium-classic",
+                "omarchy-tv", "omarchy", "cinemarchy", "original"};   // v2.24 the winter pack after Pulse
         String[] sizes = {"small", "medium", "large"};
         String lLogo = str(R.string.set_logo), lSize = str(R.string.ss_size), lClock = str(R.string.ss_clock);
         AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.menu_screensaver));
@@ -4422,6 +4423,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
 
     private String logoLabel(String l) {
         if ("pulse".equals(l)) return "Omarchy Pulse";
+        if (WinterView.isWinter(l)) return WinterView.label(l);
         if ("aquarium".equals(l)) return "Omarchy Aquarium (homage)";
         if ("aquarium-classic".equals(l)) return "Aquarium Classic";
         if ("cinemarchy".equals(l)) return "CINEMARCHY";
