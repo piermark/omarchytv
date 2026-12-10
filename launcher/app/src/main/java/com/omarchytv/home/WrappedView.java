@@ -41,6 +41,16 @@ final class WrappedView extends View {
     final List<Slide> slides = new ArrayList<>();
     int at;
     private long shownAt = SystemClock.uptimeMillis();
+    private Shader bgShader, orbA, orbB;   // made once per size, moved with a matrix
+    private final android.graphics.Matrix m = new android.graphics.Matrix();
+    private final RectF r = new RectF();
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        bgShader = new LinearGradient(0, 0, w, h, mix(t.bg, 0xFF000000, 0.45f), mix(t.bg, t.accent2, 0.22f), Shader.TileMode.CLAMP);
+        orbA = new RadialGradient(0, 0, h * 0.6f, mix(t.bg, t.accent, 0.35f) & 0x66FFFFFF, 0x00000000, Shader.TileMode.CLAMP);
+        orbB = new RadialGradient(0, 0, h * 0.55f, mix(t.bg, t.accent2, 0.4f) & 0x55FFFFFF, 0x00000000, Shader.TileMode.CLAMP);
+    }
 
     WrappedView(Context c) {
         super(c);
@@ -98,13 +108,15 @@ final class WrappedView extends View {
         float now = SystemClock.uptimeMillis() / 1000f;
         float since = (SystemClock.uptimeMillis() - shownAt) / 1000f;
         // background: a diagonal gradient and two slow orbs of light
-        p.setShader(new LinearGradient(0, 0, w, h, mix(t.bg, 0xFF000000, 0.45f), mix(t.bg, t.accent2, 0.22f), Shader.TileMode.CLAMP));
+        p.setShader(bgShader);
         c.drawRect(0, 0, w, h, p);
-        float ox = w * (0.25f + 0.1f * (float) Math.sin(now * 0.3f)), oy = h * (0.3f + 0.1f * (float) Math.cos(now * 0.25f));
-        p.setShader(new RadialGradient(ox, oy, h * 0.6f, mix(t.bg, t.accent, 0.35f) & 0x66FFFFFF, 0x00000000, Shader.TileMode.CLAMP));
+        m.setTranslate(w * (0.25f + 0.1f * (float) Math.sin(now * 0.3f)), h * (0.3f + 0.1f * (float) Math.cos(now * 0.25f)));
+        orbA.setLocalMatrix(m);
+        p.setShader(orbA);
         c.drawRect(0, 0, w, h, p);
-        float qx = w * (0.75f + 0.1f * (float) Math.cos(now * 0.22f)), qy = h * (0.72f + 0.08f * (float) Math.sin(now * 0.31f));
-        p.setShader(new RadialGradient(qx, qy, h * 0.55f, mix(t.bg, t.accent2, 0.4f) & 0x55FFFFFF, 0x00000000, Shader.TileMode.CLAMP));
+        m.setTranslate(w * (0.75f + 0.1f * (float) Math.cos(now * 0.22f)), h * (0.72f + 0.08f * (float) Math.sin(now * 0.31f)));
+        orbB.setLocalMatrix(m);
+        p.setShader(orbB);
         c.drawRect(0, 0, w, h, p);
         p.setShader(null);
         // story-style progress at the top
@@ -113,10 +125,12 @@ final class WrappedView extends View {
         for (int i = 0; i < n; i++) {
             float x0 = sx + i * (segW + gap);
             p.setColor(mix(t.bg, t.fg, 0.25f));
-            c.drawRoundRect(new RectF(x0, sy, x0 + segW, sy + h * 0.008f), h * 0.004f, h * 0.004f, p);
+            r.set(x0, sy, x0 + segW, sy + h * 0.008f);
+            c.drawRoundRect(r, h * 0.004f, h * 0.004f, p);
             float f = i < at ? 1 : i > at ? 0 : Math.min(1, since * 1000 / SLIDE_MS);
             p.setColor(t.accent);
-            c.drawRoundRect(new RectF(x0, sy, x0 + segW * f, sy + h * 0.008f), h * 0.004f, h * 0.004f, p);
+            r.set(x0, sy, x0 + segW * f, sy + h * 0.008f);
+            c.drawRoundRect(r, h * 0.004f, h * 0.004f, p);
         }
         text(c, "OmarchyTV · Wrapped", w / 2f, h * 0.11f, h * 0.03f, mix(t.bg, t.fg, 0.7f), false, false);
 
@@ -135,7 +149,7 @@ final class WrappedView extends View {
             case NUMBER: {
                 long v = (long) (s.value * ease(since / 1.4f));
                 text(c, s.top, cx, h * 0.3f, h * 0.05f, fg, false, false);
-                gradientText(c, String.format(Locale.ROOT, "%,d", v), cx, h * 0.6f, h * 0.26f, w);
+                gradientText(c, String.format(Locale.US, "%,d", v), cx, h * 0.6f, h * 0.26f, w);
                 text(c, s.bottom, cx, h * 0.74f, h * 0.045f, fg, false, false);
                 break;
             }
@@ -148,7 +162,8 @@ final class WrappedView extends View {
                     float grow = ease((since - 0.2f - i * 0.15f) / 0.9f);
                     float bw = (right - left) * (s.values.get(i) / (float) max) * grow;
                     p.setShader(new LinearGradient(left, 0, right, 0, t.accent, t.accent2, Shader.TileMode.CLAMP));
-                    c.drawRoundRect(new RectF(left, y, left + Math.max(bh * 0.4f, bw), y + bh * 0.8f), bh * 0.2f, bh * 0.2f, p);
+                    r.set(left, y, left + Math.max(bh * 0.4f, bw), y + bh * 0.8f);
+                    c.drawRoundRect(r, bh * 0.2f, bh * 0.2f, p);
                     p.setShader(null);
                     txt.setTextAlign(Paint.Align.LEFT);
                     text(c, (i + 1) + "  " + s.labels.get(i), left + h * 0.02f, y + bh * 0.55f, h * 0.035f, 0xFFFFFFFF, true, false);
@@ -176,7 +191,7 @@ final class WrappedView extends View {
                 float[] xs = {w * 0.2f, w * 0.5f, w * 0.8f};
                 for (int i = 0; i < s.values.size() && i < 3; i++) {
                     long v = (long) (s.values.get(i) * ease((since - i * 0.2f) / 1.4f));
-                    gradientText(c, String.format(Locale.ROOT, "%,d", v), xs[i], h * 0.52f, h * 0.15f, (int) (w * 0.3f));
+                    gradientText(c, String.format(Locale.US, "%,d", v), xs[i], h * 0.52f, h * 0.15f, (int) (w * 0.3f));
                     text(c, s.labels.get(i), xs[i], h * 0.62f, h * 0.034f, fg, false, false);
                 }
                 break;

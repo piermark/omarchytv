@@ -25,7 +25,8 @@ own counters, which never leave the TV); turn on what you like.
   leaves the TV unless your paired PC asks.
 - **New Year countdown** (`omarchy-link newyear on`, or Settings › Screensaver on the TV). The last minute counted on
   the TV (the last ten seconds read aloud), then fireworks in the theme's colours, "Happy 2027!", and the lights flash
-  along when Ambilight / lights are on. The same countdown, small, sits in the Omarchy bar from 26 December.
+  along when Ambilight / lights are on. Each TV counts to its own local midnight (a PC in another time zone does not move it). The same
+  countdown, small, sits in the Omarchy bar from 26 December.
   `omarchy-link newyear test` plays it now.
 - **Winter screensaver pack**: *Winter · Snowfall*, *Winter · Aurora*, *Winter · Village*, drawn natively in the
   theme's colours (they follow your PC's Omarchy theme), light on 1-2 GB TVs.

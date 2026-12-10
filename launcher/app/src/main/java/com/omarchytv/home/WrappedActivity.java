@@ -38,6 +38,7 @@ public final class WrappedActivity extends Activity {
         fx = new FireworksView(this);
         fx.setPalette(t.accent, t.accent2, t.yellow, t.cyan);
         fx.rate = 0;
+        fx.setAlpha(0.55f);   // over the last card: festive, the text still reads
         root.addView(fx, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         build(Wrapped.summary(this));
@@ -99,7 +100,7 @@ public final class WrappedActivity extends Activity {
     private void show(int i) {
         view.show(i);
         boolean last = view.at == view.slides.size() - 1;
-        fx.rate = last ? 1.5f : 0;
+        fx.rate = last ? 1.0f : 0;
         if (last) fx.start();
         h.removeCallbacksAndMessages(null);
         if (!last) h.postDelayed(() -> show(view.at + 1), WrappedView.SLIDE_MS);

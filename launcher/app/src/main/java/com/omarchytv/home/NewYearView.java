@@ -33,6 +33,8 @@ final class NewYearView extends View {
     int year;
     String to = "", happy = "";
     private long celebratedAt;
+    private Shader skyShader, yearShader;   // made once per size: a low-end TV draws this 30 times a second
+    private final RectF ring = new RectF();
 
     NewYearView(Context c, boolean sky) {
         super(c);
@@ -60,6 +62,8 @@ final class NewYearView extends View {
             stars[3 * i + 1] = rnd.nextFloat() * h * 0.62f;
             stars[3 * i + 2] = rnd.nextFloat() * 6.28f;
         }
+        skyShader = new LinearGradient(0, 0, 0, h, mix(t.bg, 0xFF000000, 0.55f), mix(t.bg, t.accent2, 0.35f), Shader.TileMode.CLAMP);
+        yearShader = new LinearGradient(w * 0.25f, 0, w * 0.75f, 0, new int[]{t.accent, t.accent2, t.yellow}, null, Shader.TileMode.CLAMP);
         skyline = new Path();   // a city along the bottom: blocks of different heights, a few towers
         skyline.moveTo(0, h);
         java.util.List<float[]> wins = new java.util.ArrayList<>();
@@ -89,7 +93,7 @@ final class NewYearView extends View {
     }
 
     private void drawSky(Canvas c, int w, int h, float now) {
-        p.setShader(new LinearGradient(0, 0, 0, h, mix(t.bg, 0xFF000000, 0.55f), mix(t.bg, t.accent2, 0.35f), Shader.TileMode.CLAMP));
+        p.setShader(skyShader);
         c.drawRect(0, 0, w, h, p);
         p.setShader(null);
         for (int i = 0; i < stars.length / 3; i++) {
@@ -120,7 +124,8 @@ final class NewYearView extends View {
             p.setColor(t.accent2);
             p.setStrokeCap(Paint.Cap.ROUND);
             float sweep = 360f * Math.min(1f, left / 60f);
-            c.drawArc(new RectF(cx - r, cy - r, cx + r, cy + r), -90, sweep, false, p);
+            ring.set(cx - r, cy - r, cx + r, cy + r);
+            c.drawArc(ring, -90, sweep, false, p);
             p.setStyle(Paint.Style.FILL);
             int sec = (int) Math.ceil(left);
             txt.setTextSize(h * 0.15f);
@@ -159,8 +164,7 @@ final class NewYearView extends View {
         float scale = 0.85f + 0.15f * Math.min(1f, since * 2.5f);
         txt.setTextSize(h * 0.3f * scale);
         txt.setColor(0xFFFFFFFF);
-        txt.setShader(new LinearGradient(cx - w * 0.25f, 0, cx + w * 0.25f, 0, new int[]{t.accent, t.accent2, t.yellow},
-                null, Shader.TileMode.CLAMP));
+        txt.setShader(yearShader);
         txt.setShadowLayer(h * 0.04f, 0, 0, t.accent);
         c.drawText(String.valueOf(year), cx, cy + h * 0.1f, txt);
         txt.setShader(null);
