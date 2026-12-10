@@ -245,6 +245,13 @@ Anything else returns `404` (signed).
 - `screensaver`: `Intent.ACTION_DREAMING_STARTED` / `STOPPED` (registered at
   runtime), or `OmarchyDream` start/stop.
 - `capabilities` lists only what works right now. The PC greys out the rest.
+- `foreground.source` (2.23.3): `launcher`, `cast` (OmarchyTV's own cast player in front) or `usage-stats`.
+
+**WireGuard networks (v2.24).** `GET /v1/link/wireguard` → `{ok, enabled, nets, offline}`. `PUT /v1/link/wireguard
+{"nets": ["10.6.0.0/24"]}` (paired PC only) stores up to 4 private networks (RFC 1918 IPv4 /16-/32, ULA IPv6 /48-/128,
+never the Tailscale ranges; `[]` clears) → the same answer, or `400 bad_net` / `bad_nets`. Link accepts peers from
+them only while `link.wireguard` is on, a switch only the TV owner flips (Settings › Connect Omarchy Linux). The TV's
+offline mode (`offline` in omarchytv.json, also only on the TV) is reported here and in `/v1/diagnostics` settings.
 
 ### Remote keys
 

@@ -239,6 +239,8 @@ omarchy-link remind 20m TEXT | list | cancel ID
 omarchy-link room post NAME TEXT [--from WHO] | clear NAME | list
 omarchy-link console [--tmux TARGET | --file LOG] --serve   # plain HTTP on the LAN, so it needs --serve or castServe
 omarchy-link tailscale on|off|status|acl
+omarchy-link wireguard on|off|add NET|status   # 2.24: a WireGuard tunnel home (docs/WIREGUARD.md in the OmarchyTV repo)
+omarchy-link offline on|off|status             # 2.24: no internet for omarchy-link; the AI answers with local models only
 omarchy-link tv logs | diagnostics | backup [FILE] | restore FILE | keepalive [auto|on|off] | home
 ```
 

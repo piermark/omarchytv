@@ -401,7 +401,17 @@ def cmd_cloudflare(rest):
     return 2
 
 
+def _offline_guard():
+    """v2.24: omarchy-link's offline mode covers this command too (update checks, the plugin catalog…)."""
+    try:
+        from omarchy_link import config as _cfg
+        _cfg.load_config()
+    except Exception:
+        pass
+
+
 def main(argv):
+    _offline_guard()
     args = argv[1:]
     cmd = args[0] if args else "menu"
     rest = args[1:]

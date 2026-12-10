@@ -169,6 +169,19 @@ def configured(settings: dict) -> list[dict]:
     return sorted(entries[:16], key=rank)
 
 
+def offline_ok(mod, cfg: dict) -> bool:
+    """v2.24 offline mode: a local model, or an API on this PC / the LAN; never a sign-in CLI or a cloud API."""
+    from .. import netpolicy
+    if not netpolicy.offline:
+        return True
+    if mod.KIND == "local":
+        return True
+    if mod.KIND == "api":
+        base = cfg.get("baseUrl") or getattr(mod, "DEFAULTS", {}).get("baseUrl", "")
+        return netpolicy.local_host(urllib.parse.urlparse(str(base)).hostname)
+    return False
+
+
 def available(settings: dict) -> list[dict]:
     out, seen = [], set()
     for p in configured(settings):
@@ -176,7 +189,7 @@ def available(settings: dict) -> list[dict]:
             continue
         try:
             mod = load_type(p["type"])
-            info = mod.available(p)
+            info = mod.available(p) if offline_ok(mod, p) else None
         except ProviderError:
             info = None
         if not info:

@@ -76,7 +76,8 @@ def check_host(host: str, strict_subnet: bool = True) -> None:
         raise ValueError(f"{host} is not a LAN address; Omarchy Link only talks to the local network{hint}")
     if allow_tailnet and is_tailnet(host):
         return
-    if strict_subnet and on_local_subnet(host) is False:
+    from . import netpolicy   # v2.24: a private TV address reached through a WireGuard tunnel home
+    if strict_subnet and on_local_subnet(host) is False and not netpolicy.tunnel_ok(host):
         raise ValueError(
             f"{host} is not on a subnet of this PC; set \"allowOtherSubnets\": true in config.json "
             "if your TV is on another LAN segment"
