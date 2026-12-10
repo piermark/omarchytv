@@ -1,5 +1,50 @@
 # Changelog
 
+## [2.24.0] — unreleased (Android TV launcher, the Omarchy Link plugin and the `omarchy-tv` command)
+
+The end-of-year release: build the TV by talking, open widgets, AI themes, OmarchyTV Wrapped, the New Year countdown,
+a winter screensaver pack, an offline mode and WireGuard. **Every new feature is off by default**; turn on what you
+like.
+
+### Added
+
+- **Build the TV by talking** ([docs/AI-MAKER.md](docs/AI-MAKER.md), `omarchy-link maker on`). Say *"make me a widget
+  with the weather in Rome"*, *"bigger"*, *"undo"* on the remote; your PC's AI writes a small recipe (data, never
+  code), the PC fetches the numbers, and the widget appears on the Home. Every new website is approved on the TV once.
+- **AI themes, everywhere at once.** *"A cyberpunk theme in the rain"* or *"a theme from this photo"*: a checked
+  palette (readable text), a wallpaper drawn on the PC, a Pulse scene, applied to the TV, the Omarchy desktop and the
+  room's lights together, with undo. A named installed theme is used as it is.
+- **Open widgets: widget packs** ([docs/WIDGET-PACKS.md](docs/WIDGET-PACKS.md)). Anyone can publish a data source or a
+  ready-made widget, in any language: `omarchy-link widgets install | add | list | remove`, and share widgets as files
+  with `widgets export | import`. The AI maker can use installed packs by name. Example pack: `github-repo`.
+- **OmarchyTV Wrapped** (Settings › Screensaver › OmarchyTV Wrapped, `omarchy-link wrapped show | card`). The year in a
+  few slides, computed on the TV: the apps you used most (Android's own usage stats, when OmarchyTV has usage access),
+  and, when *Wrapped: keep this year's summary* is on, hours of Pulse and screensaver, your theme, casts, Radiomarchy
+  songs and agent questions. `omarchy-link wrapped card` saves a share card (PNG) in the theme's colours. Nothing
+  leaves the TV unless your paired PC asks.
+- **New Year countdown** (`omarchy-link newyear on`, or Settings › Screensaver on the TV). The last minute counted on
+  the TV (the last ten seconds read aloud), then fireworks in the theme's colours, "Happy 2027!", and the lights flash
+  along when Ambilight / lights are on. The same countdown, small, sits in the Omarchy bar from 26 December.
+  `omarchy-link newyear test` plays it now.
+- **Winter screensaver pack**: *Winter · Snowfall*, *Winter · Aurora*, *Winter · Village*, drawn natively in the
+  theme's colours (they follow your PC's Omarchy theme), light on 1-2 GB TVs.
+- **Offline mode** (TV: Settings › Connect Omarchy Linux; PC: `omarchy-link offline on`). OmarchyTV and omarchy-link
+  reach nothing outside the house; the AI uses only local models. See [docs/WIREGUARD.md](docs/WIREGUARD.md#offline-mode).
+- **WireGuard, first class** ([docs/WIREGUARD.md](docs/WIREGUARD.md), `omarchy-link wireguard on`): reach the TV
+  through your own WireGuard tunnel home, next to Tailscale. The TV accepts the tunnel's private networks only after
+  you turn *Allow WireGuard networks* on, on the TV.
+- **Hide the Home app bar** (`homeWidgets.apps`, #181, thanks @AGA-Imports).
+
+### Fixed
+
+- Native Home: an empty native AI pane no longer hides the AI credits of a paired PC, and Down from the AI box reaches
+  Deploys (#190, thanks @chrisohearn).
+
+### API
+
+- `GET` / `PUT /v1/link/wireguard`, `POST /v1/newyear {inMs}`, `GET /v1/wrapped`, `POST /v1/wrapped/show` (paired PC);
+  settings `screensaver.pulseScene`, `newYear`, `wrapped` in `/v1/settings`.
+
 ## [2.23.3] — unreleased (Android TV launcher, the Omarchy Link plugin, the `omarchy-tv` command and the mobile companion)
 
 Fixes and the follow-up to the security audit. Every change below keeps the defaults of a working setup.

@@ -15,6 +15,7 @@ import java.util.Calendar;
 final class NewYear {
     private static final String TAG = "OmarchyNewYear";
     private static final Handler H = new Handler(Looper.getMainLooper());
+    @android.annotation.SuppressLint("StaticFieldLeak")   // the application context only
     private static Context app;
     private static int shownForYear;
 
