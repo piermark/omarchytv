@@ -92,9 +92,9 @@ final class WrappedView extends View {
     private void gradientText(Canvas c, String s, float x, float y, float size, int w) {
         txt.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
         txt.setTextSize(size);
-        float tw = Math.min(w * 0.9f, txt.measureText(s));
-        if (tw > w * 0.88f) {   // long names: smaller
-            txt.setTextSize(size * w * 0.88f / tw);
+        float tw = txt.measureText(s);
+        if (tw > w * 0.86f) {   // long names: smaller, so they never reach the QR code or the edge
+            txt.setTextSize(size * w * 0.86f / tw);
             tw = txt.measureText(s);
         }
         txt.setShader(new LinearGradient(x - tw / 2, 0, x + tw / 2, 0, new int[]{t.accent, t.accent2, t.yellow}, null, Shader.TileMode.CLAMP));
