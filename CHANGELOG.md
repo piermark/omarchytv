@@ -34,7 +34,7 @@ own counters, which never leave the TV); turn on what you like.
 - **Offline mode** (TV: Settings › Connect Omarchy Linux; PC: `omarchy-link offline on`). OmarchyTV and omarchy-link
   reach nothing outside the house; the AI uses only local models. See [docs/WIREGUARD.md](docs/WIREGUARD.md#offline-mode).
 - **WireGuard, first class** ([docs/WIREGUARD.md](docs/WIREGUARD.md), `omarchy-link wireguard on`): reach the TV
-  through your own WireGuard tunnel home, next to Tailscale. The TV accepts the tunnel's private networks only after
+  through your own WireGuard tunnel home, as well as over Tailscale. The TV accepts the tunnel's private networks only after
   you turn *Allow WireGuard networks* on, on the TV.
 - **Hisense VIDAA, experimental** ([vidaa/README.md](vidaa/README.md), #179, port by @Egly443). Your PC serves the
   app (`omarchy-tv webos-serve --tv-app omarchytv-vidaa-<ver>.tar.gz`) and the TV's browser opens
