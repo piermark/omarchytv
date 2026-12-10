@@ -668,4 +668,8 @@
     <string name="rtc_allow">Permite</string>
     <string name="rtc_deny">Nu permite</string>
     <string name="rtc_badge">CAMERĂ ȘI MICROFON DE LA PC</string>
+    <string name="link_wireguard">Permite rețele WireGuard</string>
+    <string name="link_wireguard_none">pornit · nicio rețea încă (omarchy-link wireguard add pe PC)</string>
+    <string name="offline_mode">Mod offline (fără internet)</string>
+    <string name="offline_toast">Mod offline: OmarchyTV nu folosește internetul. Rețeaua de acasă, Link și trimiterile funcționează în continuare.</string>
 </resources>

@@ -1909,7 +1909,8 @@ public final class OmarchyLink implements LinkServer.Host {
                             // v2.21: what the PC could not see before (keep-alive after boot, the Home wallpaper)
                             .put("keepAlive", cfg.keepAlive)
                             .put("keepAliveActive", LinkBoot.keepAliveAllowed(cfg.keepAlive, am != null && am.isLowRamDevice(), mi.totalMem))
-                            .put("notifySound", cfg.notifySound))
+                            .put("notifySound", cfg.notifySound)
+                            .put("wireguard", cfg.wireguard).put("offline", cfg.offline))   // v2.24
                     .put("home", new JSONObject().put("wallpaper", cfg.wallpaper).put("wallpaperBg", cfg.wallpaperBg)
                             .put("theme", cfg.theme == null ? JSONObject.NULL : cfg.theme.name)
                             .put("loop", cfg.wallpaperLoop).put("loopStutter", WallpaperLoopGuard.stuttered(app))

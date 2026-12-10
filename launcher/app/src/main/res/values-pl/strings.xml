@@ -668,4 +668,8 @@
     <string name="rtc_allow">Zezwól</string>
     <string name="rtc_deny">Nie zezwalaj</string>
     <string name="rtc_badge">KAMERA I MIKROFON Z KOMPUTERA</string>
+    <string name="link_wireguard">Zezwól na sieci WireGuard</string>
+    <string name="link_wireguard_none">wł. · brak sieci (omarchy-link wireguard add na PC)</string>
+    <string name="offline_mode">Tryb offline (bez internetu)</string>
+    <string name="offline_toast">Tryb offline: OmarchyTV nie korzysta z internetu. Sieć domowa, Link i przesyłanie działają dalej.</string>
 </resources>

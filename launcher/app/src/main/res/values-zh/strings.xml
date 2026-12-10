@@ -668,4 +668,8 @@
     <string name="rtc_allow">允许</string>
     <string name="rtc_deny">不允许</string>
     <string name="rtc_badge">来自电脑的摄像头和麦克风</string>
+    <string name="link_wireguard">允许 WireGuard 网络</string>
+    <string name="link_wireguard_none">开 · 尚无网络（在电脑上运行 omarchy-link wireguard add）</string>
+    <string name="offline_mode">离线模式（不联网）</string>
+    <string name="offline_toast">离线模式：OmarchyTV 不使用互联网。家庭网络、Link 和投放照常工作。</string>
 </resources>

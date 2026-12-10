@@ -668,4 +668,8 @@
     <string name="rtc_allow">Tillat</string>
     <string name="rtc_deny">Ikke tillat</string>
     <string name="rtc_badge">KAMERA OG MIKROFON FRA PC-EN</string>
+    <string name="link_wireguard">Tillat WireGuard-nettverk</string>
+    <string name="link_wireguard_none">på · ingen nettverk ennå (omarchy-link wireguard add på PC-en)</string>
+    <string name="offline_mode">Frakoblet modus (ikke internett)</string>
+    <string name="offline_toast">Frakoblet modus: OmarchyTV bruker ikke internett. Hjemmenettet, Link og casting virker fortsatt.</string>
 </resources>

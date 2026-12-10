@@ -668,4 +668,8 @@
     <string name="rtc_allow">İzin ver</string>
     <string name="rtc_deny">İzin verme</string>
     <string name="rtc_badge">BİLGİSAYARDAN KAMERA VE MİKROFON</string>
+    <string name="link_wireguard">WireGuard ağlarına izin ver</string>
+    <string name="link_wireguard_none">açık · henüz ağ yok (PC\'de omarchy-link wireguard add)</string>
+    <string name="offline_mode">Çevrimdışı mod (internet yok)</string>
+    <string name="offline_toast">Çevrimdışı mod: OmarchyTV internet kullanmaz. Ev ağı, Link ve yayınlar çalışmaya devam eder.</string>
 </resources>

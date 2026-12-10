@@ -668,4 +668,8 @@
     <string name="rtc_allow">سماح</string>
     <string name="rtc_deny">عدم السماح</string>
     <string name="rtc_badge">الكاميرا والميكروفون من الكمبيوتر</string>
+    <string name="link_wireguard">السماح بشبكات WireGuard</string>
+    <string name="link_wireguard_none">مفعّل · لا شبكات بعد (omarchy-link wireguard add على الحاسوب)</string>
+    <string name="offline_mode">وضع عدم الاتصال (بلا إنترنت)</string>
+    <string name="offline_toast">وضع عدم الاتصال: لا يستخدم OmarchyTV الإنترنت. الشبكة المنزلية وLink والبث تبقى تعمل.</string>
 </resources>

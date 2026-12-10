@@ -668,4 +668,8 @@
     <string name="rtc_allow">Να επιτραπεί</string>
     <string name="rtc_deny">Όχι</string>
     <string name="rtc_badge">ΚΑΜΕΡΑ ΚΑΙ ΜΙΚΡΟΦΩΝΟ ΑΠΟ ΤΟΝ ΥΠΟΛΟΓΙΣΤΗ</string>
+    <string name="link_wireguard">Να επιτρέπονται δίκτυα WireGuard</string>
+    <string name="link_wireguard_none">ενεργό · κανένα δίκτυο ακόμη (omarchy-link wireguard add στον υπολογιστή)</string>
+    <string name="offline_mode">Λειτουργία εκτός σύνδεσης (χωρίς internet)</string>
+    <string name="offline_toast">Εκτός σύνδεσης: το OmarchyTV δεν χρησιμοποιεί internet. Το οικιακό δίκτυο, το Link και η αποστολή λειτουργούν κανονικά.</string>
 </resources>

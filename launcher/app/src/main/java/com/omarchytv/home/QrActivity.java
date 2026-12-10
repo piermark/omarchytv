@@ -77,6 +77,11 @@ public class QrActivity extends Activity {
         web.setBackgroundColor(t.bg);
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView w, android.webkit.WebResourceRequest r) {
+                return Offline.block(r);   // v2.24 offline mode
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest r) {
                 return true;   // nothing to navigate to
             }

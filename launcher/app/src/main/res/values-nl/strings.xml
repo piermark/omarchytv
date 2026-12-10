@@ -668,4 +668,8 @@
     <string name="rtc_allow">Toestaan</string>
     <string name="rtc_deny">Niet toestaan</string>
     <string name="rtc_badge">CAMERA EN MICROFOON VAN DE PC</string>
+    <string name="link_wireguard">WireGuard-netwerken toestaan</string>
+    <string name="link_wireguard_none">aan · nog geen netwerken (omarchy-link wireguard add op de pc)</string>
+    <string name="offline_mode">Offlinemodus (geen internet)</string>
+    <string name="offline_toast">Offlinemodus: OmarchyTV gebruikt geen internet. Je thuisnetwerk, Link en casts blijven werken.</string>
 </resources>

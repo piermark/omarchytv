@@ -315,6 +315,11 @@ final class LauncherConfig {
     final boolean shareTheme;
     /** v2.21: Tailscale peers (100.64.0.0/10, fd7a:115c:a1e0::/48) may use Omarchy Link, casts and panes; default off. */
     final boolean tailscale;
+    /** v2.24: Link also accepts peers from these private networks (a WireGuard tunnel home); off by default. */
+    final boolean wireguard;
+    final List<String> wireguardNets;
+    /** v2.24 offline mode: OmarchyTV itself reaches nothing outside the house (link/NetPolicy). Off by default. */
+    final boolean offline;
     /** v2.21: tones with warn / alert notifications and spoken ones ("link": {"notifySound": false} silences both). */
     final boolean notifySound;
     /** v2.21: the keep-alive service after boot ("link": {"keepAlive": "auto" | true | false}): "auto" keeps it
@@ -749,6 +754,11 @@ final class LauncherConfig {
         keepAlive = Boolean.TRUE.equals(ka) || "on".equals(ka) ? "on"
                 : Boolean.FALSE.equals(ka) || "off".equals(ka) ? "off" : "auto";
         com.omarchytv.home.link.Tailnet.allowed = tailscale;
+        wireguard = lkc != null && lkc.optBoolean("wireguard", false);   // v2.24, off by default
+        wireguardNets = strings(lkc, "wireguardNets", Collections.<String>emptyList());
+        com.omarchytv.home.link.NetPolicy.setWireGuard(wireguard, wireguardNets);
+        offline = j != null && j.optBoolean("offline", false);   // v2.24 offline mode, off by default
+        com.omarchytv.home.link.NetPolicy.offline = offline;
         JSONObject ap = j != null ? j.optJSONObject("aiPane") : null;
         aiOffline = ap != null && "hide".equals(ap.optString("offline")) ? "hide" : "stale";
         aiAt = j != null ? j.optLong("aiAt", 0) : 0;

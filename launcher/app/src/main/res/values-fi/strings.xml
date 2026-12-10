@@ -668,4 +668,8 @@
     <string name="rtc_allow">Salli</string>
     <string name="rtc_deny">Älä salli</string>
     <string name="rtc_badge">KAMERA JA MIKROFONI TIETOKONEELTA</string>
+    <string name="link_wireguard">Salli WireGuard-verkot</string>
+    <string name="link_wireguard_none">päällä · ei vielä verkkoja (omarchy-link wireguard add PC:llä)</string>
+    <string name="offline_mode">Offline-tila (ei internetiä)</string>
+    <string name="offline_toast">Offline-tila: OmarchyTV ei käytä internetiä. Kotiverkko, Link ja suoratoisto toimivat edelleen.</string>
 </resources>

@@ -721,4 +721,8 @@
     <string name="rtc_allow">Allow</string>
     <string name="rtc_deny">Don\'t allow</string>
     <string name="rtc_badge">CAMERA AND MIC FROM THE PC</string>
+    <string name="link_wireguard">Allow WireGuard networks</string>
+    <string name="link_wireguard_none">on · no networks yet (omarchy-link wireguard add on the PC)</string>
+    <string name="offline_mode">Offline mode (no internet)</string>
+    <string name="offline_toast">Offline mode: OmarchyTV uses no internet. Your network, Link and casts keep working.</string>
 </resources>

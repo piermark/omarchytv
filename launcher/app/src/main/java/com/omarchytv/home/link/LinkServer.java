@@ -1412,6 +1412,8 @@ public final class LinkServer {
         if ("PUT".equals(m) && "/v1/stats".equals(p)) return stats(body, a.pcId);
         if ("PUT".equals(m) && "/v1/screensaver".equals(p)) return screensaver(body);
         if ("PUT".equals(m) && "/v1/link/keepalive".equals(p)) return keepAlive(body);
+        if ("GET".equals(m) && "/v1/link/wireguard".equals(p)) return new Response(200, wireGuardState());
+        if ("PUT".equals(m) && "/v1/link/wireguard".equals(p)) return wireGuard(body);
         if ("PUT".equals(m) && "/v1/ai".equals(p)) return ai(body, a.pcId);
         if ("PUT".equals(m) && "/v1/ai/providers".equals(p)) return providers(body, a.pcId);
         if ("PUT".equals(m) && "/v1/agents".equals(p)) return agentsPut(body, a.pcId);
@@ -2446,6 +2448,37 @@ public final class LinkServer {
         host.log("notify from " + from + " (" + level + ", " + r + ")");
         app.event("notify", new JSONObject().put("from", from).put("title", title).put("text", text).put("level", level));
         return new Response(200, ok().put("shown", "shown".equals(r)).put("deferred", "deferred".equals(r)));
+    }
+
+    /** v2.24 {enabled, nets}: the switch is the TV owner's (Settings), the networks come from the PC. */
+    static JSONObject wireGuardState() throws JSONException {
+        return ok().put("enabled", NetPolicy.wireguard).put("nets", new JSONArray(NetPolicy.wireGuardNets()))
+                .put("offline", NetPolicy.offline);
+    }
+
+    /**
+     * v2.24 PUT /v1/link/wireguard {"nets": ["10.6.0.0/24"]}: the private networks a WireGuard tunnel brings home.
+     * Only stored: Link accepts them once the owner turns "Allow WireGuard networks" on, on the TV. An empty list clears.
+     */
+    private Response wireGuard(JSONObject b) throws Exception {
+        JSONArray in = b.optJSONArray("nets");
+        if (in == null || in.length() > NetPolicy.MAX_NETS) return new Response(400, err("bad_nets", "nets: up to " + NetPolicy.MAX_NETS + " private networks"));
+        java.util.List<String> want = new java.util.ArrayList<>();
+        for (int i = 0; i < in.length(); i++) {
+            String s = in.optString(i, "");
+            if (NetPolicy.parseNet(s) == null) {
+                return new Response(400, err("bad_net", "a private IPv4 /16-/32 or ULA IPv6 /48-/128 network, not the tailnet: " + printable(s, 48)));
+            }
+            want.add(NetPolicy.text(NetPolicy.parseNet(s)));
+        }
+        host.editConfig(j -> {
+            JSONObject link = j.optJSONObject("link");
+            if (link == null) j.put("link", link = new JSONObject());
+            if (want.isEmpty()) link.remove("wireguardNets");
+            else link.put("wireguardNets", new JSONArray(want));
+        });
+        NetPolicy.setWireGuard(NetPolicy.wireguard, want);
+        return new Response(200, wireGuardState());
     }
 
     /** v2.21 PUT /v1/link/keepalive {"mode": "auto" | "on" | "off"}: Link after boot, set from the PC. */

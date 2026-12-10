@@ -668,4 +668,8 @@
     <string name="rtc_allow">Tillåt</string>
     <string name="rtc_deny">Tillåt inte</string>
     <string name="rtc_badge">KAMERA OCH MIKROFON FRÅN DATORN</string>
+    <string name="link_wireguard">Tillåt WireGuard-nätverk</string>
+    <string name="link_wireguard_none">på · inga nätverk än (omarchy-link wireguard add på datorn)</string>
+    <string name="offline_mode">Offlineläge (inget internet)</string>
+    <string name="offline_toast">Offlineläge: OmarchyTV använder inget internet. Hemnätverket, Link och cast fungerar som vanligt.</string>
 </resources>

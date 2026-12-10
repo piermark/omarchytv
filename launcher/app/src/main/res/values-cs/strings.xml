@@ -668,4 +668,8 @@
     <string name="rtc_allow">Povolit</string>
     <string name="rtc_deny">Nepovolit</string>
     <string name="rtc_badge">KAMERA A MIKROFON Z POČÍTAČE</string>
+    <string name="link_wireguard">Povolit sítě WireGuard</string>
+    <string name="link_wireguard_none">zapnuto · zatím žádné sítě (omarchy-link wireguard add na PC)</string>
+    <string name="offline_mode">Režim offline (bez internetu)</string>
+    <string name="offline_toast">Režim offline: OmarchyTV nepoužívá internet. Domácí síť, Link a odesílání fungují dál.</string>
 </resources>

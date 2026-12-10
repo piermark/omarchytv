@@ -668,4 +668,8 @@
     <string name="rtc_allow">許可</string>
     <string name="rtc_deny">許可しない</string>
     <string name="rtc_badge">PC のカメラとマイク</string>
+    <string name="link_wireguard">WireGuard ネットワークを許可</string>
+    <string name="link_wireguard_none">オン · ネットワーク未登録（PC で omarchy-link wireguard add）</string>
+    <string name="offline_mode">オフラインモード（インターネットなし）</string>
+    <string name="offline_toast">オフラインモード：OmarchyTV はインターネットを使いません。ホームネットワーク、Link、キャストはそのまま使えます。</string>
 </resources>

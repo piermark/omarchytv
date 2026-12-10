@@ -668,4 +668,8 @@
     <string name="rtc_allow">Разрешить</string>
     <string name="rtc_deny">Не разрешать</string>
     <string name="rtc_badge">КАМЕРА И МИКРОФОН С КОМПЬЮТЕРА</string>
+    <string name="link_wireguard">Разрешить сети WireGuard</string>
+    <string name="link_wireguard_none">вкл. · сетей пока нет (omarchy-link wireguard add на ПК)</string>
+    <string name="offline_mode">Офлайн-режим (без интернета)</string>
+    <string name="offline_toast">Офлайн-режим: OmarchyTV не использует интернет. Домашняя сеть, Link и трансляции работают.</string>
 </resources>

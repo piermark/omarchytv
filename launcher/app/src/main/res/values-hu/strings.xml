@@ -668,4 +668,8 @@
     <string name="rtc_allow">Engedélyezés</string>
     <string name="rtc_deny">Tiltás</string>
     <string name="rtc_badge">KAMERA ÉS MIKROFON A SZÁMÍTÓGÉPRŐL</string>
+    <string name="link_wireguard">WireGuard-hálózatok engedélyezése</string>
+    <string name="link_wireguard_none">be · még nincs hálózat (omarchy-link wireguard add a PC-n)</string>
+    <string name="offline_mode">Offline mód (nincs internet)</string>
+    <string name="offline_toast">Offline mód: az OmarchyTV nem használ internetet. Az otthoni hálózat, a Link és a küldés továbbra is működik.</string>
 </resources>

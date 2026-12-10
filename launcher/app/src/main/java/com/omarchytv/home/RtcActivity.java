@@ -106,6 +106,11 @@ public class RtcActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "OTV");
         web.setWebViewClient(new android.webkit.WebViewClient() {
             @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView w, android.webkit.WebResourceRequest r) {
+                return Offline.block(r);   // v2.24 offline mode
+            }
+
+            @Override
             public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
                 // The renderer crashed or was killed for memory: end the call, keep the app alive.
                 if (web == v) {

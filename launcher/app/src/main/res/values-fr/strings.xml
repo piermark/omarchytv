@@ -668,4 +668,8 @@
     <string name="rtc_allow">Autoriser</string>
     <string name="rtc_deny">Ne pas autoriser</string>
     <string name="rtc_badge">CAMÉRA ET MICRO DU PC</string>
+    <string name="link_wireguard">Autoriser les réseaux WireGuard</string>
+    <string name="link_wireguard_none">activé · aucun réseau (omarchy-link wireguard add sur le PC)</string>
+    <string name="offline_mode">Mode hors ligne (pas d\'internet)</string>
+    <string name="offline_toast">Mode hors ligne : OmarchyTV n\'utilise pas internet. Le réseau local, Link et les casts fonctionnent toujours.</string>
 </resources>
