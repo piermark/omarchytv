@@ -600,14 +600,26 @@ final class AppApi {
 
     // ---- state ---------------------------------------------------------------------------------------------
 
+    /**
+     * #183: off, screensaver, home or app. With the screen on and neither the Home nor the saver in front, some app is:
+     * "app", with app null when Android does not say which (no usage access). "unknown" only when the status failed.
+     */
+    static String screenOf(JSONObject st) {
+        if (!st.has("screenOn")) return "unknown";
+        if (!st.optBoolean("screenOn", true)) return "off";
+        if (st.optBoolean("screensaver")) return "screensaver";
+        if (st.optBoolean("homeVisible")) return "home";
+        return "app";
+    }
+
     JSONObject state() throws JSONException {
         JSONObject st = host.status();
         JSONObject o = new JSONObject();
-        boolean on = st.optBoolean("screenOn", true);
         JSONObject fg = st.optJSONObject("foreground");
-        String screen = !on ? "off" : st.optBoolean("screensaver") ? "screensaver" : st.optBoolean("homeVisible") ? "home" : fg != null ? "app" : "unknown";
+        String screen = screenOf(st);
         o.put("screen", screen);
-        o.put("app", fg != null && "app".equals(screen) ? new JSONObject().put("package", fg.optString("package")).put("label", fg.optString("label")) : JSONObject.NULL);
+        o.put("app", fg != null && "app".equals(screen) ? new JSONObject().put("package", fg.optString("package")).put("label", fg.optString("label"))
+                .put("source", fg.optString("source")) : JSONObject.NULL);   // #183 source: launcher, cast, usage-stats
         JSONObject theme = host.sharedTheme();
         o.put("theme", theme != null ? theme.optString("name") : JSONObject.NULL);
         JSONObject np = host.nowPlaying();

@@ -43,6 +43,30 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
 
     private ExoPlayer player;
     private String id, kind, lastState, mediaTitle, mediaUrl;
+    /** #183: what tv_get_state reports while a cast is in front (null: none). Written on the main thread. */
+    private static volatile String showing;
+
+    /** The title of the cast in front, "" if it has none, or null when no cast player is in front. */
+    static String showing() {
+        return showing;
+    }
+
+    private void showingNow(boolean front) {
+        String t = mediaTitle == null || mediaTitle.equals(mediaUrl) ? "" : mediaTitle;   // never a URL
+        showing = front ? t : null;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        showingNow(true);
+    }
+
+    @Override
+    protected void onPause() {
+        showingNow(false);
+        super.onPause();
+    }
     private boolean live, replaced, done;
     private FrameLayout root;
     private SurfaceView video;
@@ -460,6 +484,7 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
         mediaUrl = urls[n];
         mediaTitle = titles != null && n < titles.length ? titles[n] : urls[n];
         if (nameView != null) nameView.setText((iptvMode() ? "CH " + (n + 1) + " · " : "") + mediaTitle);
+        if (showing != null) showingNow(true);   // #183 the next one in a playlist (only while in front)
         if (iptvMode()) com.omarchytv.home.iptv.IptvStore.tuned(this, mediaUrl);
         String[] subsArr = getIntent().getStringArrayExtra(EXTRA_LIST_SUBS);
         player.setMediaItem(mediaItem(Uri.parse(mediaUrl), subsArr != null && n < subsArr.length ? subsArr[n] : null));

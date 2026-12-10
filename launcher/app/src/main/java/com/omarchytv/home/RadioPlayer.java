@@ -81,6 +81,8 @@ final class RadioPlayer {
     // the play clock the GL thread reads (written on the main thread)
     private volatile long clockPosMs, clockAtMs;
     private volatile boolean clockRunning, hasAudio;
+    /** #183: playWhenReady as the main thread last saw it, for readers on other threads (ExoPlayer is main-thread only). */
+    private volatile boolean wantsPlay;
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
@@ -107,7 +109,8 @@ final class RadioPlayer {
 
     /** Is there one, and is it playing (or about to)? Never creates the player. */
     static boolean active() {
-        return inst != null && inst.player != null && inst.player.getPlayWhenReady() && inst.current() != null;
+        RadioPlayer p = inst;
+        return p != null && p.wantsPlay && p.current() != null;   // #183: never touches the player off the main thread
     }
 
     static RadioPlayer peek() {
@@ -197,6 +200,11 @@ final class RadioPlayer {
                 .build();
         player.setVolume(volume);   // v2.22 #162
         player.addListener(new Player.Listener() {
+            @Override
+            public void onPlayWhenReadyChanged(boolean play, int reason) {
+                wantsPlay = play;   // #183
+            }
+
             @Override
             public void onPlaybackStateChanged(int s) {
                 if (s == Player.STATE_ENDED) {
@@ -342,6 +350,7 @@ final class RadioPlayer {
             player.release();
             player = null;
         }
+        wantsPlay = false;   // #183
         hasAudio = false;
         stopService();
         if (session != null) {
@@ -355,7 +364,11 @@ final class RadioPlayer {
     // ---- state ----------------------------------------------------------------------------------------
 
     RadioCatalog.Track current() {
-        return at >= 0 && at < order.size() && order.get(at) < queue.size() ? queue.get(order.get(at)) : null;
+        try {
+            return at >= 0 && at < order.size() && order.get(at) < queue.size() ? queue.get(order.get(at)) : null;
+        } catch (RuntimeException e) {   // #183: read from the link thread while the main thread changes the queue
+            return null;
+        }
     }
 
     /** What comes after the current one, in play order (at most {@code max}). */

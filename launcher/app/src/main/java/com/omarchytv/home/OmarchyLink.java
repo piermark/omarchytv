@@ -1077,8 +1077,12 @@ public final class OmarchyLink implements LinkServer.Host {
             if (!LauncherConfig.get(app).aiProviders.isEmpty()) caps.put("ai-ask");
             JSONObject fg = null;
             String pkg = null, source = "launcher";
+            String cast = CastPlayerActivity.showing();   // #183: our own cast player in front
             if (homeVisible) pkg = app.getPackageName();
-            else if (usageAccess()) {
+            else if (cast != null) {
+                pkg = app.getPackageName();
+                source = "cast";
+            } else if (usageAccess()) {
                 pkg = usageForeground();
                 source = "usage-stats";
             }
@@ -1538,11 +1542,14 @@ public final class OmarchyLink implements LinkServer.Host {
 
     @Override
     public JSONObject nowPlaying() {
-        String[] np = RadioPlayer.nowPlaying();
-        if (np == null) return null;
         try {
+            String cast = CastPlayerActivity.showing();   // #183: a cast in front is what is playing
+            if (cast != null) return new JSONObject().put("title", cast).put("artist", "").put("source", "cast");
+            String[] np = RadioPlayer.nowPlaying();
+            if (np == null) return null;
             return new JSONObject().put("title", np[0]).put("artist", np[1]).put("source", "radiomarchy");
-        } catch (org.json.JSONException e) {
+        } catch (org.json.JSONException | RuntimeException e) {   // #183: a state read never fails the whole call
+            Log.w(TAG, "nowPlaying: " + e);
             return null;
         }
     }

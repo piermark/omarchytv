@@ -224,6 +224,10 @@ curl -N "http://192.168.1.50:47800/v1/stream?token=otva_…"
 # event: state / event: theme / event: notify / event: ask_answer, a ": ping" every 20 s
 ```
 
+`screen` is `home`, `app`, `screensaver` or `off`. With another app in front, `app` is null when Android does not say
+which one (OmarchyTV has no usage access); otherwise `app.source` is `launcher`, `cast` (OmarchyTV's own cast player) or
+`usage-stats`. `nowPlaying` is `{title, artist, source}` with `source` `radiomarchy` or `cast`, or null.
+
 `?token=` exists because a browser `EventSource` cannot send headers; it works only on these two read routes. At
 most 4 streams at once; each lasts an hour and the browser reconnects.
 
