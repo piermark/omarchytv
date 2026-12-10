@@ -13,7 +13,7 @@ import java.util.Random;
  * runs), drawn as short trails; about 30 fps, so it stays light on 1-2 GB TVs. Also used, quietly, by the winter saver.
  */
 final class FireworksView extends View {
-    private static final int MAX = 700;
+    private static final int MAX = 900;
     private final float[] x = new float[MAX], y = new float[MAX], vx = new float[MAX], vy = new float[MAX], life = new float[MAX];
     private final int[] color = new int[MAX];
     private final boolean[] rocket = new boolean[MAX];
@@ -32,7 +32,20 @@ final class FireworksView extends View {
     }
 
     void setPalette(int... colors) {
-        if (colors != null && colors.length > 0) palette = colors.clone();
+        if (colors == null || colors.length == 0) return;
+        palette = new int[colors.length];
+        for (int i = 0; i < colors.length; i++) palette[i] = bright(colors[i]);
+    }
+
+    /** Theme colours can be muted: lift each toward white a little, so a burst reads on a dark screen. */
+    static int bright(int c) {
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        int max = Math.max(r, Math.max(g, b));
+        float k = max < 1 ? 1f : Math.min(2.2f, 255f / max);   // full brightness, same hue
+        r = Math.min(255, (int) (r * k));
+        g = Math.min(255, (int) (g * k));
+        b = Math.min(255, (int) (b * k));
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     void start() {
@@ -66,8 +79,8 @@ final class FireworksView extends View {
     private void burst(float bx, float by) {
         int c = palette[rnd.nextInt(palette.length)];
         int c2 = palette[rnd.nextInt(palette.length)];
-        int n = 60 + rnd.nextInt(50);
-        float speed = Math.max(getWidth(), 1) * (0.12f + 0.08f * rnd.nextFloat());
+        int n = 90 + rnd.nextInt(60);
+        float speed = Math.max(getWidth(), 1) * (0.16f + 0.10f * rnd.nextFloat());
         for (int k = 0; k < n; k++) {
             int i = free();
             if (i < 0) return;
@@ -120,14 +133,17 @@ final class FireworksView extends View {
         float dt = Math.min(0.05f, (now - last) / 1000f);
         last = now;
         int alive = step(dt);
-        float w = Math.max(2f, getWidth() / 640f);
+        float w = Math.max(3f, getWidth() / 480f);
         for (int i = 0; i < MAX; i++) {
             if (life[i] <= 0) continue;
             float a = Math.min(1f, life[i]);
             p.setColor(color[i]);
+            p.setAlpha((int) (70 * a));   // a soft glow under each spark
+            p.setStrokeWidth((rocket[i] ? w * 1.5f : w) * 3f);
+            cv.drawLine(x[i], y[i], x[i] - vx[i] * 0.05f, y[i] - vy[i] * 0.05f, p);
             p.setAlpha((int) (255 * a));
             p.setStrokeWidth(rocket[i] ? w * 1.5f : w);
-            cv.drawLine(x[i], y[i], x[i] - vx[i] * 0.04f, y[i] - vy[i] * 0.04f, p);
+            cv.drawLine(x[i], y[i], x[i] - vx[i] * 0.05f, y[i] - vy[i] * 0.05f, p);
         }
         if (running || alive > 0) postInvalidateOnAnimation();
     }

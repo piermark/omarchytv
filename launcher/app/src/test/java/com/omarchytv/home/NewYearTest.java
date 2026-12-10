@@ -24,6 +24,12 @@ public class NewYearTest {
     }
 
     @Test
+    public void theYearIsTheOneThatStarts() {
+        assertEquals(2027, NewYearActivity.yearAt(at(2027, Calendar.JANUARY, 1, 0, 0, 0)));
+        assertEquals(2027, NewYearActivity.yearAt(at(2026, Calendar.DECEMBER, 10, 12, 0, 20)));   // a test on 10 Dec
+    }
+
+    @Test
     public void opensForTheLastMinuteOnlyWhenOn() {
         long evening = at(2026, Calendar.DECEMBER, 31, 22, 0, 0);
         assertEquals(-1, NewYear.openIn(evening, false));

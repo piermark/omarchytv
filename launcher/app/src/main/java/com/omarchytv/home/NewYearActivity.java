@@ -85,9 +85,16 @@ public final class NewYearActivity extends Activity {
         long in = i.getLongExtra(EXTRA_IN_MS, -1);
         if (in < 0) in = NewYear.msToMidnight(System.currentTimeMillis());
         targetAt = SystemClock.elapsedRealtime() + Math.max(0, Math.min(in, 3_600_000L));
+        year = yearAt(System.currentTimeMillis() + in);
+    }
+
+    /** The year that starts at this midnight: on 1 January it is that year; before (a test), the next one. */
+    static int yearAt(long midnight) {
         Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(System.currentTimeMillis() + in);
-        year = cal.get(Calendar.YEAR);
+        cal.setTimeInMillis(midnight);
+        int y = cal.get(Calendar.YEAR);
+        boolean newYearsDay = cal.get(Calendar.MONTH) == Calendar.JANUARY && cal.get(Calendar.DAY_OF_MONTH) == 1;
+        return newYearsDay ? y : y + 1;
     }
 
     private final Runnable tick = new Runnable() {

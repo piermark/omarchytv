@@ -112,7 +112,7 @@ final class WinterView extends View {
                 for (int x = 0; x <= bw; x += bw / 9) m.lineTo(x, base - r.nextFloat() * bh * (0.22f - layer * 0.08f));
                 m.lineTo(bw, bh);
                 m.close();
-                q.setColor(mix(t.bg, 0xFF000000, 0.35f + layer * 0.25f));
+                q.setColor(mix(mix(t.bg, t.accent2, 0.18f), 0xFF000000, 0.15f + layer * 0.25f));
                 c.drawPath(m, q);
             }
         }
@@ -189,20 +189,23 @@ final class WinterView extends View {
                 }
                 p.setStyle(Paint.Style.STROKE);
                 p.setColor(cols[b]);
-                for (int k = 0; k < 6; k++) {   // a soft curtain: the same line, wider and fainter
-                    p.setStrokeWidth(h * (0.012f + k * 0.012f));
-                    p.setAlpha(60 - k * 9);
+                for (int k = 0; k < 16; k++) {   // a soft curtain hanging from the line, fading downwards
+                    p.setStrokeWidth(h * 0.012f);
+                    p.setAlpha(Math.max(2, 46 - k * 3));
                     c.save();
-                    c.translate(0, k * h * 0.012f);
+                    c.translate(0, k * h * 0.007f);
                     c.drawPath(ribbon, p);
                     c.restore();
                 }
+                p.setStrokeWidth(h * 0.004f);   // the bright edge on top
+                p.setAlpha(150);
+                c.drawPath(ribbon, p);
                 p.setStyle(Paint.Style.FILL);
             }
         }
         for (float[] wi : windows) {   // lit windows, flickering a little
             float glow = 0.75f + 0.25f * (float) Math.sin(time * 1.3f + wi[4]);
-            p.setColor(mix(t.bg, t.yellow, glow));
+            p.setColor(mix(t.bg, mix(t.yellow, 0xFFFFC870, 0.6f), glow));   // warm light, whatever the theme
             c.drawRect(wi[0], wi[1], wi[0] + wi[2], wi[1] + wi[3], p);
         }
         p.setColor(0xFFFFFFFF);
