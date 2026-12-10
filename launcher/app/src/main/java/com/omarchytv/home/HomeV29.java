@@ -841,7 +841,7 @@ final class HomeV29 extends FrameLayout {
         // v2.10: every home widget can be switched off (Settings → Widgets); the clock lives only in the bar.
         wxBox.setVisibility(c.wWeather ? VISIBLE : GONE);
         pcBox.setVisibility(c.wPc ? VISIBLE : GONE);
-        aiBoxRef.setVisibility(activeWs == 1 && c.wAi ? VISIBLE : GONE);
+        aiBoxRef.setVisibility(classicPanel(activeWs, widgetPage, c.wAi) ? VISIBLE : GONE);   // #192
         raceBox.setVisibility(c.wRacing ? VISIBLE : GONE);
         // weather is the row's first panel when racing is off: no gap in front of it then
         LinearLayout.LayoutParams wxl = (LinearLayout.LayoutParams) wxBox.getLayoutParams();
@@ -851,7 +851,7 @@ final class HomeV29 extends FrameLayout {
         wl.width = px(widgetsWidth(c.wRacing));
         widgets.setLayoutParams(wl);
         applyRaceColumns(c.wRacing);
-        term.setVisibility(activeWs == 1 && c.wTerm ? VISIBLE : GONE);
+        term.setVisibility(classicPanel(activeWs, widgetPage, c.wTerm) ? VISIBLE : GONE);   // #192
         post(this::positionLeftWidgets);
         if (editPanel == null) post(() -> applyPanelPos(c));
         gridName.setTextColor(accent());
@@ -1178,6 +1178,14 @@ final class HomeV29 extends FrameLayout {
             postDelayed(this, 1000 - System.currentTimeMillis() % 1000 + 5);   // on the second, like a clock
         }
     };
+
+    /**
+     * #192: the classic Home panels (the terminal and "ai credits · pc") show on workspace 1 only on its classic page.
+     * A widget page hides them; bind() used to show them again because it checked the workspace only.
+     */
+    static boolean classicPanel(int activeWs, int widgetPage, boolean enabled) {
+        return enabled && activeWs == 1 && widgetPage == 0;
+    }
 
     @Override
     protected void onAttachedToWindow() {
@@ -1695,8 +1703,8 @@ final class HomeV29 extends FrameLayout {
             wnav.set(widgetPages(), widgetPage, t);
             post(this::fitGrid);
         }
-        term.setVisibility(classic && (cfg == null || cfg.wTerm) ? VISIBLE : GONE);
-        aiBoxRef.setVisibility(classic && cfg != null && cfg.wAi ? VISIBLE : GONE);
+        term.setVisibility(classicPanel(n, widgetPage, cfg == null || cfg.wTerm) ? VISIBLE : GONE);
+        aiBoxRef.setVisibility(classicPanel(n, widgetPage, cfg != null && cfg.wAi) ? VISIBLE : GONE);
         rightScroll.setVisibility(classic ? VISIBLE : GONE);
         appWin.setVisibility(home ? VISIBLE : GONE);
         grokbotBox.setVisibility(home && cfg != null && cfg.wGrokbot && CompanionPlacement.homeTile(cfg.pluginGrokbot, cfg.companionOverlay) ? VISIBLE : GONE);
