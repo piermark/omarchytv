@@ -12,7 +12,7 @@ Pure Python 3.10+ standard library; optional Pillow (backgrounds → WebP) or ff
 | `mcp [--stdio\|--http] [--port 8990] [--tunnel]` | **MCP Server (JSON-RPC 2.0)** exposing TV tools (`tv_get_status`, `tv_list_themes`, `tv_set_theme`, `tv_send_key`, `tv_launch_app`, `tv_cast_media`, `tv_show_notification`, `tv_open_ai_webapp`). HTTP mode binds to `127.0.0.1:8990` with a 256-bit Bearer token (`~/.config/omarchy-tv/mcp-token`, `0600`) |
 | `screen start [--audio] / stop` | Live PC screen sharing ("PC Screen", opt-in): `gpu-screen-recorder` (hw) or `wf-recorder` → H.264 MPEG-TS over one-time LAN URL for the paired TV IP; ExoPlayer ~0.5 s low-latency playback |
 | `update <APK\|IPK> [--tv IP:5555\|DEVICE] [--yes] [--dry-run]` | **Android TV (`.apk`)**: `adb install -r` only (never `-d` or uninstall), verifies signer cert `90aa68d9…a33d` and monotonic `versionCode`. **LG webOS (`.ipk`)**: verifies `appinfo.json` (`id == com.omarchytv.home`) and installs via `ares-install` |
-| `webos-serve [--port 8765] [--bind 0.0.0.0]` | Lightweight LAN HTTP + CORS bridge for LG webOS TVs (`/v1/status`, `/v1/themes`, `/v1/wallpaper`) |
+| `webos-serve [--port 8765] [--bind ADDRESS]` | LAN HTTP bridge for LG webOS / Samsung Tizen TVs (`/v1/status`, `/v1/themes`, `/v1/wallpaper`, …). Since 2.23.3 it listens on this PC and its LAN address only (plus the tailnet with the switch on), and refuses browser pages from other origins (403) |
 | `stats` | Prints the live telemetry payload sent every 5 s while the TV home screen is visible (`statsIntervalS`) |
 
 ## MCP Server (`omarchy-tv mcp`) & Direct TV `/mcp`

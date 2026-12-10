@@ -139,9 +139,13 @@ public final class OmarchyLinkClient {
         this.secretKey = deriveKeyBytes(secretToken);
     }
 
-    private static byte[] deriveKeyBytes(String token) {
-        if (token == null || token.trim().isEmpty()) {
-            return "omarchy-default-secret".getBytes(StandardCharsets.UTF_8);
+    /** The built-in secret before 2.23.3. It was public, so it counts as "no secret" and signs nothing. */
+    static final String OLD_DEFAULT_SECRET = "omarchy-default-secret";
+
+    /** 2.23.3 (audit): no built-in fallback key. No secret: an empty key, and sendSignedRequest refuses to sign. */
+    static byte[] deriveKeyBytes(String token) {
+        if (token == null || token.trim().isEmpty() || OLD_DEFAULT_SECRET.equals(token.trim())) {
+            return new byte[0];
         }
         String t = token.trim();
         if (t.matches("^[0-9a-fA-F]{64}$")) {
@@ -268,6 +272,9 @@ public final class OmarchyLinkClient {
      * Signs and sends an HTTP request with both `OTV1` Authorization and `X-Omarchy-Signature` headers.
      */
     public HttpResult sendSignedRequest(String method, String path, String contentType, byte[] body) throws IOException {
+        if (secretKey.length == 0) {
+            throw new IOException("No shared secret: enter the TV's pairing secret or PIN in Settings first");
+        }
         if (body == null) body = new byte[0];
         String ts = String.valueOf(System.currentTimeMillis() / 1000L);
         byte[] nonceBytes = new byte[12];

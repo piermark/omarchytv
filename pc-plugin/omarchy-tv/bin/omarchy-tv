@@ -19,7 +19,7 @@
   omarchy-tv update <APK|IPK> [--tv IP:5555|DEVICE] [--yes] [--dry-run]
                                         Android (.apk): adb install -r, cert + versionCode checked
                                         LG webOS (.ipk): appinfo.json checked + ares-install
-  omarchy-tv webos-serve [--port 8765] [--bind 0.0.0.0]
+  omarchy-tv webos-serve [--port 8765] [--bind ADDRESS]   (default: this PC and its LAN address; the tailnet with the switch on)
                                         LAN HTTP server for LG webOS TVs (/v1/status, /v1/themes, /v1/wallpaper)
   omarchy-tv stats                      show the stats pushed every 5 s while the TV home is visible
   omarchy-tv office push <bots.json> | show | clear   GrokBot Office: your bots and weekly usage on the TV (2.20, optional)
@@ -318,7 +318,7 @@ def cmd_handoff(args):
 
 def cmd_webos_serve(args):
     port = int(args[args.index("--port") + 1]) if "--port" in args else 8765
-    bind = args[args.index("--bind") + 1] if "--bind" in args else "0.0.0.0"
+    bind = args[args.index("--bind") + 1] if "--bind" in args else None   # 2.23.3: localhost + the LAN address, not 0.0.0.0
     once = "--once" in args
     return webos.serve(bind=bind, port=port, once=once)
 

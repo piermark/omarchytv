@@ -13,9 +13,10 @@ class WebOSBridgeTest(unittest.TestCase):
         t = threading.Thread(target=srv.serve_forever, daemon=True)
         t.start()
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/status", timeout=5) as r:
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/status", headers={"Origin": "null"})   # the TV app
+            with urllib.request.urlopen(req, timeout=5) as r:
                 self.assertEqual(r.status, 200)
-                self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
+                self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "null")   # 2.23.3: never "*"
                 st = json.loads(r.read().decode("utf-8"))
                 self.assertIn("cpu", st)
                 self.assertIn("ram", st)
@@ -388,7 +389,7 @@ class SharedThemeBridgeTest(unittest.TestCase):
         return r.status, {k.lower(): v for k, v in r.getheaders()}, body
 
     def test_theme_payload_etag_and_cors(self):
-        st, h, body = self.req("GET", "/v1/theme")
+        st, h, body = self.req("GET", "/v1/theme", {"Origin": "null"})   # the TV app
         self.assertEqual(st, 200)
         o = json.loads(body)
         self.assertEqual(o["schema"], "omarchytv-theme/1")
@@ -398,7 +399,7 @@ class SharedThemeBridgeTest(unittest.TestCase):
         self.assertEqual(o["mode"], "dark")
         self.assertEqual(o["wallpaper"]["type"], "image/png")
         self.assertEqual(o["wallpaper"]["url"], "/v1/theme/wallpaper")
-        self.assertEqual(h["access-control-allow-origin"], "*")
+        self.assertEqual(h["access-control-allow-origin"], "null")   # 2.23.3: the caller's origin, never "*"
         self.assertEqual(h["cache-control"], "no-cache")
         st, _, body = self.req("GET", "/v1/theme", {"If-None-Match": h["etag"]})
         self.assertEqual((st, body), (304, b""))

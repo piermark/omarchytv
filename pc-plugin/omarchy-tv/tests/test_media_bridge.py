@@ -57,8 +57,8 @@ class MediaBridgeTest(unittest.TestCase):
         f = json.loads(b)["files"][0]
         self.assertEqual(f["name"], "film.mkv")
         self.assertTrue(f["url"].startswith("/v1/media/f/") and f["subUrl"].startswith("/v1/media/s/"))
-        st, h, body = self.get(f["url"])
-        self.assertEqual((st, len(body), h["Accept-Ranges"], h["Access-Control-Allow-Origin"]), (200, 1024, "bytes", "*"))
+        st, h, body = self.get(f["url"], {"Origin": "null"})   # Cinemarchy on the TV
+        self.assertEqual((st, len(body), h["Accept-Ranges"], h["Access-Control-Allow-Origin"]), (200, 1024, "bytes", "null"))
         st, h, body = self.get(f["url"], {"Range": "bytes=256-511"})
         self.assertEqual((st, h["Content-Range"], body), (206, "bytes 256-511/1024", bytes(range(256))))
         st, h, body = self.get(f["url"], {"Range": "bytes=-10"})

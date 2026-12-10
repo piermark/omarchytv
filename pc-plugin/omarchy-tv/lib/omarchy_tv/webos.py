@@ -58,12 +58,14 @@ import subprocess
 import time
 import hashlib
 import hmac
+import ipaddress
 import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlparse
 
-from . import VERSION, themes, ui
+from . import VERSION, agent_inbox, themes, ui
 
 AI_CFG = Path.home() / ".config/omarchy-link/ai.json"
 LINK_CFG = Path.home() / ".config/omarchy-link/config.json"
@@ -481,19 +483,46 @@ class WebOSHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors()
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Omarchy-Token")   # Chrome 38 has no "*"
         self.end_headers()
         self.wfile.write(raw)
 
     def do_OPTIONS(self):
+        if not self._origin_gate():
+            return
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors()
         self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Omarchy-Token, X-Omarchy-Agent, If-None-Match")   # Chrome 38 has no "*"
         self.send_header("Access-Control-Allow-Private-Network", "true")
         self.end_headers()
+
+    def _origin(self) -> str | None:
+        return self.headers.get("Origin")
+
+    def _cors(self) -> None:
+        """2.23.3: the caller's own origin, only when origin_ok() allows it (never "*"); nothing without an Origin."""
+        o = self._origin()
+        if o is not None and origin_ok(o):
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Vary", "Origin")
+
+    def _origin_gate(self) -> bool:
+        """A browser page from anywhere else (a public website open on a PC of the LAN) gets 403 on every route, not
+        just no CORS: a "simple" POST would otherwise still reach the handler, unread. True when the request may go on."""
+        o = self._origin()
+        if o is None or origin_ok(o):
+            return True
+        raw = b'{"error":"forbidden_origin"}'
+        self.send_response(403)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(raw)
+        return False
 
     def _authorized(self) -> bool:
         got = (self.headers.get("X-Omarchy-Token") or "").strip().upper()
@@ -509,6 +538,8 @@ class WebOSHandler(BaseHTTPRequestHandler):
         return peer_ok(self.client_address[0])
 
     def do_POST(self):
+        if not self._origin_gate():
+            return
         global _last_ask
         if self._home_route("POST") or self._ai_route("POST"):
             return
@@ -822,12 +853,16 @@ class WebOSHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "not found"}, 404)
 
     def do_PUT(self):
+        if not self._origin_gate():
+            return
         if self._ai_route("PUT"):   # v2.22 Televideo AI pages
             return
         if not self._home_route("PUT"):
             self._send_json({"error": "not found"}, 404)
 
     def do_DELETE(self):
+        if not self._origin_gate():
+            return
         if self._ai_route("DELETE"):
             return
         if not self._home_route("DELETE"):
@@ -862,6 +897,8 @@ class WebOSHandler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        if not self._origin_gate():
+            return
         path = self.path.split("?", 1)[0]
         if self._home_route("GET") or self._ai_route("GET"):
             return
@@ -899,7 +936,7 @@ class WebOSHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors()
             self.end_headers()
             self.wfile.write(data)
             return
@@ -950,7 +987,7 @@ class WebOSHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/vtt; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors()
             self.end_headers()
             self.wfile.write(raw)
             return
@@ -975,7 +1012,7 @@ class WebOSHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", m.mime_of(p.name))
         self.send_header("Content-Length", str(end - start + 1))
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Access-Control-Allow-Origin", "*")   # lets Cinemarchy's ASCII mode read the frames
+        self._cors()   # lets Cinemarchy's ASCII mode read the frames
         self.end_headers()
         if self.command == "HEAD":
             return
@@ -1023,10 +1060,12 @@ class WebOSHandler(BaseHTTPRequestHandler):
     def _theme_headers(self, etag: str) -> None:
         self.send_header("ETag", etag)
         self.send_header("Cache-Control", "no-cache")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors()
         self.send_header("Access-Control-Expose-Headers", "ETag")
 
     def do_HEAD(self):
+        if not self._origin_gate():
+            return
         path = self.path.split("?", 1)[0]
         if path.startswith("/v1/media/f/"):
             self._media_file(path)
@@ -1038,14 +1077,90 @@ class WebOSHandler(BaseHTTPRequestHandler):
             self.end_headers()
 
 
-def serve(bind: str = "0.0.0.0", port: int = 8765, once: bool = False) -> int:
-    srv = ThreadingHTTPServer((bind, port), WebOSHandler)   # an ask can take minutes; status keeps answering
+def origin_ok(origin: str) -> bool:
+    """2.23.3 (audit): which browser pages may call the bridge. The TV apps are packaged pages (webOS, Tizen):
+    Origin "null", file:// or app://. Pages served from this PC, the LAN or (switch on) the tailnet are allowed too.
+    Any other origin, a public website first of all, is refused."""
+    o = (origin or "").strip()
+    if o in ("null", "file://") or o.startswith(("file://", "app://")):
+        return True
+    try:
+        u = urlparse(o)
+        if u.scheme not in ("http", "https") or not u.hostname or u.path not in ("", "/"):
+            return False
+        if u.hostname == "localhost":
+            return True
+        ip = ipaddress.ip_address(u.hostname)
+    except ValueError:
+        return False
+    if getattr(ip, "ipv4_mapped", None):
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or agent_inbox.lan_ip(ip, agent_inbox.tailnet_on())
+
+
+def lan_address(probe: str = "192.0.2.1") -> str | None:
+    """This PC's address on the LAN: the source address of its default route, if private (RFC 1918 / ULA, not the
+    tailnet). No packet is sent (a UDP connect only picks the route). None when the PC has no private address."""
+    for fam, dst in ((socket.AF_INET, probe), (socket.AF_INET6, "2001:db8::1")):
+        try:
+            with socket.socket(fam, socket.SOCK_DGRAM) as so:
+                so.connect((dst, 9))
+                addr = so.getsockname()[0]
+        except OSError:
+            continue
+        try:
+            if agent_inbox.lan_ip(ipaddress.ip_address(addr), False):
+                return addr
+        except ValueError:
+            continue
+    return None
+
+
+def default_binds(tailnet_on=None, lan=None, tailnet=None) -> list[str]:
+    """2.23.3 (audit): never every interface. Localhost (the bar, agents on this PC), the LAN address (the TV) and,
+    only with the tailnet switch on, the Tailscale address."""
+    out = ["127.0.0.1"]
+    a = lan_address() if lan is None else lan
+    if a:
+        out.append(a)
+    if (agent_inbox.tailnet_on() if tailnet_on is None else tailnet_on):
+        t = mcp_tailnet_ip() if tailnet is None else tailnet
+        if t:
+            out.append(t)
+    return list(dict.fromkeys(out))
+
+
+def mcp_tailnet_ip():
+    from .mcp_server import tailnet_ip   # noqa: PLC0415
+    return tailnet_ip()
+
+
+def serve(bind: str | None = None, port: int = 8765, once: bool = False) -> int:
+    """bind: one address (--bind, as before; 0.0.0.0 still works when asked for), or None for default_binds()."""
     import threading   # noqa: PLC0415
+    binds = [bind] if bind else default_binds()
+    servers = []
+    for b in binds:
+        fam = socket.AF_INET6 if ":" in b else socket.AF_INET
+        cls = type("Srv", (ThreadingHTTPServer,), {"address_family": fam, "daemon_threads": True})
+        try:
+            servers.append(cls((b, port), WebOSHandler))   # an ask can take minutes; status keeps answering
+        except OSError as e:
+            ui.say(f"webos-serve: cannot listen on {b}:{port}: {e}")
+    if not servers:
+        return 1
+    if not any(b not in ("127.0.0.1", "::1") for b in binds):
+        ui.say("webos-serve: no LAN address found, listening on this PC only (the TV cannot reach it). Use --bind ADDRESS.")
+    srv = servers[0]
+    for extra in servers[1:]:
+        threading.Thread(target=extra.serve_forever, daemon=True, name=f"bridge-{extra.server_address[0]}").start()
     from . import ai_bridge   # noqa: PLC0415
     stop = threading.Event()   # v2.22 AI LIVE goes on air by itself from the agent monitor, as on Android TV
     threading.Thread(target=ai_bridge.monitor_loop, args=(stop,), daemon=True, name="ai-live-monitor").start()
     ui.say(f"Grok Bot ask code for the TV (Settings > Grok Bot companion > PC ask code): {bridge_token()}")
-    ui.say(f"OmarchyTV webOS bridge attivo su http://{bind}:{port}/v1/status (CTRL+C per fermare)")
+    for b in servers:
+        h = b.server_address[0]
+        ui.say(f"OmarchyTV webOS bridge on http://{'[' + h + ']' if ':' in h else h}:{port}/v1/status (CTRL+C to stop)")
     try:
         if once:
             srv.handle_request()
@@ -1055,5 +1170,8 @@ def serve(bind: str = "0.0.0.0", port: int = 8765, once: bool = False) -> int:
         pass
     finally:
         stop.set()
-        srv.server_close()
+        for b in servers[1:]:
+            b.shutdown()
+        for b in servers:
+            b.server_close()
     return 0

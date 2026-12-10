@@ -364,7 +364,8 @@ public final class LinkServer {
     private final ThreadPoolExecutor pool;
     private final ScheduledExecutorService timer;
     private final List<WsClient> clients = new CopyOnWriteArrayList<>();
-    private final Map<String, Long> nonces = new HashMap<>();
+    /** Replay guard: nonces live NONCE_TTL_MS; full fails closed (2.23.3, see NonceCache). */
+    final NonceCache nonces = new NonceCache(NONCE_TTL_MS, 50_000);
     private final Map<String, long[]> rates = new HashMap<>();
     private final Object pairLock = new Object();
     private Pending pending;
@@ -1203,16 +1204,15 @@ public final class LinkServer {
             return a;
         }
         String key = pc.id + " " + f.get("nonce");
-        long t = System.currentTimeMillis();
-        synchronized (nonces) {
-            for (Iterator<Map.Entry<String, Long>> it = nonces.entrySet().iterator(); it.hasNext(); ) {
-                if (t - it.next().getValue() > NONCE_TTL_MS) it.remove();
-            }
-            if (nonces.containsKey(key)) {
+        switch (nonces.check(key, System.currentTimeMillis())) {
+            case REPLAY:
                 a.error = new Response(401, err("replay", "nonce already used"));
                 return a;
-            }
-            if (nonces.size() < 20_000) nonces.put(key, t);
+            case FULL:   // never accept a nonce the TV cannot remember (the old cache stopped storing at 20,000)
+                a.error = new Response(503, err("busy", "too many signed requests in the last minutes; retry"));
+                return a;
+            default:
+                break;
         }
         a.pcId = pc.id;
         a.token = pc.token;
