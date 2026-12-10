@@ -1,5 +1,32 @@
 # Changelog
 
+## [2.23.3] — unreleased (Android TV launcher, the Omarchy Link plugin, the `omarchy-tv` command and the mobile companion)
+
+Fixes and the follow-up to the security audit. Every change below keeps the defaults of a working setup.
+
+### Security
+
+- **The LG/Samsung bridge (`omarchy-tv webos-serve`) no longer listens on every interface.** By default it binds to
+  127.0.0.1, the PC's LAN address and, only with the `tailscale` switch on, the tailnet address. `--bind` still
+  overrides it.
+- **The bridge no longer answers every website (CORS `*`).** It accepts the TV apps (`null`, `file://`, `app://`), pages
+  on localhost and on the LAN, and callers that send no Origin. A request from any other website gets
+  `403 forbidden_origin`.
+- **Mobile companion**: Android backup is off (`allowBackup="false"`), and there is no built-in default secret. The app
+  asks for the TV's pairing secret or PIN before it sends anything; a saved old default is cleared.
+- **Launcher (Link)**: the replay cache keeps each nonce for its lifetime (4 min), up to 50,000, instead of a fixed cap
+  of 20,000; when it is full the TV answers `503 busy` instead of forgetting nonces early.
+
+### Fixed
+
+- **`tv_get_state` after a cast** ([#183](https://github.com/piermark/omarchytv/issues/183)): no more "Player is
+  accessed on the wrong thread" until a restart. While the cast player or another app is in front, `screen` is `app`
+  (not `unknown`); the cast reports `app.source: "cast"` and `nowPlaying` with `source: "cast"`.
+- **The Pulse screensaver clock follows the TV's 12/24-hour setting**
+  ([#182](https://github.com/piermark/omarchytv/issues/182)).
+- **The `ai credits · pc` card no longer overlaps widget pages**
+  ([#192](https://github.com/piermark/omarchytv/issues/192)).
+
 ## [2.23.2] — 2026-12-03 (`versionCode 34`; Android TV launcher and the Omarchy Link plugin 2.23.2; webOS, Tizen and the `omarchy-tv` command's version stay 2.23.0)
 
 Security release. It completes the Omarchy plugin marketplace security review
