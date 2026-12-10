@@ -94,8 +94,9 @@ class OfficeTest(unittest.TestCase):
         t = threading.Thread(target=srv.serve_forever, daemon=True)
         t.start()
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{srv.server_port}/v1/office", timeout=5) as r:
-                self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
+            req = urllib.request.Request(f"http://127.0.0.1:{srv.server_port}/v1/office", headers={"Origin": "null"})
+            with urllib.request.urlopen(req, timeout=5) as r:
+                self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "null")   # 2.23.3: never "*"
                 j = json.loads(r.read().decode("utf-8"))
             self.assertEqual(j["source"], "push")
             self.assertEqual(j["bots"][0]["name"], "Herald")

@@ -1,5 +1,83 @@
 # Changelog
 
+## [2.24.0] — 2026-12-10 (`versionCode 35`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and the `omarchy-tv` command 2.24.0; Hisense VIDAA experimental)
+
+The end-of-year release: build the TV by talking, open widgets, AI themes, OmarchyTV Wrapped, the New Year countdown,
+a winter screensaver pack, an offline mode and WireGuard. **Every new feature is off by default** (except Wrapped's
+own counters, which never leave the TV); turn on what you like.
+
+### Added
+
+- **Build the TV by talking** ([docs/AI-MAKER.md](docs/AI-MAKER.md), `omarchy-link maker on`). Say *"make me a widget
+  with the weather in Rome"*, *"bigger"*, *"undo"* on the remote; your PC's AI writes a small recipe (data, never
+  code), the PC fetches the numbers, and the widget appears on the Home. Every new website is approved on the TV once.
+- **AI themes, everywhere at once.** *"A cyberpunk theme in the rain"* or *"a theme from this photo"*: a checked
+  palette (readable text), a wallpaper drawn on the PC, a Pulse scene, applied to the TV, the Omarchy desktop and the
+  room's lights together, with undo. A named installed theme is used as it is.
+- **Open widgets: widget packs** ([docs/WIDGET-PACKS.md](docs/WIDGET-PACKS.md)). Anyone can publish a data source or a
+  ready-made widget, in any language: `omarchy-link widgets install | add | list | remove`, and share widgets as files
+  with `widgets export | import`. The AI maker can use installed packs by name. Example pack: `github-repo`.
+- **OmarchyTV Wrapped** (Settings › Screensaver › OmarchyTV Wrapped, `omarchy-link wrapped show | card`). The year in a
+  few slides, computed on the TV: the apps you used most (Android's own usage stats, when OmarchyTV has usage access),
+  hours of Pulse and screensaver, your theme, casts, Radiomarchy songs and agent questions. These counters start with
+  2.24, stay on the TV and are on by default (Settings › Screensaver › *Wrapped: keep this year's summary* turns
+  them off). The last card has a QR code: scan it with your phone and X opens with your summary ready to post.
+  `omarchy-link wrapped card` saves a share card (PNG) in the theme's colours. Nothing
+  leaves the TV unless your paired PC asks.
+- **New Year countdown** (`omarchy-link newyear on`, or Settings › Screensaver on the TV). The last minute counted on
+  the TV (the last ten seconds read aloud), then fireworks in the theme's colours, "Happy 2027!", and the lights flash
+  along when Ambilight / lights are on. Each TV counts to its own local midnight (a PC in another time zone does not move it). The same
+  countdown, small, sits in the Omarchy bar from 26 December.
+  `omarchy-link newyear test` plays it now.
+- **Winter screensaver pack**: *Winter · Snowfall*, *Winter · Aurora*, *Winter · Village*, drawn natively in the
+  theme's colours (they follow your PC's Omarchy theme), light on 1-2 GB TVs.
+- **Offline mode** (TV: Settings › Connect Omarchy Linux; PC: `omarchy-link offline on`). OmarchyTV and omarchy-link
+  reach nothing outside the house; the AI uses only local models. See [docs/WIREGUARD.md](docs/WIREGUARD.md#offline-mode).
+- **WireGuard, first class** ([docs/WIREGUARD.md](docs/WIREGUARD.md), `omarchy-link wireguard on`): reach the TV
+  through your own WireGuard tunnel home, as well as over Tailscale. The TV accepts the tunnel's private networks only after
+  you turn *Allow WireGuard networks* on, on the TV.
+- **Hisense VIDAA, experimental** ([vidaa/README.md](vidaa/README.md), #179, port by @Egly443). Your PC serves the
+  app (`omarchy-tv webos-serve --tv-app omarchytv-vidaa-<ver>.tar.gz`) and the TV's browser opens
+  `http://<PC>:8765/tv/`: nothing changes on the TV. Pointer remote, no launch of the TV's own apps, no update via PC.
+  The community method that installs it on the TV itself (it changes a firmware service) is in
+  `vidaa/INSTALL-VIDAA-ADVANCED.md`, experimental and at your own risk.
+- **Hide the Home app bar** (`homeWidgets.apps`, #181, thanks @AGA-Imports).
+- **Apps without a TV banner show their icon** on the Home row, with their name under it (#184, thanks @ballrune).
+
+### Security (the audit follow-up)
+
+- **The LG/Samsung bridge (`omarchy-tv webos-serve`) no longer listens on every interface.** By default it binds to
+  127.0.0.1, the PC's LAN address and, only with the `tailscale` switch on, the tailnet address. `--bind` still
+  overrides it.
+- **The bridge no longer answers every website (CORS `*`).** It accepts the TV apps (`null`, `file://`, `app://`), pages
+  on localhost and on the LAN, and callers that send no Origin. A request from any other website gets
+  `403 forbidden_origin`.
+- **Mobile companion**: Android backup is off (`allowBackup="false"`), and there is no built-in default secret. The app
+  asks for the TV's pairing secret or PIN before it sends anything; a saved old default is cleared.
+- **Launcher (Link)**: the replay cache keeps each nonce for its lifetime (4 min), up to 50,000, instead of a fixed cap
+  of 20,000; when it is full the TV answers `503 busy` instead of forgetting nonces early.
+
+### Fixed
+
+- **`tv_get_state` after a cast** ([#183](https://github.com/piermark/omarchytv/issues/183)): no more "Player is
+  accessed on the wrong thread" until a restart. While the cast player or another app is in front, `screen` is `app`
+  (not `unknown`); the cast reports `app.source: "cast"` and `nowPlaying` with `source: "cast"`.
+- **The Pulse screensaver clock follows the TV's 12/24-hour setting**
+  ([#182](https://github.com/piermark/omarchytv/issues/182)).
+- **The `ai credits · pc` card no longer overlaps widget pages**
+  ([#192](https://github.com/piermark/omarchytv/issues/192)).
+- **Android 7: the OmarchyTV logo on the Home is straight again.** The system monospace font has no block characters,
+  so the logo was drawn with a fallback font of another width and looked slanted; Android 7 and older now load the
+  bundled CaskaydiaMono, like Android 8+.
+
+- Native Home: an empty native AI pane no longer hides the AI credits of a paired PC, and Down from the AI box reaches
+  Deploys (#190, thanks @chrisohearn).
+
+### API
+
+- `GET` / `PUT /v1/link/wireguard`, `POST /v1/newyear {inMs}`, `GET /v1/wrapped`, `POST /v1/wrapped/show` (paired PC);
+  settings `screensaver.pulseScene`, `newYear`, `wrapped` in `/v1/settings`.
+
 ## [2.23.2] — 2026-12-03 (`versionCode 34`; Android TV launcher and the Omarchy Link plugin 2.23.2; webOS, Tizen and the `omarchy-tv` command's version stay 2.23.0)
 
 Security release. It completes the Omarchy plugin marketplace security review

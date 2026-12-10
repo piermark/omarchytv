@@ -3516,7 +3516,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
 
     private AsciiMenu.Page screensaverPage() {
         LauncherConfig cfg = LauncherConfig.get(this);
-        String[] logos = {"pulse", "radiomarchy", "aquarium", "aquarium-classic", "omarchy-tv", "omarchy", "cinemarchy", "original"};
+        String[] logos = {"pulse", "winter-snow", "winter-aurora", "winter-village", "radiomarchy", "aquarium", "aquarium-classic",
+                "omarchy-tv", "omarchy", "cinemarchy", "original"};   // v2.24 the winter pack after Pulse
         String[] sizes = {"small", "medium", "large"};
         String lLogo = str(R.string.set_logo), lSize = str(R.string.ss_size), lClock = str(R.string.ss_clock);
         AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.menu_screensaver));
@@ -3623,6 +3624,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             boolean n = !cfg.livingGithub;
             applyLive("screensaver", "  GitHub", j -> living(j).put("github", n));
             OmarchyLink.livingPrefs();
+            return true;
+        });
+        // v2.24 OmarchyTV Wrapped: open it, and keep this year's own counters (off by default)
+        p.add(str(R.string.wrapped_row), null, r -> {
+            startActivity(WrappedActivity.intent(this));
+            return false;
+        });
+        p.add(str(R.string.wrapped_keep_row), str(cfg.wrapped ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).wrapped;
+            builtWith = LauncherConfig.update(this, j -> j.put("wrapped", n));
+            r.setValue(str(n ? R.string.on : R.string.off));
+            return true;
+        });
+        // v2.24 New Year countdown (off by default)
+        p.add(str(R.string.newyear_row), str(cfg.newYear ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).newYear;
+            builtWith = LauncherConfig.update(this, j -> j.put("newYear", n));
+            r.setValue(str(n ? R.string.on : R.string.off));
             return true;
         });
         String lSound = "Aquarium ST3 Synth Audio";
@@ -3768,6 +3787,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             r.setValue(tailscaleValue(n));
             return true;
         });
+        // v2.24: WireGuard networks (off by default). The PC sends the networks (omarchy-link wireguard add); the switch is here.
+        p.add(str(R.string.link_wireguard), wireGuardValue(LauncherConfig.get(this).wireguard), r -> {
+            boolean n = !LauncherConfig.get(this).wireguard;
+            builtWith = LauncherConfig.update(this, j -> {
+                org.json.JSONObject l = j.optJSONObject("link");
+                if (l == null) j.put("link", l = new org.json.JSONObject());
+                l.put("wireguard", n);
+            });
+            r.setValue(wireGuardValue(n));
+            return true;
+        });
+        // v2.24 offline mode (off by default): OmarchyTV itself uses no internet; Link, the LAN and casts keep working
+        p.add(str(R.string.offline_mode), str(LauncherConfig.get(this).offline ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).offline;
+            builtWith = LauncherConfig.update(this, j -> j.put("offline", n));
+            com.omarchytv.home.link.NetPolicy.offline = n;
+            r.setValue(str(n ? R.string.on : R.string.off));
+            if (n) android.widget.Toast.makeText(this, R.string.offline_toast, android.widget.Toast.LENGTH_LONG).show();
+            return true;
+        });
         // v2.21: the official Tailscale app: open it, or install it (Play Store, or a QR code for the phone)
         boolean tsApp = installed("com.tailscale.ipn");
         p.add(str(R.string.link_tailscale_app), str(tsApp ? R.string.link_tailscale_open : R.string.link_tailscale_get), r -> {
@@ -3871,8 +3910,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
                 lOff = str(R.string.ai_offline_row);
         // v2.10: each home widget can be switched off ("No" really hides it); the clock widget is gone (bar only).
         String[][] hw = {{"term", str(R.string.v210_w_term)}, {"weather", str(R.string.v210_w_weather)}, {"pc", str(R.string.v210_w_pc)},
-                {"ai", str(R.string.v210_w_ai)}, {"deploys", str(R.string.v210_w_deploys)}, {"racing", str(R.string.w_racing)}};
-        boolean[] hwOn = {cfg.wTerm, cfg.wWeather, cfg.wPc, cfg.wAi, cfg.wDeploys, cfg.wRacing};
+                {"ai", str(R.string.v210_w_ai)}, {"deploys", str(R.string.v210_w_deploys)}, {"racing", str(R.string.w_racing)},
+                {"apps", "─ " + str(R.string.v29_set_apps).toLowerCase(java.util.Locale.ROOT) + " ─"}};
+        boolean[] hwOn = {cfg.wTerm, cfg.wWeather, cfg.wPc, cfg.wAi, cfg.wDeploys, cfg.wRacing, cfg.wApps};
         for (int i = 0; i < hw.length; i++) {
             final String id = hw[i][0], label = hw[i][1];
             final boolean on = hwOn[i];
@@ -4014,6 +4054,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
 
     /** IPv4 address of the active network (Wi-Fi or Ethernet), or null. */
     /** "off", "on · 100.x.y.z", or "on · offline" when this TV has no Tailscale address. */
+    private String wireGuardValue(boolean on) {
+        if (!on) return str(R.string.off);
+        java.util.List<String> nets = com.omarchytv.home.link.NetPolicy.wireGuardNets();
+        return nets.isEmpty() ? str(R.string.link_wireguard_none) : str(R.string.on) + " · " + android.text.TextUtils.join(", ", nets);
+    }
+
     private String tailscaleValue(boolean on) {
         if (!on) return str(R.string.off);
         String ip = OmarchyLink.tailnetIp();
@@ -4388,6 +4434,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
 
     private String logoLabel(String l) {
         if ("pulse".equals(l)) return "Omarchy Pulse";
+        if (WinterView.isWinter(l)) return WinterView.label(l);
         if ("aquarium".equals(l)) return "Omarchy Aquarium (homage)";
         if ("aquarium-classic".equals(l)) return "Aquarium Classic";
         if ("cinemarchy".equals(l)) return "CINEMARCHY";

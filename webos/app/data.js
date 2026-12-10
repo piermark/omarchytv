@@ -1,6 +1,6 @@
 window.OMARCHY_DATA = {
-  "version": "2.23.0",
-  "basedOnAndroidVersion": "2.23.0",
+  "version": "2.24.0",
+  "basedOnAndroidVersion": "2.24.0",
   "themes": {
     "blue-mosaic": {
       "accent": "#354b67",

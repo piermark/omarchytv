@@ -241,7 +241,27 @@ BarWidget {
   // #81: BarIconButton is an icon slot. The app on screen goes in its own labelText (drawn beside the icon in the
   // bar's font), and the widget reports the width icon + label need, so nothing is drawn over the next widget.
   // A vertical bar has no room for a horizontal label: icon only, as in the shell's ActiveWindow widget.
-  readonly property string labelText: !root.vertical && root.showLabel && root.connected && !root.sleeping ? root.appLabel : ""
+  readonly property string tvLabel: root.showLabel && root.connected && !root.sleeping ? root.appLabel : ""
+  readonly property string labelText: root.vertical ? "" : (root.nyText ? root.nyText + (root.tvLabel ? "  ·  " + root.tvLabel : "")
+                                                                         : root.tvLabel)
+
+  // v2.24 the New Year countdown, small, beside the icon (omarchy-link newyear on): only in the last days of the
+  // year, then "✦ 2027" for an hour after midnight. The session publishes {target, year}; the seconds tick here.
+  property string nyText: ""
+  function two(n) { return (n < 10 ? "0" : "") + n }
+  function newYearText(target, year) {
+    var left = Math.floor(target - Date.now() / 1000)
+    if (left <= 0) return left > -3600 ? "✦ " + year : ""
+    if (left > 86400) return "✦ " + Math.ceil(left / 86400) + "d"
+    var h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60
+    return "✦ " + (h > 0 ? h + ":" + two(m) : m) + ":" + two(s)
+  }
+  Timer {
+    interval: 1000; repeat: true; triggeredOnStart: true
+    running: !!(root.st.newYear && root.st.newYear.target)
+    onTriggered: root.nyText = root.newYearText(Number(root.st.newYear.target), Number(root.st.newYear.year))
+    onRunningChanged: if (!running) root.nyText = ""
+  }
   readonly property string statusText: !paired ? "not paired" : !connected ? "offline" : sleeping ? "screensaver"
     : (appLabel ? appLabel : "on")
 

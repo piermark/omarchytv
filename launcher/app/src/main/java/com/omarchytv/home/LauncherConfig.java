@@ -315,6 +315,15 @@ final class LauncherConfig {
     final boolean shareTheme;
     /** v2.21: Tailscale peers (100.64.0.0/10, fd7a:115c:a1e0::/48) may use Omarchy Link, casts and panes; default off. */
     final boolean tailscale;
+    /** v2.24: Link also accepts peers from these private networks (a WireGuard tunnel home); off by default. */
+    final boolean wireguard;
+    final List<String> wireguardNets;
+    /** v2.24 offline mode: OmarchyTV itself reaches nothing outside the house (link/NetPolicy). Off by default. */
+    final boolean offline;
+    /** v2.24 the New Year countdown at 23:59 on 31 December (NewYear); off by default. */
+    final boolean newYear;
+    /** v2.24 Wrapped: keep this year's own counters on the TV (link/WrappedStats); on by default, Settings turns it off. */
+    final boolean wrapped;
     /** v2.21: tones with warn / alert notifications and spoken ones ("link": {"notifySound": false} silences both). */
     final boolean notifySound;
     /** v2.21: the keep-alive service after boot ("link": {"keepAlive": "auto" | true | false}): "auto" keeps it
@@ -638,8 +647,8 @@ final class LauncherConfig {
     final boolean logoAnim;
     /** v2.10: text tiles (terminal style) instead of banners (default off). */
     final boolean textTiles;
-    /** v2.10: home widgets on/off: weather, pc, ai, deploys (default all on). */
-    final boolean wWeather, wPc, wAi, wDeploys, wTerm, wGrokbot;
+    /** v2.10: home widgets on/off: weather, pc, ai, deploys, term, grokbot, apps (default all on). */
+    final boolean wWeather, wPc, wAi, wDeploys, wTerm, wGrokbot, wApps;
     /** "racing" home widget (remaining 2026 F1 + MotoGP weekends, homeWidgets.racing, default off) and its
      *  countdown in the bar (racing.bar; 2.15.1: off unless set, the panel has its own countdown). */
     final boolean wRacing, barRacing;
@@ -749,6 +758,13 @@ final class LauncherConfig {
         keepAlive = Boolean.TRUE.equals(ka) || "on".equals(ka) ? "on"
                 : Boolean.FALSE.equals(ka) || "off".equals(ka) ? "off" : "auto";
         com.omarchytv.home.link.Tailnet.allowed = tailscale;
+        wireguard = lkc != null && lkc.optBoolean("wireguard", false);   // v2.24, off by default
+        wireguardNets = strings(lkc, "wireguardNets", Collections.<String>emptyList());
+        com.omarchytv.home.link.NetPolicy.setWireGuard(wireguard, wireguardNets);
+        offline = j != null && j.optBoolean("offline", false);   // v2.24 offline mode, off by default
+        com.omarchytv.home.link.NetPolicy.offline = offline;
+        newYear = j != null && j.optBoolean("newYear", false);
+        wrapped = j == null || j.optBoolean("wrapped", true);   // 2.24: on (the counters never leave the TV)
         JSONObject ap = j != null ? j.optJSONObject("aiPane") : null;
         aiOffline = ap != null && "hide".equals(ap.optString("offline")) ? "hide" : "stale";
         aiAt = j != null ? j.optLong("aiAt", 0) : 0;
@@ -980,6 +996,7 @@ final class LauncherConfig {
         wAi = hw == null || hw.optBoolean("ai", true);
         wDeploys = hw == null || hw.optBoolean("deploys", true);
         wTerm = hw == null || hw.optBoolean("term", true);
+        wApps = hw == null || hw.optBoolean("apps", true);
         wRacing = hw != null && hw.optBoolean("racing", false);   // opt-in: a new widget never appears unasked
         JSONObject rc = j != null ? j.optJSONObject("racing") : null;
         barRacing = rc != null && rc.optBoolean("bar", false);   // 2.15.1: off unless asked (the countdown is in the panel now)

@@ -180,8 +180,12 @@ def load_config() -> dict:
     user = read_json(CONFIG_FILE, {})
     if isinstance(user, dict):
         cfg.update(user)
-    from . import netcheck
+    from . import netcheck, netpolicy
     netcheck.allow_tailnet = cfg.get("tailscale") is True
+    netpolicy.offline = cfg.get("offline") is True       # v2.24
+    netpolicy.wireguard = cfg.get("wireguard") is True   # v2.24
+    if netpolicy.offline:
+        netpolicy.install_guard()   # only then: online, urllib stays exactly as it was
     return cfg
 
 

@@ -165,6 +165,24 @@ public final class LinkServer {
 
         void log(String message);
 
+        /** v2.24 GET /v1/wrapped: the year's summary, computed on the TV ({} when there is none). */
+        default JSONObject wrapped() {
+            return new JSONObject();
+        }
+
+        /** v2.24 POST /v1/wrapped/show. */
+        default boolean showWrapped() {
+            return false;
+        }
+
+        /**
+         * v2.24 POST /v1/newyear: open the New Year countdown, midnight in {@code inMs}. {@code midnight}: the PC's own
+         * 23:59 call, used only if it matches this TV's local midnight (time zones); without it, a test.
+         */
+        default boolean newYear(long inMs, boolean midnight) {
+            return false;
+        }
+
         /** v2.21 link.keepAlive changed from the PC: start or stop the keep-alive service now. */
         default void onKeepAliveChanged() {
         }
@@ -364,7 +382,8 @@ public final class LinkServer {
     private final ThreadPoolExecutor pool;
     private final ScheduledExecutorService timer;
     private final List<WsClient> clients = new CopyOnWriteArrayList<>();
-    private final Map<String, Long> nonces = new HashMap<>();
+    /** Replay guard: nonces live NONCE_TTL_MS; full fails closed (2.23.3, see NonceCache). */
+    final NonceCache nonces = new NonceCache(NONCE_TTL_MS, 50_000);
     private final Map<String, long[]> rates = new HashMap<>();
     private final Object pairLock = new Object();
     private Pending pending;
@@ -1203,16 +1222,15 @@ public final class LinkServer {
             return a;
         }
         String key = pc.id + " " + f.get("nonce");
-        long t = System.currentTimeMillis();
-        synchronized (nonces) {
-            for (Iterator<Map.Entry<String, Long>> it = nonces.entrySet().iterator(); it.hasNext(); ) {
-                if (t - it.next().getValue() > NONCE_TTL_MS) it.remove();
-            }
-            if (nonces.containsKey(key)) {
+        switch (nonces.check(key, System.currentTimeMillis())) {
+            case REPLAY:
                 a.error = new Response(401, err("replay", "nonce already used"));
                 return a;
-            }
-            if (nonces.size() < 20_000) nonces.put(key, t);
+            case FULL:   // never accept a nonce the TV cannot remember (the old cache stopped storing at 20,000)
+                a.error = new Response(503, err("busy", "too many signed requests in the last minutes; retry"));
+                return a;
+            default:
+                break;
         }
         a.pcId = pc.id;
         a.token = pc.token;
@@ -1412,6 +1430,18 @@ public final class LinkServer {
         if ("PUT".equals(m) && "/v1/stats".equals(p)) return stats(body, a.pcId);
         if ("PUT".equals(m) && "/v1/screensaver".equals(p)) return screensaver(body);
         if ("PUT".equals(m) && "/v1/link/keepalive".equals(p)) return keepAlive(body);
+        if ("GET".equals(m) && "/v1/link/wireguard".equals(p)) return new Response(200, wireGuardState());
+        if ("GET".equals(m) && "/v1/wrapped".equals(p)) return new Response(200, host.wrapped());   // v2.24
+        if ("POST".equals(m) && "/v1/wrapped/show".equals(p)) {
+            return host.showWrapped() ? new Response(200, ok()) : new Response(409, err("capability_missing", "no Wrapped here"));
+        }
+        if ("POST".equals(m) && "/v1/newyear".equals(p)) {   // v2.24 the PC opens the countdown, on its clock
+            long in = body.optLong("inMs", -1);
+            if (in < 0 || in > 3_600_000L) return new Response(400, err("bad_time", "inMs: 0 to 3600000"));
+            return host.newYear(in, body.optBoolean("midnight", false)) ? new Response(200, ok())
+                    : new Response(409, err("capability_missing", "no New Year screen here"));
+        }
+        if ("PUT".equals(m) && "/v1/link/wireguard".equals(p)) return wireGuard(body);
         if ("PUT".equals(m) && "/v1/ai".equals(p)) return ai(body, a.pcId);
         if ("PUT".equals(m) && "/v1/ai/providers".equals(p)) return providers(body, a.pcId);
         if ("PUT".equals(m) && "/v1/agents".equals(p)) return agentsPut(body, a.pcId);
@@ -2446,6 +2476,37 @@ public final class LinkServer {
         host.log("notify from " + from + " (" + level + ", " + r + ")");
         app.event("notify", new JSONObject().put("from", from).put("title", title).put("text", text).put("level", level));
         return new Response(200, ok().put("shown", "shown".equals(r)).put("deferred", "deferred".equals(r)));
+    }
+
+    /** v2.24 {enabled, nets}: the switch is the TV owner's (Settings), the networks come from the PC. */
+    static JSONObject wireGuardState() throws JSONException {
+        return ok().put("enabled", NetPolicy.wireguard).put("nets", new JSONArray(NetPolicy.wireGuardNets()))
+                .put("offline", NetPolicy.offline);
+    }
+
+    /**
+     * v2.24 PUT /v1/link/wireguard {"nets": ["10.6.0.0/24"]}: the private networks a WireGuard tunnel brings home.
+     * Only stored: Link accepts them once the owner turns "Allow WireGuard networks" on, on the TV. An empty list clears.
+     */
+    private Response wireGuard(JSONObject b) throws Exception {
+        JSONArray in = b.optJSONArray("nets");
+        if (in == null || in.length() > NetPolicy.MAX_NETS) return new Response(400, err("bad_nets", "nets: up to " + NetPolicy.MAX_NETS + " private networks"));
+        java.util.List<String> want = new java.util.ArrayList<>();
+        for (int i = 0; i < in.length(); i++) {
+            String s = in.optString(i, "");
+            if (NetPolicy.parseNet(s) == null) {
+                return new Response(400, err("bad_net", "a private IPv4 /16-/32 or ULA IPv6 /48-/128 network, not the tailnet: " + printable(s, 48)));
+            }
+            want.add(NetPolicy.text(NetPolicy.parseNet(s)));
+        }
+        host.editConfig(j -> {
+            JSONObject link = j.optJSONObject("link");
+            if (link == null) j.put("link", link = new JSONObject());
+            if (want.isEmpty()) link.remove("wireguardNets");
+            else link.put("wireguardNets", new JSONArray(want));
+        });
+        NetPolicy.setWireGuard(NetPolicy.wireguard, want);
+        return new Response(200, wireGuardState());
     }
 
     /** v2.21 PUT /v1/link/keepalive {"mode": "auto" | "on" | "off"}: Link after boot, set from the PC. */

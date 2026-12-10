@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
     private String tvIp = "192.168.1.50";
     private int linkPort = OmarchyLinkClient.DEFAULT_LINK_PORT;
     private int adbPort = AdbTcpClient.DEFAULT_PORT;
-    private String secretToken = "omarchy-default-secret";
+    private String secretToken = "";   // 2.23.3: no built-in secret; the user enters the TV's
     private String selectedBrand = "sony-bravia";
 
     // UI references
@@ -148,7 +148,8 @@ public final class MainActivity extends Activity {
         tvIp = sp.getString("tv_ip", "192.168.1.50");
         linkPort = sp.getInt("link_port", OmarchyLinkClient.DEFAULT_LINK_PORT);
         adbPort = sp.getInt("adb_port", AdbTcpClient.DEFAULT_PORT);
-        secretToken = sp.getString("secret_token", "omarchy-default-secret");
+        secretToken = sp.getString("secret_token", "");
+        if (OmarchyLinkClient.OLD_DEFAULT_SECRET.equals(secretToken)) secretToken = "";   // saved by an older version
         targetPlatformMode = sp.getInt("platform_mode", MODE_ANDROID_TV);
         String savedThemeId = sp.getString("theme_id", "tokyo-night");
         for (ThemeCatalog.ThemeEntry t : themes) {

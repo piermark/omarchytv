@@ -89,6 +89,7 @@ public class WebAppActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Offline.note(this);   // v2.24
         Intent in = getIntent();
         id = in.getStringExtra(EXTRA_ID);
         ua = in.getStringExtra(EXTRA_UA);
@@ -174,6 +175,8 @@ public class WebAppActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
+                WebResourceResponse off = Offline.block(req);   // v2.24 offline mode
+                if (off != null) return off;
                 if (!"http".equals(u.getScheme()) || LanHttpDataSource.allowed(u)) return null;
                 byte[] body = getString(R.string.web_http_lan_only).getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", null,

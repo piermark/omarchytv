@@ -153,7 +153,12 @@ final class PulseSaver {
         }
     }
 
-    /** {lat, lon, city, imperial, theme: {name, colors}, scene, quality}: what pulse-tv.js reads at start. */
+    /** #182: the Pulse clock follows the TV's 12/24-hour setting, like the Home clock (pulse.js reads "12h" / "24h"). */
+    static String clockFormat(boolean is24Hour) {
+        return is24Hour ? "24h" : "12h";
+    }
+
+    /** {lat, lon, city, imperial, theme: {name, colors}, scene, quality, clock}: what pulse-tv.js reads at start. */
     static String config(Context c) {
         try {
             LauncherConfig cfg = LauncherConfig.get(c);
@@ -168,6 +173,7 @@ final class PulseSaver {
                     .put("graphics", cfg.pulseGraphics).put("lowEnd", lowEnd(c));   // 2.15.1
             o.put("planesNm", cfg.pulsePlanesNm).put("earthquakes", cfg.pulsePanel("earthquakes")).put("opensky", cfg.pulseOpensky);
             o.put("pulsePanels", LauncherConfig.pulsePanelsJson(cfg));
+            o.put("clock", clockFormat(android.text.format.DateFormat.is24HourFormat(c)));   // #182: the TV's 12/24-hour setting
             o.put("openskyAuth", cfg.pulseOpensky && openskyCreds(c) != null);   // signed in to OpenSky: read it every minute
             if (cfg.pulseRacing) o.put("racing", Racing.pulseRows(c, cfg.racingSeries, System.currentTimeMillis()));   // 2.15.1
             if (!Double.isNaN(cfg.weatherLat) && !Double.isNaN(cfg.weatherLon)) o.put("lat", cfg.weatherLat).put("lon", cfg.weatherLon);

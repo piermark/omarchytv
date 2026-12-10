@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from . import DEFAULT_PORT, VERSION, ai, assistant, cast, client as link, config, crypto, mdns, netcheck, panes, sync, tailnet, theme
@@ -1529,6 +1530,263 @@ def cmd_tailscale(a, cfg):
     return 0
 
 
+def _client_or_none(cfg):
+    """The paired TV's client, or None (commands that also work on the PC alone)."""
+    p = config.Pairing.load()
+    return link.Client(p.tv, p.pc_id, not cfg.get("allowOtherSubnets")) if p.paired else None
+
+
+def cmd_wireguard(a, cfg):
+    """v2.24: on | off | add NET | status. On: a TV on a private address off this PC's subnets is reached through
+    a WireGuard tunnel that is up, and the tunnel's own networks go to the TV (which has its own switch)."""
+    from . import netpolicy
+    if a.action in ("on", "add"):
+        nets = []
+        if a.action == "add":
+            n = netpolicy.parse_net(a.net or "")
+            if n is None:
+                print("a private network: 10.x / 172.16-31.x / 192.168.x with /16 or narrower, or fdxx::/48 or narrower")
+                return 2
+            nets = [str(n)]
+        else:
+            for w in netpolicy.wg_interfaces():
+                nets += [str(n) for n in w["nets"]]
+            if not nets:
+                print("no WireGuard interface is up on this PC (wg-quick up wg0, or connect it in NetworkManager),")
+                print("or give the tunnel's network: omarchy-link wireguard add 10.6.0.0/24")
+                return 1
+        have = [x for x in cfg.get("wireguardNets", []) if netpolicy.parse_net(x)]
+        nets = list(dict.fromkeys(have + nets))[:netpolicy.MAX_NETS]
+        config.save_config({"wireguard": True, "wireguardNets": nets})
+        try:
+            c = _client_or_none(cfg)
+            if c is None:
+                raise RuntimeError("no TV paired yet")
+            r = c.request("PUT", "/v1/link/wireguard", {"nets": nets})
+            tv_on = bool(r.get("enabled")) if isinstance(r, dict) else False
+        except Exception as e:   # an older TV (404) or no TV paired yet: the PC side still works
+            hint = "pair a TV, then run this again" if "no TV paired" in str(e) else "update the launcher to 2.24"
+            print(f"the TV did not take the networks ({str(e)[:80]}); {hint}")
+            tv_on = None
+        print("WireGuard on for this PC: " + ", ".join(nets))
+        if tv_on is False:
+            print("On the TV: Settings > Connect Omarchy Linux > Allow WireGuard networks > on. See docs/WIREGUARD.md.")
+        return 0
+    if a.action == "off":
+        config.save_config({"wireguard": False, "wireguardNets": None})
+        try:
+            c = _client_or_none(cfg)
+            if c is not None:
+                c.request("PUT", "/v1/link/wireguard", {"nets": []})
+        except Exception:
+            pass
+        print("WireGuard off: Omarchy Link talks to this PC's own subnets (and the tailnet, if on).")
+        return 0
+    up = netpolicy.wg_interfaces()
+    out = {"enabled": cfg.get("wireguard") is True, "nets": cfg.get("wireguardNets", []),
+           "interfaces": [{"name": w["name"], "nets": [str(n) for n in w["nets"]]} for w in up]}
+    try:
+        c = _client_or_none(cfg)
+        out["tv"] = c.request("GET", "/v1/link/wireguard") if c is not None else None
+    except Exception:
+        out["tv"] = None
+    if a.json:
+        print(json.dumps(out, indent=2))
+        return 0
+    print(f"WireGuard: {'on' if out['enabled'] else 'off'}  nets: {', '.join(out['nets']) or '-'}")
+    print("interfaces up: " + (", ".join(f"{w['name']} ({', '.join(w['nets']) or '-'})" for w in out["interfaces"]) or "none"))
+    tv = out["tv"]
+    print("TV: " + ("not reachable or older than 2.24" if not isinstance(tv, dict) else
+                    f"{'on' if tv.get('enabled') else 'off (Settings > Connect Omarchy Linux)'}, nets {', '.join(tv.get('nets') or []) or '-'}"))
+    return 0
+
+
+def cmd_maker(a, cfg):
+    """v2.24 build the TV by talking: on | off | status | widget TEXT | theme TEXT | photo FILE | undo | refresh."""
+    import time
+    from . import maker
+    if a.action in ("on", "off"):
+        config.save_config({"maker": a.action == "on"})
+        if a.action == "on":
+            print("AI maker on. On the TV, press the mic and say: \"make me a widget with the weather in Rome\",")
+            print("\"a cyberpunk theme in the rain\", \"bigger\", \"undo\". Widgets that read the internet ask you on the TV")
+            print("first (Settings > Agents: agent messages and questions on).")
+        else:
+            print("AI maker off. The widgets it made stay on the TV, but their data is no longer refreshed.")
+        return 0
+    mk = maker.Maker(lambda: _client(cfg),
+                     lambda system, text, conv: assistant.Assistant().ask(text, system=system, conversation=conv,
+                                                                          raw=True)["text"])
+    text = " ".join(a.text or [])
+    if a.action == "status":
+        out = {"enabled": cfg.get("maker") is True, **mk.listing()}
+        if a.json:
+            print(json.dumps(out, indent=2))
+            return 0
+        print(f"AI maker: {'on' if out['enabled'] else 'off'}   undo steps: {out['undo']}")
+        for w in out["widgets"]:
+            print(f"  {w['id']}\t{w['title']}\t{w['type']}\tevery {w['refreshMin']} min\t{', '.join(w['hosts']) or '-'}")
+        print("approved hosts: " + (", ".join(out["hosts"]) or "-"))
+        return 0
+    if a.action == "refresh":
+        s = mk.load()
+        for w in s["widgets"].values():
+            w["at"] = 0
+        mk.save(s)
+        print(f"refreshed {mk.refresh_due()} widget(s)")
+        return 0
+    if a.action == "photo":
+        p = Path(text).expanduser() if text else maker.latest_photo()
+        if not p or not p.is_file():
+            print("give a photo: omarchy-link maker photo ~/Downloads/sunset.jpg")
+            return 2
+        print(f"theme: {mk.photo_theme(p, 'cli')}")
+        return 0
+    kind = {"widget": "widget", "theme": "theme", "undo": "undo", "edit": "edit"}[a.action]
+    if kind != "undo" and not text:
+        print(f"say what you want: omarchy-link maker {a.action} \"...\"")
+        return 2
+    if kind == "edit":
+        s = mk.load()
+        last = max(s["widgets"].items(), key=lambda kv: kv[1].get("at", 0), default=(None, None))[0]
+        if not last:
+            print("no AI widget yet")
+            return 1
+        mk.recent["cli"] = {"widget": last, "at": time.time()}
+    print(mk._run(text, "cli", a.lang, kind, None))
+    return 0
+
+
+def cmd_widgets(a, cfg):
+    """v2.24 open widgets: community packs (install | list | remove | add) and shareable files (export | import | delete)."""
+    from . import maker
+    from .maker import packs
+    mk = maker.Maker(lambda: _client(cfg), None)
+    arg = a.arg
+    try:
+        if a.action == "list":
+            ps = packs.installed()
+            if a.json:
+                print(json.dumps({"packs": ps, **mk.listing()}, indent=2))
+                return 0
+            print("widget packs:" if ps else "no widget packs (omarchy-link widgets install <folder | https git URL>)")
+            for p in ps:
+                kind = "+".join(k for k, on in (("source", p["has_source"]), ("widget", p["has_widget"])) if on) or "-"
+                print(f"  {p['name']}\t{p['version'] or '-'}\t{kind}\t{p['description']}")
+            for w in mk.listing()["widgets"]:
+                print(f"widget on the TV: {w['id']}\t{w['title']}")
+            return 0
+        if a.action == "install":
+            if not arg:
+                print("omarchy-link widgets install <folder | https git URL>")
+                return 2
+            if not a.yes:
+                print(f"A widget pack's source is a program that runs on this PC, as you, every few minutes.")
+                print(f"Install only packs you trust; read its source first. Install {arg}? [y/N] ", end="", flush=True)
+                if sys.stdin.readline().strip().lower() not in ("y", "yes", "s", "si", "sì"):
+                    print("not installed")
+                    return 1
+            p = packs.install(arg)
+            print(f"installed {p['name']} {p['version']}: {p['description']}")
+            if p["has_widget"]:
+                print(f"put its widget on the TV: omarchy-link widgets add {p['name']}")
+            print("the AI maker can now use it by name (\"make me a widget with " + p["name"] + "\")")
+            return 0
+        if a.action == "remove":
+            print("removed" if packs.remove(arg or "") else "no such pack")
+            return 0
+        if a.action == "add":
+            print("on the TV: " + mk.place(packs.ready_widget(arg or ""), lang=a.lang))
+            return 0
+        if a.action == "import":
+            rec = json.loads(Path(arg or "").expanduser().read_text(encoding="utf-8"))
+            print("on the TV: " + mk.place(rec, lang=a.lang))
+            return 0
+        if a.action == "export":
+            out = json.dumps(mk.export(arg or ""), indent=2, ensure_ascii=False)
+            if a.file:
+                Path(a.file).expanduser().write_text(out + "\n", encoding="utf-8")
+                print(f"saved {a.file}")
+            else:
+                print(out)
+            return 0
+        if a.action == "delete":
+            print("deleted" if mk.remove(arg or "") else "no such AI widget")
+            return 0
+    except (packs.PackError, maker.rc.RecipeError, KeyError, OSError, ValueError, RuntimeError, link.LinkError) as e:
+        print(f"widgets: {e}")
+        return 1
+    return 2
+
+
+def cmd_newyear(a, cfg):
+    """v2.24 on | off | status | test [SECONDS]: the New Year countdown in the bar and on the TV."""
+    from . import newyear
+    if a.action in ("on", "off"):
+        on = a.action == "on"
+        config.save_config({"newYear": on})
+        try:   # the TV's own 23:59 switch too (2.24 launcher); an older TV keeps working with the PC's call
+            c = _client_or_none(cfg)
+            if c is not None:
+                c.request("PATCH", "/v1/settings", {"newYear": on})
+        except Exception:
+            pass
+        print("New Year countdown " + ("on: in the bar from 26 December, on the TV at 23:59 on the 31st."
+                                       " Try it now: omarchy-link newyear test" if on else "off"))
+        return 0
+    if a.action == "test":
+        secs = max(5, min(int(a.seconds or 15), 3600))
+        _client(cfg).request("POST", "/v1/newyear", {"inMs": secs * 1000})
+        print(f"the TV counts down {secs} s, then fireworks (any key closes it)")
+        return 0
+    target, year = newyear.next_midnight(time.time())
+    print(f"New Year countdown: {'on' if cfg.get('newYear') is True else 'off'}; {year} in "
+          f"{int((target - time.time()) // 86400)} days")
+    return 0
+
+
+def cmd_wrapped(a, cfg):
+    """v2.24 OmarchyTV Wrapped: print the TV's summary, show it on the TV, or save a share card (PNG)."""
+    from . import wrapped
+    c = _client(cfg)
+    if a.action == "show":
+        c.request("POST", "/v1/wrapped/show")
+        print("Wrapped is on the TV (Right/OK: next, BACK: close)")
+        return 0
+    s = c.request("GET", "/v1/wrapped")
+    if not s:
+        print("this TV has no Wrapped yet (launcher 2.24)")
+        return 1
+    if a.action == "card":
+        out = Path(a.file or f"~/Pictures/omarchytv-wrapped-{s.get('year', '')}.png").expanduser()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        print(f"saved {wrapped.card(s, theme.current_palette(), out)}")
+        return 0
+    if a.json:
+        print(json.dumps(s, indent=2, ensure_ascii=False))
+        return 0
+    print("\n".join(wrapped.lines(s)))
+    if not s.get("usage"):
+        print("(no app hours: give OmarchyTV usage access on the TV)")
+    if not s.get("recording"):
+        print("(no Pulse, themes or casts: Wrapped's counters are off on the TV, or started only with 2.24)")
+    return 0
+
+
+def cmd_offline(a, cfg):
+    """v2.24: on | off | status. On: omarchy-link reaches nothing outside the house; only local AI models answer."""
+    if a.action in ("on", "off"):
+        config.save_config({"offline": a.action == "on"})
+        if a.action == "on":
+            print("Offline mode on: omarchy-link uses no internet. The TV assistant and the AI maker answer only with a")
+            print("local model (ollama, or an API on your LAN). For the TV itself: Settings > Connect Omarchy Linux > Offline mode.")
+        else:
+            print("Offline mode off.")
+        return 0
+    print(f"Offline mode: {'on' if cfg.get('offline') is True else 'off'}")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="omarchy-link", description="Pair this Omarchy PC with an OmarchyTV launcher.")
     ap.add_argument("--version", action="version", version=f"omarchy-link {VERSION}")
@@ -1612,6 +1870,41 @@ def main(argv=None) -> int:
     s.add_argument("action", nargs="?", choices=["on", "off", "status", "acl"], default="status")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_tailscale)
+    s = sub.add_parser("wireguard", help="reach the TV through a WireGuard tunnel home: on | off | add NET | status (off by default)")
+    s.add_argument("action", nargs="?", choices=["on", "off", "add", "status"], default="status")
+    s.add_argument("net", nargs="?")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_wireguard)
+    s = sub.add_parser("maker", help="AI widgets and themes from words (off by default): on | off | status | widget TEXT | "
+                                     "edit TEXT | theme TEXT | photo [FILE] | undo | refresh")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "widget", "edit", "theme", "photo", "undo", "refresh"],
+                   default="status")
+    s.add_argument("text", nargs="*")
+    s.add_argument("--lang", default=None)
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_maker)
+    s = sub.add_parser("widgets", help="open widgets: list | install SRC | remove PACK | add PACK | import FILE | "
+                                       "export ID [FILE] | delete ID")
+    s.add_argument("action", nargs="?", choices=["list", "install", "remove", "add", "import", "export", "delete"],
+                   default="list")
+    s.add_argument("arg", nargs="?")
+    s.add_argument("file", nargs="?")
+    s.add_argument("--yes", action="store_true", help="install without asking")
+    s.add_argument("--lang", default=None)
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_widgets)
+    s = sub.add_parser("newyear", help="New Year countdown in the bar and on the TV: on | off | status | test [SECONDS]")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "test"], default="status")
+    s.add_argument("seconds", nargs="?")
+    s.set_defaults(fn=cmd_newyear)
+    s = sub.add_parser("wrapped", help="OmarchyTV Wrapped: the year's summary (computed on the TV): print | show | card [FILE]")
+    s.add_argument("action", nargs="?", choices=["print", "show", "card"], default="print")
+    s.add_argument("file", nargs="?")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_wrapped)
+    s = sub.add_parser("offline", help="offline mode: no internet for omarchy-link, local AI only: on | off | status")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status"], default="status")
+    s.set_defaults(fn=cmd_offline)
     sub.add_parser("unpair", help="forget the TV (and tell it)").set_defaults(fn=cmd_unpair)
     s = sub.add_parser("status", help="TV status")
     g = s.add_mutually_exclusive_group()

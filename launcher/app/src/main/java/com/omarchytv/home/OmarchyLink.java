@@ -178,6 +178,8 @@ public final class OmarchyLink implements LinkServer.Host {
 
     static void setHomeVisible(boolean v) {
         homeVisible = v;
+        OmarchyLink r = runtime;
+        if (v && r != null && r.app != null) Wrapped.theme(r.app);   // v2.24 Wrapped: the theme of the day
         statusChanged();
         if (v) LiveCorner.homeBack();   // v2.22 AI LIVE in the corner: off on the Home; a question left there opens now
         else LiveCorner.refresh();
@@ -1077,8 +1079,12 @@ public final class OmarchyLink implements LinkServer.Host {
             if (!LauncherConfig.get(app).aiProviders.isEmpty()) caps.put("ai-ask");
             JSONObject fg = null;
             String pkg = null, source = "launcher";
+            String cast = CastPlayerActivity.showing();   // #183: our own cast player in front
             if (homeVisible) pkg = app.getPackageName();
-            else if (usageAccess()) {
+            else if (cast != null) {
+                pkg = app.getPackageName();
+                source = "cast";
+            } else if (usageAccess()) {
                 pkg = usageForeground();
                 source = "usage-stats";
             }
@@ -1537,12 +1543,38 @@ public final class OmarchyLink implements LinkServer.Host {
     }
 
     @Override
+    public JSONObject wrapped() {
+        return Wrapped.summary(app);
+    }
+
+    @Override
+    public boolean showWrapped() {
+        main.post(() -> {
+            try {
+                app.startActivity(WrappedActivity.intent(app));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "wrapped: " + e);
+            }
+        });
+        return true;
+    }
+
+    @Override
+    public boolean newYear(long inMs, boolean midnight) {
+        main.post(() -> NewYear.fromPc(app, inMs, midnight));
+        return true;
+    }
+
+    @Override
     public JSONObject nowPlaying() {
-        String[] np = RadioPlayer.nowPlaying();
-        if (np == null) return null;
         try {
+            String cast = CastPlayerActivity.showing();   // #183: a cast in front is what is playing
+            if (cast != null) return new JSONObject().put("title", cast).put("artist", "").put("source", "cast");
+            String[] np = RadioPlayer.nowPlaying();
+            if (np == null) return null;
             return new JSONObject().put("title", np[0]).put("artist", np[1]).put("source", "radiomarchy");
-        } catch (org.json.JSONException e) {
+        } catch (org.json.JSONException | RuntimeException e) {   // #183: a state read never fails the whole call
+            Log.w(TAG, "nowPlaying: " + e);
             return null;
         }
     }
@@ -1561,6 +1593,7 @@ public final class OmarchyLink implements LinkServer.Host {
     @Override
     public String askUser(String id, String from, String question, java.util.List<String> choices, long deadlineMs, String detail, String risk) {
         if (!LauncherConfig.get(app).agentAlert) return "ask_off";
+        Wrapped.add(app, "questions", 1);   // v2.24 Wrapped (counts only with that setting on)
         String msg = app.getString(R.string.agent_note, from, question);
         main.post(() -> {
             try {
@@ -1902,7 +1935,8 @@ public final class OmarchyLink implements LinkServer.Host {
                             // v2.21: what the PC could not see before (keep-alive after boot, the Home wallpaper)
                             .put("keepAlive", cfg.keepAlive)
                             .put("keepAliveActive", LinkBoot.keepAliveAllowed(cfg.keepAlive, am != null && am.isLowRamDevice(), mi.totalMem))
-                            .put("notifySound", cfg.notifySound))
+                            .put("notifySound", cfg.notifySound)
+                            .put("wireguard", cfg.wireguard).put("offline", cfg.offline))   // v2.24
                     .put("home", new JSONObject().put("wallpaper", cfg.wallpaper).put("wallpaperBg", cfg.wallpaperBg)
                             .put("theme", cfg.theme == null ? JSONObject.NULL : cfg.theme.name)
                             .put("loop", cfg.wallpaperLoop).put("loopStutter", WallpaperLoopGuard.stuttered(app))

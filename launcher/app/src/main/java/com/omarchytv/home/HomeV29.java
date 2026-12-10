@@ -504,6 +504,11 @@ final class HomeV29 extends FrameLayout {
         appWin.addOnLayoutChangeListener((v, l, top, r, bottom, ol, ot, or, ob) -> {
             if (top != ot) post(() -> { positionLeftWidgets(); positionRightWidgets(); fitGrid(); });
         });
+        addOnLayoutChangeListener((v, l, top, r, bottom, ol, ot, or, ob) -> {
+            if (bottom - top != ob - ot && appWin.getVisibility() != VISIBLE) {
+                post(() -> { positionLeftWidgets(); positionRightWidgets(); fitGrid(); });
+            }
+        });
         LayoutParams al = new LayoutParams(-1, -2, Gravity.BOTTOM);
         al.leftMargin = al.rightMargin = al.bottomMargin = px(32);
         addView(appWin, al);
@@ -841,7 +846,7 @@ final class HomeV29 extends FrameLayout {
         // v2.10: every home widget can be switched off (Settings → Widgets); the clock lives only in the bar.
         wxBox.setVisibility(c.wWeather ? VISIBLE : GONE);
         pcBox.setVisibility(c.wPc ? VISIBLE : GONE);
-        aiBoxRef.setVisibility(activeWs == 1 && c.wAi ? VISIBLE : GONE);
+        aiBoxRef.setVisibility(classicPanel(activeWs, widgetPage, c.wAi) ? VISIBLE : GONE);   // #192
         raceBox.setVisibility(c.wRacing ? VISIBLE : GONE);
         // weather is the row's first panel when racing is off: no gap in front of it then
         LinearLayout.LayoutParams wxl = (LinearLayout.LayoutParams) wxBox.getLayoutParams();
@@ -851,8 +856,10 @@ final class HomeV29 extends FrameLayout {
         wl.width = px(widgetsWidth(c.wRacing));
         widgets.setLayoutParams(wl);
         applyRaceColumns(c.wRacing);
-        term.setVisibility(activeWs == 1 && c.wTerm ? VISIBLE : GONE);
-        post(this::positionLeftWidgets);
+        term.setVisibility(classicPanel(activeWs, widgetPage, c.wTerm) ? VISIBLE : GONE);   // #192
+        appWin.setVisibility(activeWs == 1 && c.wApps ? VISIBLE : GONE);
+        if (!c.wApps && zone(act.getCurrentFocus()) == 2) focusDefault();
+        post(() -> { positionLeftWidgets(); positionRightWidgets(); fitGrid(); });
         if (editPanel == null) post(() -> applyPanelPos(c));
         gridName.setTextColor(accent());
         gridHints.setTextColor(t.fg);
@@ -938,6 +945,16 @@ final class HomeV29 extends FrameLayout {
         if (activeWs == 4) buildWorkspace();
     }
 
+    /** Y coordinate of the bottom dock's top edge, or the bottom margin when the Home app bar is hidden. */
+    static int dockTop(boolean visible, int appTop, float appTranslationY, int homeHeight, int bottomInset) {
+        if (visible) return appTop > 0 ? Math.round(appTop + appTranslationY) : 0;
+        return homeHeight > 0 ? Math.max(0, homeHeight - bottomInset) : 0;
+    }
+
+    private int dockTop() {
+        return dockTop(appWin.getVisibility() == VISIBLE, appWin.getTop(), appWin.getTranslationY(), getHeight(), px(16));
+    }
+
     private void positionLeftWidgets() {
         if (cfg == null) return;
         int termTop = Math.round(term.getTop() + term.getTranslationY());
@@ -945,16 +962,16 @@ final class HomeV29 extends FrameLayout {
                 ? Math.round(term.getBottom() + term.getTranslationY()) + px(16) : px(76);
         int left = term.isShown() ? Math.round(term.getLeft() + term.getTranslationX()) : px(32);
         left = Math.max(0, Math.min(Math.max(0, getWidth() - px(640)), left));
-        int dockTop = Math.round(appWin.getTop() + appWin.getTranslationY());
+        int dockTop = dockTop();
         int padding = aiBoxRef.getPaddingTop() + aiBoxRef.getPaddingBottom();
-        boolean above = term.isShown() && appWin.getTop() > 0
+        boolean above = term.isShown() && dockTop > 0
                 && dockTop - px(16) - top < padding + px(30);
         if (above) top = Math.max(barHeight() + px(16), termTop - px(16) - padding - aiContentHeight());
         LayoutParams lp = (LayoutParams) aiBoxRef.getLayoutParams();
         if (lp.topMargin != top || lp.leftMargin != left) {
             lp.topMargin = top; lp.leftMargin = left; aiBoxRef.setLayoutParams(lp);
         }
-        if (appWin.getTop() <= 0) return;
+        if (dockTop <= 0) return;
         int bottom = above ? termTop : dockTop;
         int available = Math.max(0, bottom - px(16) - top
                 - Math.round(aiBoxRef.getTranslationY())
@@ -972,8 +989,9 @@ final class HomeV29 extends FrameLayout {
     }
 
     private void positionRightWidgets() {
-        if (cfg == null || !rightScroll.isShown() || appWin.getTop() <= 0 || widgets.getWidth() <= 0) return;
-        int available = Math.max(0, Math.round(appWin.getTop() + appWin.getTranslationY()) - rightScroll.getTop() - px(16));
+        int dockTop = dockTop();
+        if (cfg == null || !rightScroll.isShown() || dockTop <= 0 || widgets.getWidth() <= 0) return;
+        int available = Math.max(0, dockTop - rightScroll.getTop() - px(16));
         boolean overflow = widgets.getHeight() > available;
         LayoutParams lp = (LayoutParams) rightScroll.getLayoutParams();
         int height = available;
@@ -1002,6 +1020,22 @@ final class HomeV29 extends FrameLayout {
         JSONObject cache = RemotePanes.cached(act, cfg.remotePanesUrl);
         if (pane == null || cache == null) return 1f;
         return System.currentTimeMillis() / 1000L - RemotePanes.paneAt(cache, pane) > pane.optInt("ttl", 180) ? 0.55f : 1f;
+    }
+
+    /**
+     * A fresh native-ai pane with no rows must not hide the AI credits a connected PC paired over Link: those
+     * still show, and "unavailable" is only for a PC with nothing paired.
+     */
+    static boolean pairedAiBehindEmptyPane(int nativeRows, boolean connected, boolean pairedCredits) {
+        return nativeRows == 0 && connected && pairedCredits;
+    }
+
+    /**
+     * AI credits sit below the terminal, outside the widget rows: Down from it goes to Deploys whenever Deploys is
+     * on screen and can take focus, else to the dock.
+     */
+    static boolean aiDownToDeploys(boolean fromAi, boolean deploysShown, boolean deploysFocusable) {
+        return fromAi && deploysShown && deploysFocusable;
     }
 
     static double nativePercent(String value) {
@@ -1178,6 +1212,14 @@ final class HomeV29 extends FrameLayout {
             postDelayed(this, 1000 - System.currentTimeMillis() % 1000 + 5);   // on the second, like a clock
         }
     };
+
+    /**
+     * #192: the classic Home panels (the terminal and "ai credits · pc") show on workspace 1 only on its classic page.
+     * A widget page hides them; bind() used to show them again because it checked the workspace only.
+     */
+    static boolean classicPanel(int activeWs, int widgetPage, boolean enabled) {
+        return enabled && activeWs == 1 && widgetPage == 0;
+    }
 
     @Override
     protected void onAttachedToWindow() {
@@ -1604,8 +1646,11 @@ final class HomeV29 extends FrameLayout {
                             + (reset.isEmpty() ? "" : " · " + reset), true));
                 } else aiBody.addView(line(label + "  " + value));
             }
-            if (aiBody.getChildCount() == 0) aiBody.addView(line(act.getString(R.string.native_unavailable)));
-            return;
+            if (!pairedAiBehindEmptyPane(aiBody.getChildCount(), OmarchyLink.connected(), !cfg.ai.isEmpty())) {
+                if (aiBody.getChildCount() == 0) aiBody.addView(line(act.getString(R.string.native_unavailable)));
+                return;
+            }
+            aiBody.setAlpha(1f);   // the paired credits below are live, not the stale pane's
         }
         if (!OmarchyLink.connected() && cfg.aiAt > 0 || cfg.ai.isEmpty() && !OmarchyLink.connected()) {
             aiBody.addView(offline());
@@ -1695,10 +1740,10 @@ final class HomeV29 extends FrameLayout {
             wnav.set(widgetPages(), widgetPage, t);
             post(this::fitGrid);
         }
-        term.setVisibility(classic && (cfg == null || cfg.wTerm) ? VISIBLE : GONE);
-        aiBoxRef.setVisibility(classic && cfg != null && cfg.wAi ? VISIBLE : GONE);
+        term.setVisibility(classicPanel(n, widgetPage, cfg == null || cfg.wTerm) ? VISIBLE : GONE);
+        aiBoxRef.setVisibility(classicPanel(n, widgetPage, cfg != null && cfg.wAi) ? VISIBLE : GONE);
         rightScroll.setVisibility(classic ? VISIBLE : GONE);
-        appWin.setVisibility(home ? VISIBLE : GONE);
+        appWin.setVisibility(home && (cfg == null || cfg.wApps) ? VISIBLE : GONE);
         grokbotBox.setVisibility(home && cfg != null && cfg.wGrokbot && CompanionPlacement.homeTile(cfg.pluginGrokbot, cfg.companionOverlay) ? VISIBLE : GONE);
         tvWin.setVisibility(n == 2 ? VISIBLE : GONE);
         appsWin.setVisibility(n == 3 ? VISIBLE : GONE);
@@ -2317,10 +2362,11 @@ final class HomeV29 extends FrameLayout {
 
     /** The grid sits between the bar and the dock, the navigator above the dock (or under the bar with "top"). */
     private void fitGrid() {
-        if (appWin.getTop() <= 0) return;
+        int dockTop = dockTop();
+        if (dockTop <= 0) return;
         boolean top = cfg != null && "top".equals(cfg.widgetNavPosition);
         int navH = wnav.getVisibility() == VISIBLE ? px(48) : 0;
-        int dock = getHeight() - Math.round(appWin.getTop() + appWin.getTranslationY());
+        int dock = appWin.getVisibility() == VISIBLE ? getHeight() - dockTop : px(16);
         LayoutParams nl = (LayoutParams) wnav.getLayoutParams();
         nl.gravity = (top ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
         nl.topMargin = top ? px(76) : 0;
@@ -2456,10 +2502,11 @@ final class HomeV29 extends FrameLayout {
                     return true;
                 }
                 if (z == 1) {
+                    // Before the overflow scroll: focusing Deploys scrolls it into view, and Down from Deploys still reaches the scroll.
+                    if (aiDownToDeploys(f == aiBoxRef, depBox.isShown(), depBox.isFocusable()) && depBox.requestFocus()) return true;
                     if (f != rightScroll && rightScroll.isShown() && rightScroll.isFocusable()
                             && rightScroll.requestFocus()) return true;
-                    if (f.getParent() == ((ViewGroup) widgets.getChildAt(0)) && depBox.getVisibility() == VISIBLE && f == aiBoxRef) depBox.requestFocus();
-                    else focusApp(lastApp);
+                    if (appWin.getVisibility() == VISIBLE) focusApp(lastApp);   // #181: no dock, stay
                     return true;
                 }
                 return true;
@@ -2497,6 +2544,10 @@ final class HomeV29 extends FrameLayout {
     }
 
     void focusApp(int pos) {
+        if (appWin.getVisibility() != VISIBLE) {
+            if (!focusFirstVisible(widgets)) activeWsButton().requestFocus();
+            return;
+        }
         focusIn(row, rowAdapter, pos, true);
     }
 
@@ -2803,11 +2854,23 @@ final class HomeV29 extends FrameLayout {
                 ImageView iv = (ImageView) f.getChildAt(0);
                 TextView tv = (TextView) f.getChildAt(1);
                 Drawable banner = cfg.textTiles ? null : apps.bannerAt(app);
+                boolean iconArt = false;
+                if (banner == null && !cfg.textTiles) {   // no TV banner: show the app's icon instead of a bare text tile
+                    Drawable ic = apps.iconAt(app);
+                    if (ic != null) { banner = ic; iconArt = true; }
+                }
+                iv.setScaleType(iconArt ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 iv.setImageDrawable(banner);
                 iv.setVisibility(banner != null ? VISIBLE : GONE);
-                iv.setPadding(px(2), px(2), px(2), px(2));
+                // #184: an app icon keeps its name under it (a banner already carries the name)
+                if (iconArt) iv.setPadding(px(8), px(6), px(8), px(30));
+                else iv.setPadding(px(2), px(2), px(2), px(2));
                 tv.setText(apps.labelAt(app));
-                tv.setVisibility(banner != null ? GONE : VISIBLE);
+                tv.setVisibility(banner != null && !iconArt ? GONE : VISIBLE);
+                tv.setGravity(iconArt ? Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
+                tv.setMaxLines(iconArt ? 1 : 2);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, (iconArt ? 17 : 24) * s * big);
+                tv.setPadding(px(10), 0, px(10), iconArt ? px(6) : 0);
                 tv.setTextColor(cfg.textTiles ? t.fg : t.fgBright);
                 GradientDrawable bg = new GradientDrawable();
                 bg.setColor(cfg.textTiles ? t.bgLight : Theme.withAlpha(t.bgLight, Math.max(0.30f, opacity(cfg) + noBlur() - 0.15f)));

@@ -16,6 +16,15 @@ public class OmarchyApp extends Application {
     public void onCreate() {
         super.onCreate();
         if (Build.VERSION.SDK_INT >= 28) useOwnWebViewDir(getPackageName());
+        // v2.24 offline mode: every HttpURLConnection of the app goes through the policy (nothing changes while online)
+        java.net.ProxySelector.setDefault(new com.omarchytv.home.link.NetPolicy.Selector(java.net.ProxySelector.getDefault()));
+        try {
+            LauncherConfig.get(this);   // sets NetPolicy from omarchytv.json in every process (:web, :saver…)
+            if (Build.VERSION.SDK_INT < 28 || suffixFor(getPackageName(), Application.getProcessName()) == null) {
+                NewYear.init(this);   // v2.24, main process only (checks the setting once an hour)
+            }
+        } catch (RuntimeException ignored) {
+        }
     }
 
     @TargetApi(28)

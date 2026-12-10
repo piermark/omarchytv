@@ -123,6 +123,11 @@ public class AgentPageActivity extends Activity {
         String host = Uri.parse(url).getHost();
         v.setWebViewClient(new WebViewClient() {
             @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView w, android.webkit.WebResourceRequest r) {
+                return Offline.block(r);   // v2.24 offline mode
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 return host == null || !host.equals(u.getHost()) || !"http".equals(u.getScheme());   // stay on the page's box

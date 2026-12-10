@@ -113,6 +113,7 @@ public class YoutubeEmbedActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Offline.note(this);   // v2.24
         videoId = getIntent().getStringExtra(EXTRA_ID);
         title = getIntent().getStringExtra(EXTRA_TITLE);
         noApp = getIntent().getBooleanExtra(EXTRA_NO_APP, false);
@@ -151,6 +152,11 @@ public class YoutubeEmbedActivity extends Activity {
         web.setBackgroundColor(0xFF000000);
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView w, android.webkit.WebResourceRequest r) {
+                return Offline.block(r);   // v2.24 offline mode
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 // Taps on the YouTube logo / title open the app instead of navigating away inside the player.
