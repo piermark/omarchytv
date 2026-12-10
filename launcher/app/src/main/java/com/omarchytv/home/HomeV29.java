@@ -2854,6 +2854,12 @@ final class HomeV29 extends FrameLayout {
                 ImageView iv = (ImageView) f.getChildAt(0);
                 TextView tv = (TextView) f.getChildAt(1);
                 Drawable banner = cfg.textTiles ? null : apps.bannerAt(app);
+                boolean iconArt = false;
+                if (banner == null && !cfg.textTiles) {   // no TV banner: show the app's icon instead of a bare text tile
+                    Drawable ic = apps.iconAt(app);
+                    if (ic != null) { banner = ic; iconArt = true; }
+                }
+                iv.setScaleType(iconArt ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 iv.setImageDrawable(banner);
                 iv.setVisibility(banner != null ? VISIBLE : GONE);
                 iv.setPadding(px(2), px(2), px(2), px(2));
