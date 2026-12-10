@@ -21,7 +21,8 @@ own counters, which never leave the TV); turn on what you like.
   few slides, computed on the TV: the apps you used most (Android's own usage stats, when OmarchyTV has usage access),
   hours of Pulse and screensaver, your theme, casts, Radiomarchy songs and agent questions. These counters start with
   2.24, stay on the TV and are on by default (Settings › Screensaver › *Wrapped: keep this year's summary* turns
-  them off). `omarchy-link wrapped card` saves a share card (PNG) in the theme's colours. Nothing
+  them off). The last card has a QR code: scan it with your phone and X opens with your summary ready to post.
+  `omarchy-link wrapped card` saves a share card (PNG) in the theme's colours. Nothing
   leaves the TV unless your paired PC asks.
 - **New Year countdown** (`omarchy-link newyear on`, or Settings › Screensaver on the TV). The last minute counted on
   the TV (the last ten seconds read aloud), then fireworks in the theme's colours, "Happy 2027!", and the lights flash

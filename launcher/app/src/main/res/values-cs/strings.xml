@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Zatím málo dat: dej OmarchyTV přístup k využití a zapni Wrapped v Nastavení › Spořič.</string>
     <string name="wrapped_since">počítáno od %1$s</string>
     <string name="wrapped_end">Díky za tento rok. Vyfoť to a sdílej!</string>
+    <string name="wrapped_share">Můj rok %1$d s OmarchyTV</string>
+    <string name="wrapped_scan">Naskenuj a sdílej na X</string>
 </resources>

@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Vielä vähän näytettävää: anna OmarchyTV:lle käyttöoikeus ja ota Wrapped käyttöön kohdassa Asetukset › Näytönsäästäjä.</string>
     <string name="wrapped_since">laskettu %1$s alkaen</string>
     <string name="wrapped_end">Kiitos tästä vuodesta. Ota kuva ja jaa se!</string>
+    <string name="wrapped_share">Minun vuoteni %1$d OmarchyTV:ssä</string>
+    <string name="wrapped_scan">Skannaa ja julkaise X:ssä</string>
 </resources>

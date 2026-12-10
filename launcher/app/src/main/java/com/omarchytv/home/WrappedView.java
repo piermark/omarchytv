@@ -30,6 +30,9 @@ final class WrappedView extends View {
         long value;
         final List<String> labels = new ArrayList<>();
         final List<Long> values = new ArrayList<>();
+        /** END: a QR code to post the summary on X from a phone (null: none), and its label. */
+        boolean[][] qr;
+        String qrLabel = "";
 
         Slide(int kind) {
             this.kind = kind;
@@ -196,16 +199,36 @@ final class WrappedView extends View {
                 }
                 break;
             }
-            case END:
-                text(c, s.top, cx, h * 0.24f, h * 0.05f, fg, false, false);
-                gradientText(c, s.big, cx, h * 0.45f, h * 0.17f, w);
+            case END: {
+                float ex = s.qr != null ? w * 0.38f : cx;   // with a QR code, the text moves left
+                text(c, s.top, ex, h * 0.24f, h * 0.05f, fg, false, false);
+                gradientText(c, s.big, ex, h * 0.45f, h * 0.17f, s.qr != null ? (int) (w * 0.62f) : w);
                 float y = h * 0.56f;
                 for (String line : s.labels) {
-                    text(c, line, cx, y, h * 0.038f, fg, false, false);
+                    text(c, line, ex, y, h * 0.038f, fg, false, false);
                     y += h * 0.055f;
+                }
+                if (s.qr != null) {
+                    int qn = s.qr.length, quiet = 3;
+                    float side = h * 0.38f, cell = side / (qn + 2 * quiet);
+                    float qx = w * 0.88f - side, qy = h * 0.27f;
+                    p.setColor(0xFFFFFFFF);   // a white plate and dark modules: every phone scans it, whatever the theme
+                    r.set(qx - cell, qy - cell, qx + side + cell, qy + side + cell);
+                    c.drawRoundRect(r, cell * 2, cell * 2, p);
+                    p.setColor(0xFF000000);
+                    for (int yy = 0; yy < qn; yy++) {
+                        for (int xx = 0; xx < qn; xx++) {
+                            if (s.qr[yy][xx]) {
+                                float px = qx + (xx + quiet) * cell, py = qy + (yy + quiet) * cell;
+                                c.drawRect(px, py, px + cell + 0.5f, py + cell + 0.5f, p);
+                            }
+                        }
+                    }
+                    text(c, s.qrLabel, qx + side / 2, qy + side + h * 0.07f, h * 0.034f, t.accent2, true, false);
                 }
                 text(c, s.bottom, cx, h * 0.9f, h * 0.032f, mix(t.bg, t.fg, 0.75f), false, false);
                 break;
+            }
             default:
                 float yy = h * 0.42f;
                 for (String line : s.bottom.split("\n")) {

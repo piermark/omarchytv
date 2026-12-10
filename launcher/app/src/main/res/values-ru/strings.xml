@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Пока мало данных: дай OmarchyTV доступ к использованию и включи Wrapped в Настройки › Заставка.</string>
     <string name="wrapped_since">с %1$s</string>
     <string name="wrapped_end">Спасибо за этот год. Сфотографируй и поделись!</string>
+    <string name="wrapped_share">Мой %1$d с OmarchyTV</string>
+    <string name="wrapped_scan">Сканируй, чтобы опубликовать в X</string>
 </resources>

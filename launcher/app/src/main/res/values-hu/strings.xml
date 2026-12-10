@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Még kevés adat: adj az OmarchyTV-nek használati hozzáférést, és kapcsold be a Wrappedet a Beállítások › Képernyővédő alatt.</string>
     <string name="wrapped_since">számolva %1$s óta</string>
     <string name="wrapped_end">Köszönjük ezt az évet. Fotózd le és oszd meg!</string>
+    <string name="wrapped_share">Az én %1$d-as évem az OmarchyTV-n</string>
+    <string name="wrapped_scan">Olvasd be, és oszd meg az X-en</string>
 </resources>

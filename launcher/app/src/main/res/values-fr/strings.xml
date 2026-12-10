@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Pas grand-chose à montrer : donne à OmarchyTV l\'accès à l\'utilisation et active Wrapped dans Réglages › Économiseur d\'écran.</string>
     <string name="wrapped_since">compté depuis le %1$s</string>
     <string name="wrapped_end">Merci pour cette année. Prends une photo et partage-la !</string>
+    <string name="wrapped_share">Mon %1$d sur OmarchyTV</string>
+    <string name="wrapped_scan">Scanne pour le publier sur X</string>
 </resources>

@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Λίγα ακόμα: δώσε στο OmarchyTV πρόσβαση χρήσης και ενεργοποίησε το Wrapped στις Ρυθμίσεις › Προφύλαξη οθόνης.</string>
     <string name="wrapped_since">μέτρηση από %1$s</string>
     <string name="wrapped_end">Ευχαριστούμε για τη χρονιά. Τράβηξε μια φωτογραφία και μοιράσου την!</string>
+    <string name="wrapped_share">Το %1$d μου στο OmarchyTV</string>
+    <string name="wrapped_scan">Σάρωσε για να το δημοσιεύσεις στο X</string>
 </resources>

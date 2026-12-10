@@ -95,6 +95,24 @@ public final class WrappedActivity extends Activity {
         if (th != null) end.labels.add("◆ " + th.optString("name"));
         String since = s.optString("since");
         if (s.optBoolean("recording") && !since.isEmpty()) end.labels.add(getString(R.string.wrapped_since, since));
+        end.qr = com.omarchytv.home.link.QrEncoder.encode(shareUrl(s, year, apps, th));
+        end.qrLabel = getString(R.string.wrapped_scan);
+    }
+
+    /** An X "post" link with the summary as text: the phone that scans it opens X with the post ready to edit. */
+    String shareUrl(JSONObject s, int year, JSONArray apps, JSONObject th) {
+        StringBuilder t = new StringBuilder(getString(R.string.wrapped_share, year));
+        if (s.optLong("appHours") > 0) t.append(" · ").append(s.optLong("appHours")).append(" h");
+        if (apps != null && apps.length() > 0) t.append(" · ★ ").append(apps.optJSONObject(0).optString("label"));
+        if (th != null) t.append(" · ◆ ").append(th.optString("name"));
+        if (s.has("pulseHours")) t.append(" · Pulse ").append(s.optLong("pulseHours")).append(" h");
+        if (s.has("casts")) t.append(" · ").append(s.optLong("casts")).append(" casts");
+        t.append("\n#OmarchyTV github.com/piermark/omarchytv");
+        try {
+            return "https://x.com/intent/tweet?text=" + java.net.URLEncoder.encode(t.toString(), "UTF-8").replace("+", "%20");
+        } catch (java.io.UnsupportedEncodingException e) {
+            return "https://x.com/intent/tweet?text=%23OmarchyTV";
+        }
     }
 
     private void show(int i) {

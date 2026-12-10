@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Henüz az veri var: OmarchyTV\'ye kullanım erişimi ver ve Ayarlar › Ekran koruyucu\'dan Wrapped\'i aç.</string>
     <string name="wrapped_since">%1$s tarihinden beri</string>
     <string name="wrapped_end">Bu yıl için teşekkürler. Bir fotoğraf çek ve paylaş!</string>
+    <string name="wrapped_share">OmarchyTV ile %1$d yılım</string>
+    <string name="wrapped_scan">X\'te paylaşmak için tara</string>
 </resources>

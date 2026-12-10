@@ -696,4 +696,6 @@
     <string name="wrapped_empty">Noch wenig zu zeigen: gib OmarchyTV Nutzungszugriff und schalte Wrapped unter Einstellungen › Bildschirmschoner ein.</string>
     <string name="wrapped_since">gezählt seit %1$s</string>
     <string name="wrapped_end">Danke für dieses Jahr. Mach ein Foto und teil es!</string>
+    <string name="wrapped_share">Mein %1$d mit OmarchyTV</string>
+    <string name="wrapped_scan">Scannen und auf X posten</string>
 </resources>

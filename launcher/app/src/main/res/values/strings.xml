@@ -745,4 +745,6 @@
     <string name="wrapped_empty">Not much to show yet: give OmarchyTV usage access, and turn on Wrapped in Settings › Screensaver.</string>
     <string name="wrapped_since">counted since %1$s</string>
     <string name="wrapped_end">Thanks for this year. Take a photo and share it!</string>
+    <string name="wrapped_share">My %1$d on OmarchyTV</string>
+    <string name="wrapped_scan">Scan to post it on X</string>
 </resources>

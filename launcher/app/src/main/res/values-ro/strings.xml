@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Încă puțin de arătat: dă-i OmarchyTV acces la utilizare și pornește Wrapped în Setări › Economizor de ecran.</string>
     <string name="wrapped_since">numărat din %1$s</string>
     <string name="wrapped_end">Mulțumim pentru acest an. Fă o poză și distribuie-o!</string>
+    <string name="wrapped_share">Anul meu %1$d pe OmarchyTV</string>
+    <string name="wrapped_scan">Scanează ca să postezi pe X</string>
 </resources>

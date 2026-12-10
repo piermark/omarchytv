@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Lite å vise ennå: gi OmarchyTV brukstilgang, og slå på Wrapped i Innstillinger › Skjermsparer.</string>
     <string name="wrapped_since">telt siden %1$s</string>
     <string name="wrapped_end">Takk for i år. Ta et bilde og del det!</string>
+    <string name="wrapped_share">Mitt %1$d med OmarchyTV</string>
+    <string name="wrapped_scan">Skann for å poste på X</string>
 </resources>

@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Nog weinig te zien: geef OmarchyTV gebruikstoegang en zet Wrapped aan in Instellingen › Schermbeveiliging.</string>
     <string name="wrapped_since">geteld sinds %1$s</string>
     <string name="wrapped_end">Bedankt voor dit jaar. Maak een foto en deel hem!</string>
+    <string name="wrapped_share">Mijn %1$d op OmarchyTV</string>
+    <string name="wrapped_scan">Scan om het op X te posten</string>
 </resources>

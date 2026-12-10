@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Jeszcze mało danych: daj OmarchyTV dostęp do użycia i włącz Wrapped w Ustawienia › Wygaszacz.</string>
     <string name="wrapped_since">liczone od %1$s</string>
     <string name="wrapped_end">Dzięki za ten rok. Zrób zdjęcie i udostępnij!</string>
+    <string name="wrapped_share">Mój rok %1$d z OmarchyTV</string>
+    <string name="wrapped_scan">Zeskanuj, aby opublikować na X</string>
 </resources>

@@ -692,4 +692,6 @@
     <string name="wrapped_empty">まだデータがわずかです：OmarchyTV に使用状況へのアクセスを許可し、設定 › スクリーンセーバー で年間まとめをオンにしてください。</string>
     <string name="wrapped_since">%1$s から集計</string>
     <string name="wrapped_end">今年もありがとう。写真を撮ってシェアしよう！</string>
+    <string name="wrapped_share">OmarchyTV で過ごした私の %1$d 年</string>
+    <string name="wrapped_scan">スキャンして X に投稿</string>
 </resources>

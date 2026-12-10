@@ -692,4 +692,6 @@
     <string name="wrapped_empty">暂时没什么可看：给 OmarchyTV 使用情况访问权限，并在 设置 › 屏保 中打开年度回顾。</string>
     <string name="wrapped_since">自 %1$s 起统计</string>
     <string name="wrapped_end">感谢这一年。拍张照分享吧！</string>
+    <string name="wrapped_share">我在 OmarchyTV 的 %1$d 年</string>
+    <string name="wrapped_scan">扫码发布到 X</string>
 </resources>

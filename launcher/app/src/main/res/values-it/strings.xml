@@ -696,4 +696,6 @@
     <string name="wrapped_empty">Ancora poco da mostrare: dai a OmarchyTV l\'accesso all\'utilizzo e attiva Wrapped in Impostazioni › Salvaschermo.</string>
     <string name="wrapped_since">conteggio dal %1$s</string>
     <string name="wrapped_end">Grazie per quest\'anno. Fai una foto e condividila!</string>
+    <string name="wrapped_share">Il mio %1$d su OmarchyTV</string>
+    <string name="wrapped_scan">Inquadra per pubblicarlo su X</string>
 </resources>

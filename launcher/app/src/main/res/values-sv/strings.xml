@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Inte mycket än: ge OmarchyTV användningsåtkomst och slå på Wrapped i Inställningar › Skärmsläckare.</string>
     <string name="wrapped_since">räknat sedan %1$s</string>
     <string name="wrapped_end">Tack för i år. Ta ett foto och dela det!</string>
+    <string name="wrapped_share">Mitt %1$d med OmarchyTV</string>
+    <string name="wrapped_scan">Skanna för att posta på X</string>
 </resources>

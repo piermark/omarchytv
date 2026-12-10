@@ -692,4 +692,6 @@
     <string name="wrapped_empty">Ainda pouco para mostrar: dá ao OmarchyTV acesso de utilização e ativa o Wrapped em Definições › Proteção de ecrã.</string>
     <string name="wrapped_since">contado desde %1$s</string>
     <string name="wrapped_end">Obrigado por este ano. Tira uma foto e partilha!</string>
+    <string name="wrapped_share">O meu %1$d no OmarchyTV</string>
+    <string name="wrapped_scan">Lê o código para publicar no X</string>
 </resources>
