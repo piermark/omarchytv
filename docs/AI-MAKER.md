@@ -3,7 +3,7 @@
 Press the mic on the remote and say what you want. Your PC's AI builds it, and it shows up on the TV a few seconds
 later:
 
-- *"Make me a widget with the weather in Fubine and a countdown to New Year"*
+- *"Make me a widget with the weather in Turin and a countdown to New Year"*
 - *"Bigger"* · *"Add the Juventus news"* · *"Undo"*
 - *"A cyberpunk theme in the rain"*: palette, wallpaper and Pulse scene, applied together to the TV, the Omarchy
   desktop (Hyprland, bar, terminal) and the room's lights

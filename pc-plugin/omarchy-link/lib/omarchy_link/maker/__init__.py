@@ -1,7 +1,7 @@
 """v2.24 "build the TV by talking": AI widgets and AI themes, from the TV's voice assistant or the command line.
 
 Off by default ("maker": true in config.json, `omarchy-link maker on`). The person says, on the TV's remote:
-  "make me a widget with the weather in Fubine and a countdown to New Year, Tokyo Night style"
+  "make me a widget with the weather in Turin and a countdown to New Year, Tokyo Night style"
   "bigger" / "add the Juventus news" / "undo"
   "a cyberpunk theme in the rain" / "a theme from this photo" / "undo"
 The PC's own AI (the one the TV assistant already uses) writes a small JSON recipe or palette; the PC checks it,

@@ -11,7 +11,7 @@ from omarchy_link.maker import themegen as tg
 WEATHER = {"current": {"temperature_2m": 7.4, "weather_code": 61, "wind_speed_10m": 12, "relative_humidity_2m": 80},
            "daily": {"temperature_2m_max": [9.1, 11], "temperature_2m_min": [2.2, 3], "precipitation_probability_max": [70, 10],
                      "weather_code": [61, 0]}}
-GEO = {"results": [{"latitude": 44.96, "longitude": 8.43, "name": "Fubine Monferrato"}]}
+GEO = {"results": [{"latitude": 45.07, "longitude": 7.69, "name": "Torino"}]}
 RSS = b"""<?xml version="1.0"?><rss><channel><title>x</title><item><title>Juve wins</title></item>
 <item><title>Derby on Sunday</title></item><item><title>Third</title></item></channel></rss>"""
 
@@ -24,12 +24,12 @@ def fake_get(url, *a, **k):
     if url.endswith(".rss"):
         return RSS
     if "api.example.org" in url:
-        return json.dumps({"next": [{"time": "18:42", "to": "Alessandria"}]}).encode()
+        return json.dumps({"next": [{"time": "18:42", "to": "Milano"}]}).encode()
     raise OSError("offline test")
 
 
-RECIPE = {"title": "Fubine", "icon": "☀", "size": [4, 2], "refreshMin": 15,
-          "sources": {"wx": {"type": "weather", "place": "Fubine Monferrato"},
+RECIPE = {"title": "Torino", "icon": "☀", "size": [4, 2], "refreshMin": 15,
+          "sources": {"wx": {"type": "weather", "place": "Torino"},
                       "news": {"type": "rss", "url": "https://news.example.org/juve.rss", "items": 2},
                       "ny": {"type": "countdown", "date": "2027-01-01T00:00"}},
           "view": {"type": "lines", "rows": [{"label": "Meteo", "value": "{wx.temp}° {wx.text}, max {wx.max}°"},
@@ -97,7 +97,7 @@ class RecipeTest(unittest.TestCase):
         self.assertEqual(data["lines"][0]["value"], "7° pioggia, max 9°")
         self.assertEqual(data["lines"][1]["value"], "Juve wins")
         self.assertEqual(data["lines"][2]["value"], "tra 21 giorni")
-        self.assertEqual(rec["sources"]["wx"]["lat"], 44.96)   # geocoded once, kept in the recipe
+        self.assertEqual(rec["sources"]["wx"]["lat"], 45.07)   # geocoded once, kept in the recipe
 
     def test_a_failing_source_is_shown_not_raised(self):
         rec = rc.check({**RECIPE, "sources": {**RECIPE["sources"], "news": {"type": "rss", "url": "https://down.example/x.xml"}}})
@@ -171,7 +171,7 @@ class MakerFlowTest(unittest.TestCase):
 
     def test_intents(self):
         m = self.mk()
-        self.assertEqual(m.intent("Fammi un widget con il meteo di Fubine"), "widget")
+        self.assertEqual(m.intent("Fammi un widget con il meteo di Torino"), "widget")
         self.assertEqual(m.intent("make a widget with the weather"), "widget")
         self.assertEqual(m.intent("un tema cyberpunk sotto la pioggia"), "theme")
         self.assertEqual(m.intent("fammi un tema da questa foto"), "photo_theme")
@@ -183,9 +183,9 @@ class MakerFlowTest(unittest.TestCase):
 
     def test_create_approve_edit_undo(self):
         m = self.mk()
-        title = m.make_widget("fammi un widget meteo Fubine e news Juve", "s1", "it")
-        self.assertEqual(title, "Fubine")
-        w = self.tv.widgets["ai-fubine"]
+        title = m.make_widget("fammi un widget meteo Torino e news Juve", "s1", "it")
+        self.assertEqual(title, "Torino")
+        w = self.tv.widgets["ai-torino"]
         self.assertEqual(w["type"], "lines")
         self.assertEqual(w["data"]["lines"][1]["value"], "Juve wins")
         self.assertTrue(any(p == "/v1/ask" for _, p, _ in self.tv.calls))   # the new host was asked on the TV
@@ -196,13 +196,13 @@ class MakerFlowTest(unittest.TestCase):
         self.answers.append(json.dumps(bigger))
         self.assertEqual(m.intent("più grande", "s1"), "edit")
         m.make_widget("più grande", "s1", "it", edit=True)
-        self.assertEqual(self.tv.widgets["ai-fubine"]["w"], 6)
+        self.assertEqual(self.tv.widgets["ai-torino"]["w"], 6)
         self.assertIn("Current recipe", self.asked[-1][1])
         # undo the edit, then the creation
         self.assertIn("Annullato", m.undo("s1", "it"))
-        self.assertEqual(self.tv.widgets["ai-fubine"]["w"], 4)
+        self.assertEqual(self.tv.widgets["ai-torino"]["w"], 4)
         m.undo("s1", "it")
-        self.assertNotIn("ai-fubine", self.tv.widgets)
+        self.assertNotIn("ai-torino", self.tv.widgets)
         self.assertIn("niente", m.undo("s1", "it"))
 
     def test_a_denied_host_makes_nothing(self):
@@ -216,12 +216,12 @@ class MakerFlowTest(unittest.TestCase):
         m = self.mk()
         m.make_widget("widget", "s3", "it")
         s = m.load()
-        s["widgets"]["ai-fubine"]["at"] = 0
+        s["widgets"]["ai-torino"]["at"] = 0
         m.save(s)
         self.assertEqual(m.refresh_due(), 1)
         self.tv.widgets.clear()   # removed on the TV
         s = m.load()
-        s["widgets"]["ai-fubine"]["at"] = 0
+        s["widgets"]["ai-torino"]["at"] = 0
         m.save(s)
         m.refresh_due()
         self.assertEqual(m.load()["widgets"], {})
