@@ -62,3 +62,4 @@ logcat*
 homewatch/data/
 # a launcher config copied out of a TV
 omarchytv.json
+vidaa/out/

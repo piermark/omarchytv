@@ -900,6 +900,23 @@ class WebOSHandler(BaseHTTPRequestHandler):
         if not self._origin_gate():
             return
         path = self.path.split("?", 1)[0]
+        if path == "/tv" or path.startswith("/tv/"):   # v2.24 the TV web app from this PC (--tv-app, VIDAA)
+            from . import tvapp
+            if path == "/tv":
+                self.send_response(301)
+                self.send_header("Location", "/tv/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            st, ctype, body = tvapp.get(path)
+            self.send_response(st)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            for k, v in tvapp.headers().items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self._home_route("GET") or self._ai_route("GET"):
             return
         if self._agent_get(path):

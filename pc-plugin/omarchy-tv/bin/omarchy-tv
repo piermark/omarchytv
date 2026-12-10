@@ -19,7 +19,8 @@
   omarchy-tv update <APK|IPK> [--tv IP:5555|DEVICE] [--yes] [--dry-run]
                                         Android (.apk): adb install -r, cert + versionCode checked
                                         LG webOS (.ipk): appinfo.json checked + ares-install
-  omarchy-tv webos-serve [--port 8765] [--bind ADDRESS]   (default: this PC and its LAN address; the tailnet with the switch on)
+  omarchy-tv webos-serve [--port 8765] [--bind ADDRESS] [--tv-app PACKAGE]   (default: this PC and its LAN address; the
+                                         tailnet with the switch on; --tv-app serves a TV web app at /tv/, e.g. VIDAA)
                                         LAN HTTP server for LG webOS TVs (/v1/status, /v1/themes, /v1/wallpaper)
   omarchy-tv stats                      show the stats pushed every 5 s while the TV home is visible
   omarchy-tv office push <bots.json> | show | clear   GrokBot Office: your bots and weekly usage on the TV (2.20, optional)
@@ -320,6 +321,16 @@ def cmd_webos_serve(args):
     port = int(args[args.index("--port") + 1]) if "--port" in args else 8765
     bind = args[args.index("--bind") + 1] if "--bind" in args else None   # 2.23.3: localhost + the LAN address, not 0.0.0.0
     once = "--once" in args
+    if "--tv-app" in args:   # v2.24 serve a TV web app package at /tv/ (Hisense VIDAA, experimental)
+        from omarchy_tv import tvapp
+        pkg = args[args.index("--tv-app") + 1] if args.index("--tv-app") + 1 < len(args) else ""
+        try:
+            n = tvapp.load(pkg)
+        except tvapp.TvAppError as e:
+            ui.say(f"webos-serve: --tv-app: {e}")
+            return 1
+        ui.say(f"webos-serve: the TV app ({n} files) is at http://<this PC's LAN address>:{port}/tv/ "
+               "(open it in the TV's browser; experimental)")
     return webos.serve(bind=bind, port=port, once=once)
 
 

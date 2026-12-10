@@ -25,7 +25,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       hint_ws3: "OK open · long OK: Move / Hide · 1-5 workspaces",
       ws4_heading: "Connect Omarchy Linux",
       ws4_desc: "Pair the PC over LAN HTTP (http://<pc-ip>:8765/v1/status) to see live CPU/RAM, AI credits and deploys on LG webOS.",
-      sys_webos: "webOS TV settings", sys_themes: "Themes", sys_trans: "Transparency", sys_widgets: "Home widgets",
+      sys_webos: "webOS TV settings", sys_vidaa: "VIDAA TV settings", sys_themes: "Themes", sys_trans: "Transparency", sys_widgets: "Home widgets",
       sys_arrange: "Arrange panels", sys_saver: "Screensaver", sys_text_size: "Text size", ts_small: "Small", ts_normal: "Normal", ts_large: "Large", ts_xlarge: "Extra large", sys_saver_idle: "Start screensaver after",
       t_themes_sub: "Select a theme", t_wp_dim: "Wallpaper dimming", t_walker_sub: "Filter and launch installed apps", t_walker_ph: "search apps…", t_hub_forget: "Forget the hub?", t_hub_forget_sub: "Remove the saved Hue / Home Assistant credentials from this TV?", t_lights: "Ambilight & Lights", t_lights_sub: "Sync Hue or Home Assistant lights with the theme and Cinemarchy", t_pulse_panels: "Pulse panels", t_pulse_panels_sub: "Which Pulse side panels show on the screensaver", t_grok_ai: "Grok Bot & AI", t_grok_ai_sub: "Grok Bot TUI, companion, PC agents and AI web apps", t_webapps: "Web apps", t_webapps_sub: "Opens in the TV browser · Back returns", t_pair_pc: "Pair Omarchy Linux PC", t_pair_pc_sub: "Enter your Omarchy PC's LAN IP", t_companion_keys: "Blue: chat · hold Blue: voice", arrange_sub: "OK moves a panel up · the order is kept", arrange_reset: "Reset order",
       chat_clear: "Clear this chat", agent_pc: "Grok Bot on my PC (omarchy-link)", agent_web: "Grok on grok.com (TV browser)", chat_ph: "Ask anything, or say “open Netflix”…",
@@ -161,7 +161,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       hint_ws3: "OK apri · OK lungo: Sposta / Nascondi · 1-5 spazi",
       ws4_heading: "Collega Omarchy Linux",
       ws4_desc: "Abbina il PC via HTTP LAN (http://<ip-pc>:8765/v1/status) per vedere stato, crediti IA e deploy qui.",
-      sys_webos: "Impostazioni TV webOS", sys_themes: "Temi", sys_trans: "Trasparenza", sys_widgets: "Widget della Home",
+      sys_webos: "Impostazioni TV webOS", sys_vidaa: "Impostazioni TV VIDAA", sys_themes: "Temi", sys_trans: "Trasparenza", sys_widgets: "Widget della Home",
       sys_arrange: "Disponi riquadri", sys_saver: "Salvaschermo", sys_text_size: "Dimensione testo", ts_small: "Piccolo", ts_normal: "Normale", ts_large: "Grande", ts_xlarge: "Molto grande", sys_saver_idle: "Avvia salvaschermo dopo",
       t_themes_sub: "Scegli un tema", t_wp_dim: "Oscuramento sfondo", t_walker_sub: "Filtra e apri le app installate", t_walker_ph: "cerca app…", t_hub_forget: "Dimenticare l'hub?", t_hub_forget_sub: "Rimuovere da questa TV le credenziali Hue / Home Assistant salvate?", t_lights: "Ambilight e luci", t_lights_sub: "Sincronizza le luci Hue o Home Assistant con il tema e Cinemarchy", t_pulse_panels: "Pannelli Pulse", t_pulse_panels_sub: "Quali pannelli laterali Pulse compaiono nel salvaschermo", t_grok_ai: "Grok Bot e AI", t_grok_ai_sub: "TUI di Grok Bot, companion, agenti del PC e web app IA", t_webapps: "Web app", t_webapps_sub: "Si apre nel browser della TV · Indietro torna", t_pair_pc: "Associa PC Omarchy Linux", t_pair_pc_sub: "Inserisci l'IP di rete del PC Omarchy", t_companion_keys: "Blu: chat · tieni premuto Blu: voce", arrange_sub: "OK sposta un riquadro in su · l'ordine resta", arrange_reset: "Ripristina ordine",
       chat_clear: "Cancella questa chat", agent_pc: "Grok Bot sul mio PC (omarchy-link)", agent_web: "Grok su grok.com (browser della TV)", chat_ph: "Chiedi qualsiasi cosa, o di' “apri Netflix”…",
@@ -297,7 +297,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       hint_ws3: "OK öffnen · lang OK: Verschieben / Ausblenden · 1-5 Arbeitsbereiche",
       ws4_heading: "Omarchy Linux verbinden",
       ws4_desc: "Koppeln Sie den PC über LAN HTTP (http://<pc-ip>:8765/v1/status), um Status, KI-Guthaben und Deploys anzuzeigen.",
-      sys_webos: "webOS TV-Einstellungen", sys_themes: "Themen", sys_trans: "Transparenz", sys_widgets: "Startseiten-Widgets",
+      sys_webos: "webOS TV-Einstellungen", sys_vidaa: "VIDAA TV-Einstellungen", sys_themes: "Themen", sys_trans: "Transparenz", sys_widgets: "Startseiten-Widgets",
       sys_arrange: "Panels anordnen", sys_saver: "Bildschirmschoner", sys_text_size: "Textgröße", ts_small: "Klein", ts_normal: "Normal", ts_large: "Groß", ts_xlarge: "Sehr groß", sys_saver_idle: "Bildschirmschoner starten nach",
       t_themes_sub: "Thema wählen", t_wp_dim: "Hintergrund abdunkeln", t_walker_sub: "Installierte Apps filtern und starten", t_walker_ph: "Apps suchen…", t_hub_forget: "Hub vergessen?", t_hub_forget_sub: "Gespeicherte Hue- / Home-Assistant-Zugangsdaten von diesem TV entfernen?", t_lights: "Ambilight & Licht", t_lights_sub: "Hue- oder Home-Assistant-Licht mit Thema und Cinemarchy synchronisieren", t_pulse_panels: "Pulse-Panels", t_pulse_panels_sub: "Welche Pulse-Seitenpanels der Bildschirmschoner zeigt", t_grok_ai: "Grok Bot & KI", t_grok_ai_sub: "Grok-Bot-TUI, Begleiter, PC-Agenten und KI-Web-Apps", t_webapps: "Web-Apps", t_webapps_sub: "Öffnet im TV-Browser · Zurück kehrt zurück", t_pair_pc: "Omarchy-Linux-PC koppeln", t_pair_pc_sub: "LAN-IP deines Omarchy-PCs eingeben", t_companion_keys: "Blau: Chat · Blau halten: Sprache", arrange_sub: "OK schiebt ein Panel nach oben · die Reihenfolge bleibt", arrange_reset: "Reihenfolge zurücksetzen",
       chat_clear: "Diesen Chat löschen", agent_pc: "Grok Bot auf meinem PC (omarchy-link)", agent_web: "Grok auf grok.com (TV-Browser)", chat_ph: "Frag etwas oder sag „öffne Netflix“…",
@@ -662,6 +662,29 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     DEFAULT_APPS = tizenAppList(window.OMARCHY_TIZEN_APPS) || DEFAULT_APPS;
     window.addEventListener("omarchy-tizen-apps", function (e) { setTizenApps(e && e.detail); });
   }
+  // Hisense VIDAA: vidaa-shim.js fires OMARCHY_VIDAA_APPS (from /v1/apps → Appinfo.json)
+  // then keeps the list in sync via the "omarchy-vidaa-apps" event.
+  function vidaaAppList(list) {
+    if (!list || typeof list.length !== "number") return null;
+    var out = [], seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      if (!a || typeof a.id !== "string" || !a.id || typeof a.name !== "string" || !a.name || seen[a.id]) continue;
+      seen[a.id] = true;
+      var brand = typeof a.brand === "string" && a.brand ? a.brand : a.id;
+      var look  = LG_APPS.filter(function (x) { return x.brand === brand; })[0] || {};
+      out.push({ id: a.id, name: a.name.replace(/[<>&"]/g, ""),
+        appId: typeof a.appId === "string" && a.appId ? a.appId : a.id,
+        brand: brand, url: a.url || undefined,
+        bg: look.bg, fg: look.fg, sub: look.sub });
+    }
+    return out.length ? out : null;
+  }
+  function setVidaaApps(list) { applyAppList(vidaaAppList(list)); }
+  if (window.OMARCHY_PLATFORM === "vidaa") {
+    DEFAULT_APPS = vidaaAppList(window.OMARCHY_VIDAA_APPS) || DEFAULT_APPS;
+    window.addEventListener("omarchy-vidaa-apps", function (e) { setVidaaApps(e && e.detail); });
+  }
 
   var TV_INPUTS = [
     { id: "livetv", name: "TV", sub: "Live TV", appId: "com.webos.app.livetv" },
@@ -698,6 +721,17 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   if (window.OMARCHY_PLATFORM === "tizen") {
     TV_INPUTS = tizenInputList(window.OMARCHY_TIZEN_INPUTS) || [{ id: "tv", name: "TV", sub: "TV", tizenInput: true }];
     window.addEventListener("omarchy-tizen-inputs", function (e) { setTizenInputs(e && e.detail); });
+  }
+  // Hisense VIDAA: replace the LG appIds (com.webos.app.hdmi1 …) with VIDAA-compatible IDs.
+  // OMARCHY_LAUNCH tries vidaa://app/<appId> for each; real IDs are confirmed from /APPS/websdk/Appinfo.json.
+  if (isVidaa()) {
+    TV_INPUTS = [
+      { id: "livetv", name: "TV",    sub: "Live TV", appId: "livetv"  },
+      { id: "hdmi1",  name: "HDMI 1", sub: "HDMI 1", appId: "hdmi1"   },
+      { id: "hdmi2",  name: "HDMI 2", sub: "HDMI 2", appId: "hdmi2"   },
+      { id: "hdmi3",  name: "HDMI 3", sub: "HDMI 3", appId: "hdmi3"   },
+      { id: "hdmi4",  name: "HDMI 4", sub: "HDMI 4", appId: "hdmi4"   }
+    ];
   }
 
   var state = {
@@ -1397,7 +1431,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       { label: "🎬 Cinemarchy (Media, Streaming, Live TV & Snippets)", val: "C ›", act: function () { openCinemarchyModal(0); } },
       { label: "🕹 OmarchyTV Arcade", val: "›", act: openArcade },
       { label: "🧩 " + tr("sys_plugins"), val: ((cfg.pluginSpacexTv ? 1 : 0) + (cfg.pluginGrokbot ? 1 : 0)) + " enabled ›", act: openPluginsModal },
-      { label: tr("sys_webos"), val: "›", act: function () { launchApp({ name: "LG Settings", appId: "com.palm.app.settings" }); } },
+      { label: isVidaa() ? tr("sys_vidaa") : tr("sys_webos"), val: "›", act: function () {
+          launchApp(isVidaa() ? { name: "VIDAA Settings", appId: "settings" } : { name: "LG Settings", appId: "com.palm.app.settings" }); } },
       { label: tr("sys_themes"), val: cfg.theme, act: openThemesModal },
       { label: tr("sys_trans"), val: transPct, act: function () {
         var steps = [0.95, 0.85, 0.75, 0.65, 0.50, 0.40];
@@ -1630,7 +1665,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   // (LG: ares-install; Samsung: signed with the user's own certificate profile). The countdown comes from /v1/status.
   function updateViaPc() {
     if (!pcReady()) { showToast(tr("update_need_pc")); return; }
-    var plat = window.OMARCHY_PLATFORM === "tizen" ? "tizen" : "webos";
+    var plat = window.OMARCHY_PLATFORM === "tizen" ? "tizen" : isVidaa() ? "vidaa" : "webos";
     showToast(tr("update_checking"));
     pcPost("/v1/update/tv", { action: "check", platform: plat, version: APP_VERSION }).then(function (r) {
       if (r.status !== 200) { updateFailed(r); return; }
@@ -1898,7 +1933,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         var steps = [0, 15, 30, 60, 120], i = steps.indexOf(cfg.widgetPageRotateSec || 0);
         cfg.widgetPageRotateSec = steps[(i + 1) % steps.length]; saveCfg(); openWidgetsModal();
       } }
-    ].concat(cfg.widgets.racing || cfg.racingBar ? racingSeriesRows() : []).concat(window.OMARCHY_PLATFORM === "tizen" ? [] : [   // 2.15 (#131): LG Developer Mode's 1000-hour session
+    ].concat(cfg.widgets.racing || cfg.racingBar ? racingSeriesRows() : []).concat(window.OMARCHY_PLATFORM === "tizen" || window.OMARCHY_PLATFORM === "vidaa" ? [] : [   // LG Developer Mode's 1000-hour session (LG only)
       { label: tr("w_devmode"), right: cfg.widgets.devmode ? "on" : "off", act: function () { tog("devmode"); } },
       { label: tr("w_devmode_extend"), right: cfg.devModeUntil ? window.OmarchyDevMode.left(cfg.devModeUntil, Date.now()).text.split(" · ")[0] : "›", act: function () {
         cfg.devModeUntil = window.OmarchyDevMode.extended(Date.now()); cfg.widgets.devmode = true;
@@ -3086,7 +3121,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       ask: GBD ? function (q, office, cb) {
         var apps = visibleApps().map(function (a) { return a.name; });
         OFF.ask(GBD, GBD.load(window.localStorage), q, askLang(), apps,
-          (window.OMARCHY_PLATFORM === "tizen" ? "OmarchyTV on Samsung Tizen" : "OmarchyTV on LG webOS") + " · GrokBot Office", office, function (err, rep, payload) {
+          (window.OMARCHY_PLATFORM === "tizen" ? "OmarchyTV on Samsung Tizen" : isVidaa() ? "OmarchyTV on Hisense VIDAA" : "OmarchyTV on LG webOS") + " · GrokBot Office", office, function (err, rep, payload) {
             if (payload) officeSave(OFF.applyReply(officeData(), payload));
             cb(err, rep, payload);
           });
@@ -3563,8 +3598,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   var BUILTIN_APPS = DEFAULT_APPS;
   var TVAPPS_CACHE = "omarchytv_tv_apps", TVAPPS_DENIED = "omarchytv_tv_apps_denied";
   var TVA = window.OmarchyTvApps || null;
+  function isVidaa() { return window.OMARCHY_PLATFORM === "vidaa"; }
   function isWebos() {
-    return window.OMARCHY_PLATFORM !== "tizen" && !!TVA &&
+    return window.OMARCHY_PLATFORM !== "tizen" && window.OMARCHY_PLATFORM !== "vidaa" && !!TVA &&
       !!(window.PalmServiceBridge || window.webOS || /Web0S|webOS/i.test((navigator && navigator.userAgent) || ""));
   }
   function useTvApps(lps) {
@@ -3984,7 +4020,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     if (reopen) openCompanionChat(false);
     var apps = visibleApps().map(function (a) { return a.name; });
     GBD.ask(st, q, askLang(), apps,
-      window.OMARCHY_PLATFORM === "tizen" ? "OmarchyTV on Samsung Tizen" : "OmarchyTV on LG webOS", function (err, rep) {
+      window.OMARCHY_PLATFORM === "tizen" ? "OmarchyTV on Samsung Tizen" : isVidaa() ? "OmarchyTV on Hisense VIDAA" : "OmarchyTV on LG webOS", function (err, rep) {
         gbFace.busy = false;
         var open = state.modalOpen && state.gbChat;
         if (err) {
@@ -4109,7 +4145,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       if (ag) tuiSetAgent(ag); else tuiAdd("err", "no agent matches “" + c.query + "” · try “agents”");
     } else if (c.kind === "status") {
       var base = pcBase(), st = GBD ? GBD.load(window.localStorage) : null;
-      tuiAdd("dim", "OmarchyTV " + APP_VERSION + " · " + (window.OMARCHY_PLATFORM === "tizen" ? "Samsung Tizen" : "LG webOS"));
+      tuiAdd("dim", "OmarchyTV " + APP_VERSION + " · " + (window.OMARCHY_PLATFORM === "tizen" ? "Samsung Tizen" : isVidaa() ? "Hisense VIDAA" : "LG webOS"));
       tuiAdd("dim", "theme " + tuiThemeName() + " · " + visibleApps().length + " apps on the dock");
       tuiAdd("dim", "PC bridge " + (base ? base + (cfg.grokbotCode ? " (ask code set)" : " (no ask code)") : "not paired") +
         " · Grok Bot diretto " + (st && GBD.enabled(st) ? "on" : "off") + " · agent " + tuiAgent().name);
@@ -4127,7 +4163,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var st = GBD.load(window.localStorage);
     tuiBusy = true; tuiAdd("dim", "asking Grok Bot diretto…");
     GBD.ask(st, q, askLang(), visibleApps().map(function (a) { return a.name; }),
-      window.OMARCHY_PLATFORM === "tizen" ? "OmarchyTV on Samsung Tizen" : "OmarchyTV on LG webOS", function (err, rep) {
+      window.OMARCHY_PLATFORM === "tizen" ? "OmarchyTV on Samsung Tizen" : isVidaa() ? "OmarchyTV on Hisense VIDAA" : "OmarchyTV on LG webOS", function (err, rep) {
         tuiBusy = false;
         if (err) { tuiAdd("err", err); return; }
         if (rep.text) { tuiReply("Grok Bot", rep.text); gbdSpeak(rep.text, rep.lang); }
@@ -4420,7 +4456,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         { label: "Open GrokBot Office", right: cfg.officeEnabled ? "O ›" : "turn it on first", act: function () { if (cfg.officeEnabled) openOffice(); else showToast("Turn GrokBot Office on first"); } });
     }
     openModal(tr("t_companion_title"), "Avatar, eyes and palette from @tcballard's Agent Desktop v0.3.3 (MIT) · " + tr("t_companion_keys") + " · " +
-      (window.OMARCHY_PLATFORM === "tizen" ? "the remote's voice key opens it when the TV lets apps have it" : "the Magic Remote mic stays with webOS"),
+      (window.OMARCHY_PLATFORM === "tizen" ? "the remote's voice key opens it when the TV lets apps have it" : isVidaa() ? "press and hold the microphone button on the VIDAA remote" : "the Magic Remote mic stays with webOS"),
       items, "PC ask code (printed by: omarchy-tv webos serve)", function (v) { code = v; }, { noAutoFocus: true, focusIdx: focusIdx || 0 });
   }
 
@@ -4474,7 +4510,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     else if (idx === 7) openArcade();   // v2.14: the Arcade icon next to Cinemarchy
     else if (idx === 11) switchWorkspace(1);
     else if (idx === 12) startScreensaver();
-    else launchApp({ name: "LG Settings", appId: "com.palm.app.settings" });
+    else launchApp(isVidaa() ? { name: "VIDAA Settings", appId: "settings" } : { name: "LG Settings", appId: "com.palm.app.settings" });
   }
 
   // Home widgets that can take focus, in on-screen order (state.widgetIdx: 0 terminal, 1 racing,
@@ -4828,7 +4864,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       var d = window.PalmSystem && window.PalmSystem.deviceInfo && JSON.parse(window.PalmSystem.deviceInfo);
       if (d && d.modelName) return "LG " + d.modelName;
     } catch (e) {}
-    return window.tizen ? "Samsung Smart TV (Tizen)" : "LG Smart TV (webOS)";
+    return window.tizen ? "Samsung Smart TV (Tizen)" : isVidaa() ? "Hisense Smart TV (VIDAA)" : "LG Smart TV (webOS)";
   }
   // Retro CRT: once the boot screen exists, fit it into the set (poll briefly; boot.js builds it on the next frames).
   [50, 300, 800].forEach(function (ms) { setTimeout(function () { if (crtMode() !== "off") fitStage(); }, ms); });

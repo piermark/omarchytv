@@ -1,10 +1,11 @@
-"""LG webOS / Samsung Tizen: "Update via PC" from the TV.
+"""LG webOS / Samsung Tizen / Hisense VIDAA: "Update via PC" from the TV.
 
 The TV (POST /v1/update/tv on webos-serve) asks; this PC looks at the official OmarchyTV releases, downloads the
 newest package for that platform, checks it and installs it on that TV:
 - LG:      omarchytv-webos-<ver>[-testing].ipk -> appinfo id must be com.omarchytv.home -> ares-install, ares-launch
 - Samsung: OmarchyTV-tizen-<ver>-unsigned.wgt -> signed here with YOUR Samsung certificate profile
            ("tizenProfile" in omarchy-link config.json) -> sdb connect <TV IP> -> tizen install
+- VIDAA:   omarchytv-vidaa-<ver>.tar.gz -> check() supported; install() not yet implemented (see install_vidaa)
 Only assets of github.com/piermark/omarchytv releases, only newer than what the TV runs, one job at a time.
 Progress goes to the liftoff state, so the TV shows the rocket countdown and an alarm if it fails.
 """
@@ -32,6 +33,7 @@ VER = r"(\d+\.\d+\.\d+(?:-(?!testing)[0-9A-Za-z.]+)?)"
 ASSET = {
     "webos": re.compile(r"^omarchytv-webos-" + VER + r"(?:-testing)?\.ipk$"),
     "tizen": re.compile(r"^OmarchyTV-tizen-" + VER + r"-unsigned\.wgt$"),
+    "vidaa": re.compile(r"^omarchytv-vidaa-" + VER + r"\.tar\.gz$"),
 }
 _job = threading.Lock()
 
@@ -99,7 +101,7 @@ def releases() -> list:
 def check(platform: str, current: str) -> dict:
     """{"current", "latest" (or None), "name"} for the TV's "Update via PC" confirm."""
     if platform not in ASSET:
-        raise UpdateError("bad_platform", "platform must be webos or tizen")
+        raise UpdateError("bad_platform", "platform must be webos, tizen or vidaa")
     a = pick(releases(), platform, current)
     return {"current": current, "latest": a["version"] if a else None, "name": a["name"] if a else None}
 
@@ -156,6 +158,17 @@ def _unpack_wgt(pkg: Path, stage: Path) -> None:
         raise UpdateError("bad_package", "not a widget") from e
 
 
+def install_vidaa(pkg: Path, cfg: dict, tv_ip: str, tracker) -> None:
+    # VIDAA has no direct inbound connection (TV firewall blocks all custom ports).
+    # Deployment requires the reverse bridge (vidaa-webapp.py) running on the laptop,
+    # a one-shot HTTP server to serve the tar.gz, and a single Node.js download+extract
+    # command sent via the bridge to avoid the double-poller corruption risk.
+    # TODO: implement when hardware-validated on VIDAA 9.
+    raise UpdateError("not_implemented",
+                      "VIDAA OTA install is not yet supported — deploy manually: "
+                      "see vidaa/INSTALL-VIDAA.md for the chunk-write procedure")
+
+
 def install_tizen(pkg: Path, cfg: dict, tv_ip: str, tracker) -> None:
     profile = cfg.get("tizenProfile")
     tizen, sdb = shutil.which("tizen"), shutil.which("sdb")
@@ -181,7 +194,7 @@ def install_tizen(pkg: Path, cfg: dict, tv_ip: str, tracker) -> None:
 def start(platform: str, current: str, want: str, tv_ip: str, cfg: dict, tracker_factory) -> str:
     """Begin the update in a thread. Returns "started", "uptodate" or "busy"; raises UpdateError."""
     if platform not in ASSET:
-        raise UpdateError("bad_platform", "platform must be webos or tizen")
+        raise UpdateError("bad_platform", "platform must be webos, tizen or vidaa")
     try:
         ipaddress.ip_address(tv_ip)
     except ValueError as e:
@@ -216,7 +229,7 @@ def _work(platform: str, asset: dict, tv_ip: str, cfg: dict, tracker) -> None:
                 raise UpdateError("bad_package", "checksum does not match the release")
             pkg = Path(d) / asset["name"]
             pkg.write_bytes(data)
-            (install_webos if platform == "webos" else install_tizen)(pkg, cfg, tv_ip, tracker)
+            {"webos": install_webos, "tizen": install_tizen, "vidaa": install_vidaa}[platform](pkg, cfg, tv_ip, tracker)
         tracker.done(True, 0)
     except (UpdateError, OSError, subprocess.SubprocessError) as e:
         tracker.done(False, 1, str(e))
