@@ -1,5 +1,8 @@
 # VIDAA Support Gap Analysis
 
+> From the original contribution in #179 (2 December 2026), kept as written. Its `INSTALL-VIDAA.md` (the
+> firmware-patch install) is not part of OmarchyTV; see [README.md](README.md) for the supported way to try VIDAA.
+
 Produced 2026-12-02 against OmarchyTV v2.23.0, validated on Hisense VIDAA 9 (Hisense 55U7KQTUK).
 Uses the Tizen port as the reference pattern.
 
