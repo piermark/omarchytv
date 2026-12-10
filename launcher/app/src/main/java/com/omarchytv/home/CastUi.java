@@ -11,9 +11,16 @@ final class CastUi {
     private CastUi() {
     }
 
+    private static Typeface assetFont;
+
     static Typeface font(Context c) {
         try {
-            return android.os.Build.VERSION.SDK_INT >= 26 ? c.getResources().getFont(R.font.caskaydia) : Typeface.MONOSPACE;
+            if (android.os.Build.VERSION.SDK_INT >= 26) return c.getResources().getFont(R.font.caskaydia);
+            // Android 7 and older have no font resources. The system monospace font has no block glyphs
+            // (the fallback ones are a different width), so the logo came out slanted: load the same
+            // CaskaydiaMono from the assets, once.
+            if (assetFont == null) assetFont = Typeface.createFromAsset(c.getApplicationContext().getAssets(), "fonts/CaskaydiaMonoNerdFontMono-Regular.ttf");
+            return assetFont;
         } catch (RuntimeException e) {
             return Typeface.MONOSPACE;
         }

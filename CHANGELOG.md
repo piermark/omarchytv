@@ -66,6 +66,9 @@ own counters, which never leave the TV); turn on what you like.
   ([#182](https://github.com/piermark/omarchytv/issues/182)).
 - **The `ai credits · pc` card no longer overlaps widget pages**
   ([#192](https://github.com/piermark/omarchytv/issues/192)).
+- **Android 7: the OmarchyTV logo on the Home is straight again.** The system monospace font has no block characters,
+  so the logo was drawn with a fallback font of another width and looked slanted; Android 7 and older now load the
+  bundled CaskaydiaMono, like Android 8+.
 
 - Native Home: an empty native AI pane no longer hides the AI credits of a paired PC, and Down from the AI box reaches
   Deploys (#190, thanks @chrisohearn).
