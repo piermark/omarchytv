@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.24.0] — unreleased (Android TV launcher, the Omarchy Link plugin and the `omarchy-tv` command)
+## [2.24.0] — 2026-12-10 (`versionCode 35`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and the `omarchy-tv` command 2.24.0; Hisense VIDAA experimental)
 
 The end-of-year release: build the TV by talking, open widgets, AI themes, OmarchyTV Wrapped, the New Year countdown,
 a winter screensaver pack, an offline mode and WireGuard. **Every new feature is off by default** (except Wrapped's
@@ -42,21 +42,7 @@ own counters, which never leave the TV); turn on what you like.
 - **Hide the Home app bar** (`homeWidgets.apps`, #181, thanks @AGA-Imports).
 - **Apps without a TV banner show their icon** on the Home row, with their name under it (#184, thanks @ballrune).
 
-### Fixed
-
-- Native Home: an empty native AI pane no longer hides the AI credits of a paired PC, and Down from the AI box reaches
-  Deploys (#190, thanks @chrisohearn).
-
-### API
-
-- `GET` / `PUT /v1/link/wireguard`, `POST /v1/newyear {inMs}`, `GET /v1/wrapped`, `POST /v1/wrapped/show` (paired PC);
-  settings `screensaver.pulseScene`, `newYear`, `wrapped` in `/v1/settings`.
-
-## [2.23.3] — unreleased (Android TV launcher, the Omarchy Link plugin, the `omarchy-tv` command and the mobile companion)
-
-Fixes and the follow-up to the security audit. Every change below keeps the defaults of a working setup.
-
-### Security
+### Security (the audit follow-up)
 
 - **The LG/Samsung bridge (`omarchy-tv webos-serve`) no longer listens on every interface.** By default it binds to
   127.0.0.1, the PC's LAN address and, only with the `tailscale` switch on, the tailnet address. `--bind` still
@@ -78,6 +64,14 @@ Fixes and the follow-up to the security audit. Every change below keeps the defa
   ([#182](https://github.com/piermark/omarchytv/issues/182)).
 - **The `ai credits · pc` card no longer overlaps widget pages**
   ([#192](https://github.com/piermark/omarchytv/issues/192)).
+
+- Native Home: an empty native AI pane no longer hides the AI credits of a paired PC, and Down from the AI box reaches
+  Deploys (#190, thanks @chrisohearn).
+
+### API
+
+- `GET` / `PUT /v1/link/wireguard`, `POST /v1/newyear {inMs}`, `GET /v1/wrapped`, `POST /v1/wrapped/show` (paired PC);
+  settings `screensaver.pulseScene`, `newYear`, `wrapped` in `/v1/settings`.
 
 ## [2.23.2] — 2026-12-03 (`versionCode 34`; Android TV launcher and the Omarchy Link plugin 2.23.2; webOS, Tizen and the `omarchy-tv` command's version stay 2.23.0)
 
