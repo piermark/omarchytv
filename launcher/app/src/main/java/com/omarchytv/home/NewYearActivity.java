@@ -3,18 +3,14 @@ package com.omarchytv.home;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.util.Calendar;
 import java.util.Locale;
@@ -28,7 +24,6 @@ public final class NewYearActivity extends Activity {
     static final String EXTRA_IN_MS = "in_ms";
     private final Handler h = new Handler(Looper.getMainLooper());
     private long targetAt;   // SystemClock.elapsedRealtime() of midnight
-    private TextView big, small;
     private FireworksView fx;
     private TextToSpeech tts;
     private boolean ttsReady, celebrated;
@@ -40,32 +35,22 @@ public final class NewYearActivity extends Activity {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
+    private NewYearView skyView, front;
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Theme t = Theme.cur();
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(t.bg);
+        skyView = new NewYearView(this, true);
+        root.addView(skyView, new FrameLayout.LayoutParams(-1, -1));
         fx = new FireworksView(this);
         fx.setPalette(t.accent, t.accent2, t.red, t.yellow, t.green, t.cyan);
         fx.rate = 0;
         root.addView(fx, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER);
-        big = new TextView(this);
-        big.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
-        big.setTextColor(t.accent);
-        big.setGravity(Gravity.CENTER);
-        small = new TextView(this);
-        small.setTypeface(Typeface.MONOSPACE);
-        small.setTextColor(t.fgBright);
-        small.setGravity(Gravity.CENTER);
-        small.setTextSize(28);
-        col.addView(big);
-        col.addView(small);
-        root.addView(col, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        front = new NewYearView(this, false);
+        root.addView(front, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         setTarget(getIntent());
         tts = new TextToSpeech(this, s -> {
@@ -100,21 +85,18 @@ public final class NewYearActivity extends Activity {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            long left = targetAt - SystemClock.elapsedRealtime();
-            if (left > 0) {
-                int s = (int) Math.ceil(left / 1000.0);
-                if (s <= 10) {
-                    big.setTextSize(220);
-                    big.setText(String.valueOf(s));
-                    small.setText("");
-                    if (s != lastSpoken && ttsReady) {
-                        lastSpoken = s;
-                        tts.speak(String.valueOf(s), TextToSpeech.QUEUE_FLUSH, null, "ny" + s);
-                    }
-                } else {
-                    big.setTextSize(140);
-                    big.setText(String.format(Locale.ROOT, "%02d:%02d", s / 60, s % 60));
-                    small.setText(getString(R.string.newyear_to, year));
+            long leftMs = targetAt - SystemClock.elapsedRealtime();
+            float left = leftMs / 1000f;
+            skyView.left = left;
+            front.left = left;
+            front.year = year;
+            front.to = getString(R.string.newyear_to, year);
+            front.happy = getString(R.string.newyear_happy, year);
+            if (leftMs > 0) {
+                int s = (int) Math.ceil(leftMs / 1000.0);
+                if (s <= 10 && s != lastSpoken && ttsReady) {
+                    lastSpoken = s;
+                    tts.speak(String.valueOf(s), TextToSpeech.QUEUE_FLUSH, null, "ny" + s);
                 }
                 h.postDelayed(this, 100);
                 return;
@@ -127,9 +109,7 @@ public final class NewYearActivity extends Activity {
 
     private void celebrate() {
         celebrated = true;
-        big.setTextSize(200);
-        big.setText(String.valueOf(year));
-        small.setText(getString(R.string.newyear_happy, year));
+        front.celebrate();
         fx.rate = 2.5f;
         fx.start();
         if (ttsReady) tts.speak(getString(R.string.newyear_happy, year), TextToSpeech.QUEUE_FLUSH, null, "ny0");
