@@ -352,7 +352,7 @@ class Session:
         if 0 < left <= 61 and getattr(self, "_ny_sent", None) != st["year"]:
             self._ny_sent = st["year"]
             try:
-                c.request("POST", "/v1/newyear", {"inMs": int(left * 1000)})
+                c.request("POST", "/v1/newyear", {"inMs": int(left * 1000), "midnight": True})   # the TV checks its zone
             except (link.LinkError, OSError, ValueError) as e:   # an older TV: its own 23:59 setting still works
                 self.log(f"new year: {e}")
 

@@ -24,6 +24,15 @@ public class NewYearTest {
     }
 
     @Test
+    public void thePcsMidnightIsUsedOnlyInTheSameTimeZone() {
+        // The PC calls at its own 23:59:10: midnight in 50 s on the PC's clock.
+        assertEquals(50_000L, NewYear.chooseIn(50_000L, 49_000L));                 // same zone: the PC's exact second
+        assertEquals(-1L, NewYear.chooseIn(50_000L, 50_000L + 3_600_000L));        // TV an hour behind (London, PC in Rome): its own 23:59 opens it
+        assertEquals(-1L, NewYear.chooseIn(50_000L, 364L * 24 * 3_600_000L));     // TV ahead (Tokyo): already 2027 there
+        assertEquals(600_000L, NewYear.chooseIn(50_000L, 600_000L));               // a TV clock 9 min off: its own midnight
+    }
+
+    @Test
     public void theYearIsTheOneThatStarts() {
         assertEquals(2027, NewYearActivity.yearAt(at(2027, Calendar.JANUARY, 1, 0, 0, 0)));
         assertEquals(2027, NewYearActivity.yearAt(at(2026, Calendar.DECEMBER, 10, 12, 0, 20)));   // a test on 10 Dec

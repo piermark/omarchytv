@@ -247,8 +247,11 @@ Anything else returns `404` (signed).
 - `capabilities` lists only what works right now. The PC greys out the rest.
 - `foreground.source` (2.23.3): `launcher`, `cast` (OmarchyTV's own cast player in front) or `usage-stats`.
 
-**New Year and Wrapped (v2.24).** `POST /v1/newyear {"inMs": 0-3600000}` opens the TV's countdown, midnight in
-`inMs` (the PC sends it at 23:59:00 by its own clock when `newYear` is on) → `{ok}` / `409 capability_missing`.
+**New Year and Wrapped (v2.24).** `POST /v1/newyear {"inMs": 0-3600000, "midnight"?: true}` opens the TV's
+countdown, midnight in `inMs`. The PC sends it at 23:59:00 by its own clock with `midnight: true` when `newYear` is on;
+the TV uses it only if it matches its own local midnight within 2 minutes (a PC in another time zone does not move the
+TV's New Year), else its own midnight. Without `midnight` it is a test (`omarchy-link newyear test`) → `{ok}` /
+`409 capability_missing`.
 `GET /v1/wrapped` → the year's summary, computed on the TV: `{year, usage, apps: [{label, hours}], appHours,
 homeHours, recording, since, pulseHours?, saverHours?, theme?: {name, days}, themes?, casts?, radio?, questions?}`
 (only the parts with data). `POST /v1/wrapped/show` opens the slides. Settings: `newYear`, `wrapped`

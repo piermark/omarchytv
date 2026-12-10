@@ -175,8 +175,11 @@ public final class LinkServer {
             return false;
         }
 
-        /** v2.24 POST /v1/newyear: open the New Year countdown, midnight in {@code inMs}. */
-        default boolean newYear(long inMs) {
+        /**
+         * v2.24 POST /v1/newyear: open the New Year countdown, midnight in {@code inMs}. {@code midnight}: the PC's own
+         * 23:59 call, used only if it matches this TV's local midnight (time zones); without it, a test.
+         */
+        default boolean newYear(long inMs, boolean midnight) {
             return false;
         }
 
@@ -1435,7 +1438,8 @@ public final class LinkServer {
         if ("POST".equals(m) && "/v1/newyear".equals(p)) {   // v2.24 the PC opens the countdown, on its clock
             long in = body.optLong("inMs", -1);
             if (in < 0 || in > 3_600_000L) return new Response(400, err("bad_time", "inMs: 0 to 3600000"));
-            return host.newYear(in) ? new Response(200, ok()) : new Response(409, err("capability_missing", "no New Year screen here"));
+            return host.newYear(in, body.optBoolean("midnight", false)) ? new Response(200, ok())
+                    : new Response(409, err("capability_missing", "no New Year screen here"));
         }
         if ("PUT".equals(m) && "/v1/link/wireguard".equals(p)) return wireGuard(body);
         if ("PUT".equals(m) && "/v1/ai".equals(p)) return ai(body, a.pcId);

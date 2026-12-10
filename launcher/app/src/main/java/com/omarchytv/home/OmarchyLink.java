@@ -1560,8 +1560,8 @@ public final class OmarchyLink implements LinkServer.Host {
     }
 
     @Override
-    public boolean newYear(long inMs) {
-        main.post(() -> NewYear.show(app, inMs));
+    public boolean newYear(long inMs, boolean midnight) {
+        main.post(() -> NewYear.fromPc(app, inMs, midnight));
         return true;
     }
 

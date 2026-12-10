@@ -36,6 +36,7 @@ class NewYearTest(unittest.TestCase):
         self.assertEqual(len(calls), 1)                   # once
         self.assertEqual(calls[0][:2], ("POST", "/v1/newyear"))
         self.assertEqual(calls[0][2]["inMs"], 50000)
+        self.assertTrue(calls[0][2]["midnight"])   # the TV compares it with its own time zone
 
 
 if __name__ == "__main__":

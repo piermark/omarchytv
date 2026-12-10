@@ -66,6 +66,28 @@ final class NewYear {
     private static final Runnable open = () -> show(app, -1);
 
     /** Opens the countdown (inMs: to midnight; -1 = by this TV's clock). Once per year from the schedule. */
+    /**
+     * The PC's midnight is not always the TV's (a PC abroad, on the tailnet or a WireGuard tunnel). The PC's countdown
+     * is used only when it agrees with this TV's own local midnight within 2 minutes (then the PC's clock gives a
+     * second-exact start); otherwise the TV's own midnight, when that is within the hour; else nothing (-1).
+     */
+    static long chooseIn(long pcIn, long ownIn) {
+        if (pcIn >= 0 && Math.abs(pcIn - ownIn) <= 120_000L) return pcIn;
+        if (ownIn > 0 && ownIn <= 3_600_000L) return ownIn;
+        return -1;
+    }
+
+    /** POST /v1/newyear: {@code midnight} = the PC's 23:59 call (checked against this TV's time zone); else a test. */
+    static boolean fromPc(Context c, long inMs, boolean midnight) {
+        long in = midnight ? chooseIn(inMs, msToMidnight(System.currentTimeMillis())) : inMs;
+        if (in < 0) {
+            Log.i(TAG, "the PC's midnight is not this TV's: the TV keeps its own");
+            return false;
+        }
+        show(c, in);
+        return true;
+    }
+
     static void show(Context c, long inMs) {
         if (c == null) return;
         long now = System.currentTimeMillis();
