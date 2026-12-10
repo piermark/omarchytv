@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">be · még nincs hálózat (omarchy-link wireguard add a PC-n)</string>
     <string name="offline_mode">Offline mód (nincs internet)</string>
     <string name="offline_toast">Offline mód: az OmarchyTV nem használ internetet. Az otthoni hálózat, a Link és a küldés továbbra is működik.</string>
+    <string name="newyear_row">Újévi visszaszámlálás</string>
+    <string name="newyear_to">%1$d-ig</string>
+    <string name="newyear_happy">Boldog %1$d-at!</string>
 </resources>

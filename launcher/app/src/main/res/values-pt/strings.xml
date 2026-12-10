@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">ativo · ainda sem redes (omarchy-link wireguard add no PC)</string>
     <string name="offline_mode">Modo offline (sem internet)</string>
     <string name="offline_toast">Modo offline: o OmarchyTV não usa a internet. A rede local, o Link e os envios continuam a funcionar.</string>
+    <string name="newyear_row">Contagem decrescente de Ano Novo</string>
+    <string name="newyear_to">para %1$d</string>
+    <string name="newyear_happy">Feliz %1$d!</string>
 </resources>

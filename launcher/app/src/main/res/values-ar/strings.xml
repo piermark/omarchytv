@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">مفعّل · لا شبكات بعد (omarchy-link wireguard add على الحاسوب)</string>
     <string name="offline_mode">وضع عدم الاتصال (بلا إنترنت)</string>
     <string name="offline_toast">وضع عدم الاتصال: لا يستخدم OmarchyTV الإنترنت. الشبكة المنزلية وLink والبث تبقى تعمل.</string>
+    <string name="newyear_row">العد التنازلي لرأس السنة</string>
+    <string name="newyear_to">حتى %1$d</string>
+    <string name="newyear_happy">سنة %1$d سعيدة!</string>
 </resources>

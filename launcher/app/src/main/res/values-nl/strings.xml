@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">aan · nog geen netwerken (omarchy-link wireguard add op de pc)</string>
     <string name="offline_mode">Offlinemodus (geen internet)</string>
     <string name="offline_toast">Offlinemodus: OmarchyTV gebruikt geen internet. Je thuisnetwerk, Link en casts blijven werken.</string>
+    <string name="newyear_row">Oud-en-nieuw-aftelling</string>
+    <string name="newyear_to">tot %1$d</string>
+    <string name="newyear_happy">Gelukkig %1$d!</string>
 </resources>

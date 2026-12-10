@@ -165,6 +165,11 @@ public final class LinkServer {
 
         void log(String message);
 
+        /** v2.24 POST /v1/newyear: open the New Year countdown, midnight in {@code inMs}. */
+        default boolean newYear(long inMs) {
+            return false;
+        }
+
         /** v2.21 link.keepAlive changed from the PC: start or stop the keep-alive service now. */
         default void onKeepAliveChanged() {
         }
@@ -1413,6 +1418,11 @@ public final class LinkServer {
         if ("PUT".equals(m) && "/v1/screensaver".equals(p)) return screensaver(body);
         if ("PUT".equals(m) && "/v1/link/keepalive".equals(p)) return keepAlive(body);
         if ("GET".equals(m) && "/v1/link/wireguard".equals(p)) return new Response(200, wireGuardState());
+        if ("POST".equals(m) && "/v1/newyear".equals(p)) {   // v2.24 the PC opens the countdown, on its clock
+            long in = body.optLong("inMs", -1);
+            if (in < 0 || in > 3_600_000L) return new Response(400, err("bad_time", "inMs: 0 to 3600000"));
+            return host.newYear(in) ? new Response(200, ok()) : new Response(409, err("capability_missing", "no New Year screen here"));
+        }
         if ("PUT".equals(m) && "/v1/link/wireguard".equals(p)) return wireGuard(body);
         if ("PUT".equals(m) && "/v1/ai".equals(p)) return ai(body, a.pcId);
         if ("PUT".equals(m) && "/v1/ai/providers".equals(p)) return providers(body, a.pcId);

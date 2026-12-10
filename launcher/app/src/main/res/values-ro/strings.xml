@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">pornit · nicio rețea încă (omarchy-link wireguard add pe PC)</string>
     <string name="offline_mode">Mod offline (fără internet)</string>
     <string name="offline_toast">Mod offline: OmarchyTV nu folosește internetul. Rețeaua de acasă, Link și trimiterile funcționează în continuare.</string>
+    <string name="newyear_row">Numărătoarea inversă de Revelion</string>
+    <string name="newyear_to">până în %1$d</string>
+    <string name="newyear_happy">La mulți ani %1$d!</string>
 </resources>

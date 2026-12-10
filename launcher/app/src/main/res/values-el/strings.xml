@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">ενεργό · κανένα δίκτυο ακόμη (omarchy-link wireguard add στον υπολογιστή)</string>
     <string name="offline_mode">Λειτουργία εκτός σύνδεσης (χωρίς internet)</string>
     <string name="offline_toast">Εκτός σύνδεσης: το OmarchyTV δεν χρησιμοποιεί internet. Το οικιακό δίκτυο, το Link και η αποστολή λειτουργούν κανονικά.</string>
+    <string name="newyear_row">Αντίστροφη μέτρηση Πρωτοχρονιάς</string>
+    <string name="newyear_to">για το %1$d</string>
+    <string name="newyear_happy">Καλή χρονιά %1$d!</string>
 </resources>

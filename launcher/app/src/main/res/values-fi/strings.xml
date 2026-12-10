@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">päällä · ei vielä verkkoja (omarchy-link wireguard add PC:llä)</string>
     <string name="offline_mode">Offline-tila (ei internetiä)</string>
     <string name="offline_toast">Offline-tila: OmarchyTV ei käytä internetiä. Kotiverkko, Link ja suoratoisto toimivat edelleen.</string>
+    <string name="newyear_row">Uudenvuoden lähtölaskenta</string>
+    <string name="newyear_to">vuoteen %1$d</string>
+    <string name="newyear_happy">Hyvää vuotta %1$d!</string>
 </resources>

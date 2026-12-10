@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">til · ingen netværk endnu (omarchy-link wireguard add på pc\'en)</string>
     <string name="offline_mode">Offlinetilstand (intet internet)</string>
     <string name="offline_toast">Offlinetilstand: OmarchyTV bruger ikke internettet. Hjemmenetværk, Link og cast virker stadig.</string>
+    <string name="newyear_row">Nytårsnedtælling</string>
+    <string name="newyear_to">til %1$d</string>
+    <string name="newyear_happy">Godt nytår %1$d!</string>
 </resources>

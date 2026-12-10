@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">开 · 尚无网络（在电脑上运行 omarchy-link wireguard add）</string>
     <string name="offline_mode">离线模式（不联网）</string>
     <string name="offline_toast">离线模式：OmarchyTV 不使用互联网。家庭网络、Link 和投放照常工作。</string>
+    <string name="newyear_row">新年倒计时</string>
+    <string name="newyear_to">距离 %1$d</string>
+    <string name="newyear_happy">%1$d 新年快乐！</string>
 </resources>

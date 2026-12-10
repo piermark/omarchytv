@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">вкл. · сетей пока нет (omarchy-link wireguard add на ПК)</string>
     <string name="offline_mode">Офлайн-режим (без интернета)</string>
     <string name="offline_toast">Офлайн-режим: OmarchyTV не использует интернет. Домашняя сеть, Link и трансляции работают.</string>
+    <string name="newyear_row">Новогодний обратный отсчёт</string>
+    <string name="newyear_to">до %1$d</string>
+    <string name="newyear_happy">С %1$d годом!</string>
 </resources>

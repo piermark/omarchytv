@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">på · inga nätverk än (omarchy-link wireguard add på datorn)</string>
     <string name="offline_mode">Offlineläge (inget internet)</string>
     <string name="offline_toast">Offlineläge: OmarchyTV använder inget internet. Hemnätverket, Link och cast fungerar som vanligt.</string>
+    <string name="newyear_row">Nyårsnedräkning</string>
+    <string name="newyear_to">till %1$d</string>
+    <string name="newyear_happy">Gott nytt %1$d!</string>
 </resources>

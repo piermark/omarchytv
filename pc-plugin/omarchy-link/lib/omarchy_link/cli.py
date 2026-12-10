@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from . import DEFAULT_PORT, VERSION, ai, assistant, cast, client as link, config, crypto, mdns, netcheck, panes, sync, tailnet, theme
@@ -1705,6 +1706,30 @@ def cmd_widgets(a, cfg):
     return 2
 
 
+def cmd_newyear(a, cfg):
+    """v2.24 on | off | status | test [SECONDS]: the New Year countdown in the bar and on the TV."""
+    from . import newyear
+    if a.action in ("on", "off"):
+        on = a.action == "on"
+        config.save_config({"newYear": on})
+        try:   # the TV's own 23:59 switch too (2.24 launcher); an older TV keeps working with the PC's call
+            _client(cfg).request("PATCH", "/v1/settings", {"newYear": on})
+        except Exception:
+            pass
+        print("New Year countdown " + ("on: in the bar from 26 December, on the TV at 23:59 on the 31st."
+                                       " Try it now: omarchy-link newyear test" if on else "off"))
+        return 0
+    if a.action == "test":
+        secs = max(5, min(int(a.seconds or 15), 3600))
+        _client(cfg).request("POST", "/v1/newyear", {"inMs": secs * 1000})
+        print(f"the TV counts down {secs} s, then fireworks (any key closes it)")
+        return 0
+    target, year = newyear.next_midnight(time.time())
+    print(f"New Year countdown: {'on' if cfg.get('newYear') is True else 'off'}; {year} in "
+          f"{int((target - time.time()) // 86400)} days")
+    return 0
+
+
 def cmd_offline(a, cfg):
     """v2.24: on | off | status. On: omarchy-link reaches nothing outside the house; only local AI models answer."""
     if a.action in ("on", "off"):
@@ -1825,6 +1850,10 @@ def main(argv=None) -> int:
     s.add_argument("--lang", default=None)
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_widgets)
+    s = sub.add_parser("newyear", help="New Year countdown in the bar and on the TV: on | off | status | test [SECONDS]")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "test"], default="status")
+    s.add_argument("seconds", nargs="?")
+    s.set_defaults(fn=cmd_newyear)
     s = sub.add_parser("offline", help="offline mode: no internet for omarchy-link, local AI only: on | off | status")
     s.add_argument("action", nargs="?", choices=["on", "off", "status"], default="status")
     s.set_defaults(fn=cmd_offline)

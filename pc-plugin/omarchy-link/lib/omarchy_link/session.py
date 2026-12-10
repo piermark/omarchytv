@@ -337,6 +337,25 @@ class Session:
             send("answer_error", {"error": assistant.error_code(str(e)), "message": str(e)[:200]})
             self._ask_record(asked, None, assistant.error_code(str(e)))
 
+    # ------------------------------------------------------------ v2.24 New Year countdown
+    def push_new_year(self, c, now: float | None = None) -> None:
+        """With "newYear": true, the bar shows the countdown from 26 December, and at 23:59:00 the TV opens its
+        countdown on this PC's clock (POST /v1/newyear), once."""
+        from . import newyear
+        t = time.time() if now is None else now
+        st = newyear.bar_state(t) if self.cfg.get("newYear") is True else None
+        if st != self.state.get("newYear"):
+            self.publish(newYear=st)
+        if not st or not c:
+            return
+        left = st["target"] - t
+        if 0 < left <= 61 and getattr(self, "_ny_sent", None) != st["year"]:
+            self._ny_sent = st["year"]
+            try:
+                c.request("POST", "/v1/newyear", {"inMs": int(left * 1000)})
+            except (link.LinkError, OSError, ValueError) as e:   # an older TV: its own 23:59 setting still works
+                self.log(f"new year: {e}")
+
     # ------------------------------------------------------------ v2.24 AI maker (widgets and themes)
     def _maker(self):
         if getattr(self, "_maker_obj", None) is None:
@@ -869,6 +888,8 @@ class Session:
         while not self.stop.wait(1):
             tick += 1
             if not self.state["connected"]:
+                if tick % 3 == 0:
+                    self.push_new_year(None)   # v2.24 the bar's countdown runs without the TV too
                 continue
             try:
                 self.push_liftoff()
@@ -903,6 +924,7 @@ class Session:
                 if c:
                     self.push_home(c)
                     self.push_grokbot(c)
+                self.push_new_year(c)   # v2.24 (off by default)
                 if c and self.cfg.get("maker") is True and tick % 30 == 0:   # v2.24 AI widgets' data
                     threading.Thread(target=self._maker().refresh_due, daemon=True).start()
                 minutes = max(5, int(self.cfg.get("aiRefreshMinutes", 15)))

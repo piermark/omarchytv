@@ -3625,6 +3625,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             OmarchyLink.livingPrefs();
             return true;
         });
+        // v2.24 New Year countdown (off by default)
+        p.add(str(R.string.newyear_row), str(cfg.newYear ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).newYear;
+            builtWith = LauncherConfig.update(this, j -> j.put("newYear", n));
+            r.setValue(str(n ? R.string.on : R.string.off));
+            return true;
+        });
         String lSound = "Aquarium ST3 Synth Audio";
         p.add(lSound, str(cfg.saverSound ? R.string.on : R.string.off), r -> {
             boolean n = !cfg.saverSound;

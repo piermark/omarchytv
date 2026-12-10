@@ -320,6 +320,8 @@ final class LauncherConfig {
     final List<String> wireguardNets;
     /** v2.24 offline mode: OmarchyTV itself reaches nothing outside the house (link/NetPolicy). Off by default. */
     final boolean offline;
+    /** v2.24 the New Year countdown at 23:59 on 31 December (NewYear); off by default. */
+    final boolean newYear;
     /** v2.21: tones with warn / alert notifications and spoken ones ("link": {"notifySound": false} silences both). */
     final boolean notifySound;
     /** v2.21: the keep-alive service after boot ("link": {"keepAlive": "auto" | true | false}): "auto" keeps it
@@ -759,6 +761,7 @@ final class LauncherConfig {
         com.omarchytv.home.link.NetPolicy.setWireGuard(wireguard, wireguardNets);
         offline = j != null && j.optBoolean("offline", false);   // v2.24 offline mode, off by default
         com.omarchytv.home.link.NetPolicy.offline = offline;
+        newYear = j != null && j.optBoolean("newYear", false);
         JSONObject ap = j != null ? j.optJSONObject("aiPane") : null;
         aiOffline = ap != null && "hide".equals(ap.optString("offline")) ? "hide" : "stale";
         aiAt = j != null ? j.optLong("aiAt", 0) : 0;

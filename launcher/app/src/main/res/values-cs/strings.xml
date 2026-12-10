@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">zapnuto · zatím žádné sítě (omarchy-link wireguard add na PC)</string>
     <string name="offline_mode">Režim offline (bez internetu)</string>
     <string name="offline_toast">Režim offline: OmarchyTV nepoužívá internet. Domácí síť, Link a odesílání fungují dál.</string>
+    <string name="newyear_row">Novoroční odpočet</string>
+    <string name="newyear_to">do roku %1$d</string>
+    <string name="newyear_happy">Šťastný rok %1$d!</string>
 </resources>

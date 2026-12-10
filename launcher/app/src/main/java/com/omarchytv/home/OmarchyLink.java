@@ -1541,6 +1541,12 @@ public final class OmarchyLink implements LinkServer.Host {
     }
 
     @Override
+    public boolean newYear(long inMs) {
+        main.post(() -> NewYear.show(app, inMs));
+        return true;
+    }
+
+    @Override
     public JSONObject nowPlaying() {
         try {
             String cast = CastPlayerActivity.showing();   // #183: a cast in front is what is playing

@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">på · ingen nettverk ennå (omarchy-link wireguard add på PC-en)</string>
     <string name="offline_mode">Frakoblet modus (ikke internett)</string>
     <string name="offline_toast">Frakoblet modus: OmarchyTV bruker ikke internett. Hjemmenettet, Link og casting virker fortsatt.</string>
+    <string name="newyear_row">Nyttårsnedtelling</string>
+    <string name="newyear_to">til %1$d</string>
+    <string name="newyear_happy">Godt nytt %1$d!</string>
 </resources>

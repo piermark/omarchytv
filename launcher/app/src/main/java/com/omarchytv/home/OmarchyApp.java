@@ -20,6 +20,9 @@ public class OmarchyApp extends Application {
         java.net.ProxySelector.setDefault(new com.omarchytv.home.link.NetPolicy.Selector(java.net.ProxySelector.getDefault()));
         try {
             LauncherConfig.get(this);   // sets NetPolicy from omarchytv.json in every process (:web, :saver…)
+            if (Build.VERSION.SDK_INT < 28 || suffixFor(getPackageName(), Application.getProcessName()) == null) {
+                NewYear.init(this);   // v2.24, main process only (checks the setting once an hour)
+            }
         } catch (RuntimeException ignored) {
         }
     }

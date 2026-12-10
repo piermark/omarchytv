@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">açık · henüz ağ yok (PC\'de omarchy-link wireguard add)</string>
     <string name="offline_mode">Çevrimdışı mod (internet yok)</string>
     <string name="offline_toast">Çevrimdışı mod: OmarchyTV internet kullanmaz. Ev ağı, Link ve yayınlar çalışmaya devam eder.</string>
+    <string name="newyear_row">Yılbaşı geri sayımı</string>
+    <string name="newyear_to">%1$d yılına</string>
+    <string name="newyear_happy">Mutlu %1$d!</string>
 </resources>

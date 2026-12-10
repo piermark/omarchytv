@@ -672,4 +672,7 @@
     <string name="link_wireguard_none">wł. · brak sieci (omarchy-link wireguard add na PC)</string>
     <string name="offline_mode">Tryb offline (bez internetu)</string>
     <string name="offline_toast">Tryb offline: OmarchyTV nie korzysta z internetu. Sieć domowa, Link i przesyłanie działają dalej.</string>
+    <string name="newyear_row">Odliczanie do Nowego Roku</string>
+    <string name="newyear_to">do %1$d</string>
+    <string name="newyear_happy">Szczęśliwego %1$d!</string>
 </resources>
