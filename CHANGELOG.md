@@ -37,7 +37,8 @@ own counters, which never leave the TV); turn on what you like.
 - **Hisense VIDAA, experimental** ([vidaa/README.md](vidaa/README.md), #179, port by @Egly443). Your PC serves the
   app (`omarchy-tv webos-serve --tv-app omarchytv-vidaa-<ver>.tar.gz`) and the TV's browser opens
   `http://<PC>:8765/tv/`: nothing changes on the TV. Pointer remote, no launch of the TV's own apps, no update via PC.
-  The firmware-patch install described in #179 is not documented or supported.
+  The community method that installs it on the TV itself (it changes a firmware service) is in
+  `vidaa/INSTALL-VIDAA-ADVANCED.md`, experimental and at your own risk.
 - **Hide the Home app bar** (`homeWidgets.apps`, #181, thanks @AGA-Imports).
 - **Apps without a TV banner show their icon** on the Home row, with their name under it (#184, thanks @ballrune).
 

@@ -34,11 +34,12 @@ changes nothing on the TV: **your Omarchy PC serves the app, and the TV's own br
 - No "Update via PC": open the new package with `--tv-app` instead.
 - The VIDAA Home tile does not work; use the browser bookmark.
 
-## Not documented here, on purpose
+## On the TV itself (advanced, experimental)
 
-Issue #179 also describes a way to install the app on the TV itself by changing a service of the TV's firmware and
-opening a root shell. OmarchyTV does not document, support or recommend it: it modifies the firmware, opens the TV
-to the network, and a Hisense update can break it. If you try it, it is at your own risk.
+To have OmarchyTV on the TV without the PC, the community method from #179 is in
+[INSTALL-VIDAA-ADVANCED.md](INSTALL-VIDAA-ADVANCED.md). It changes a service of the TV's firmware and opens a root
+shell, so it is **unsupported and at your own risk**, and the two files it needs come from the contributor (#179), not
+from this repository. Prefer the browser way above.
 
 ## For contributors
 
