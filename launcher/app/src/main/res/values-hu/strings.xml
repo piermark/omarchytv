@@ -675,4 +675,21 @@
     <string name="newyear_row">Újévi visszaszámlálás</string>
     <string name="newyear_to">%1$d-ig</string>
     <string name="newyear_happy">Boldog %1$d-at!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: az év összefoglalójának gyűjtése</string>
+    <string name="wrapped_title">A %1$d-as éved az OmarchyTV-n</string>
+    <string name="wrapped_tv">Idén ennyit néztél</string>
+    <string name="wrapped_tv_sub">óra alkalmazás a tévén</string>
+    <string name="wrapped_top_app">A kedvenc alkalmazásod</string>
+    <string name="wrapped_hours">%1$d óra</string>
+    <string name="wrapped_top5">A top 5-öd</string>
+    <string name="wrapped_pulse">óra képernyővédő</string>
+    <string name="wrapped_theme">A témád</string>
+    <string name="wrapped_days">%1$d nap a képernyőn</string>
+    <string name="wrapped_casts">%1$d küldés a PC-ről</string>
+    <string name="wrapped_radio">%1$d dal a Radiomarchyn</string>
+    <string name="wrapped_questions">%1$d kérdés az ügynökeidtől</string>
+    <string name="wrapped_empty">Még kevés adat: adj az OmarchyTV-nek használati hozzáférést, és kapcsold be a Wrappedet a Beállítások › Képernyővédő alatt.</string>
+    <string name="wrapped_since">számolva %1$s óta</string>
+    <string name="wrapped_end">Köszönjük ezt az évet. Fotózd le és oszd meg!</string>
 </resources>

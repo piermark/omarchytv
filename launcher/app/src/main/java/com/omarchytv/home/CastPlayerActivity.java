@@ -133,6 +133,7 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
             finish();
             return;
         }
+        Wrapped.add(this, "casts", 1);   // v2.24 Wrapped (counts only with that setting on)
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000 | (t.bgDarker & 0xFFFFFF));
         video = new SurfaceView(this);

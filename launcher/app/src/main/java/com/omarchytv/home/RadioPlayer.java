@@ -284,6 +284,7 @@ final class RadioPlayer {
         RadioCatalog.Track t = current();
         if (t == null) return;
         error = "";
+        if (fromMs == 0) Wrapped.add(app, "radio", 1);   // v2.24 Wrapped (counts only with that setting on)
         ExoPlayer p = player();
         bands.startAt(fromMs * 1000);
         p.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(t.url)).setMediaId(t.url).build(), Math.max(0, fromMs));

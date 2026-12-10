@@ -675,4 +675,21 @@
     <string name="newyear_row">Yılbaşı geri sayımı</string>
     <string name="newyear_to">%1$d yılına</string>
     <string name="newyear_happy">Mutlu %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: yılın özetini tut</string>
+    <string name="wrapped_title">OmarchyTV ile %1$d yılın</string>
+    <string name="wrapped_tv">Bu yıl izledin</string>
+    <string name="wrapped_tv_sub">saat TV\'de uygulama</string>
+    <string name="wrapped_top_app">En sevdiğin uygulama</string>
+    <string name="wrapped_hours">%1$d saat</string>
+    <string name="wrapped_top5">İlk 5\'in</string>
+    <string name="wrapped_pulse">saat ekran koruyucu</string>
+    <string name="wrapped_theme">Temanın</string>
+    <string name="wrapped_days">%1$d gün ekranda</string>
+    <string name="wrapped_casts">PC\'den %1$d yayın</string>
+    <string name="wrapped_radio">Radiomarchy\'de %1$d şarkı</string>
+    <string name="wrapped_questions">Ajanlarından %1$d soru</string>
+    <string name="wrapped_empty">Henüz az veri var: OmarchyTV\'ye kullanım erişimi ver ve Ayarlar › Ekran koruyucu\'dan Wrapped\'i aç.</string>
+    <string name="wrapped_since">%1$s tarihinden beri</string>
+    <string name="wrapped_end">Bu yıl için teşekkürler. Bir fotoğraf çek ve paylaş!</string>
 </resources>

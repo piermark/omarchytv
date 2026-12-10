@@ -675,4 +675,21 @@
     <string name="newyear_row">Uudenvuoden lähtölaskenta</string>
     <string name="newyear_to">vuoteen %1$d</string>
     <string name="newyear_happy">Hyvää vuotta %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: pidä vuoden yhteenveto</string>
+    <string name="wrapped_title">Sinun vuotesi %1$d OmarchyTV:ssä</string>
+    <string name="wrapped_tv">Tänä vuonna katsoit</string>
+    <string name="wrapped_tv_sub">tuntia sovelluksia televisiossa</string>
+    <string name="wrapped_top_app">Lempisovelluksesi</string>
+    <string name="wrapped_hours">%1$d tuntia</string>
+    <string name="wrapped_top5">Sinun top 5</string>
+    <string name="wrapped_pulse">tuntia näytönsäästäjää</string>
+    <string name="wrapped_theme">Teemasi</string>
+    <string name="wrapped_days">%1$d päivää näytöllä</string>
+    <string name="wrapped_casts">%1$d suoratoistoa PC:ltä</string>
+    <string name="wrapped_radio">%1$d kappaletta Radiomarchyssa</string>
+    <string name="wrapped_questions">%1$d kysymystä agenteiltasi</string>
+    <string name="wrapped_empty">Vielä vähän näytettävää: anna OmarchyTV:lle käyttöoikeus ja ota Wrapped käyttöön kohdassa Asetukset › Näytönsäästäjä.</string>
+    <string name="wrapped_since">laskettu %1$s alkaen</string>
+    <string name="wrapped_end">Kiitos tästä vuodesta. Ota kuva ja jaa se!</string>
 </resources>

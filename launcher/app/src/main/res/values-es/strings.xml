@@ -675,4 +675,21 @@
     <string name="newyear_row">Cuenta atrás de Año Nuevo</string>
     <string name="newyear_to">para %1$d</string>
     <string name="newyear_happy">¡Feliz %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: guardar el resumen del año</string>
+    <string name="wrapped_title">Tu %1$d en OmarchyTV</string>
+    <string name="wrapped_tv">Este año has visto</string>
+    <string name="wrapped_tv_sub">horas de apps en la TV</string>
+    <string name="wrapped_top_app">Tu app favorita</string>
+    <string name="wrapped_hours">%1$d horas</string>
+    <string name="wrapped_top5">Tu top 5</string>
+    <string name="wrapped_pulse">horas de salvapantallas</string>
+    <string name="wrapped_theme">Tu tema</string>
+    <string name="wrapped_days">%1$d días en pantalla</string>
+    <string name="wrapped_casts">%1$d envíos desde el PC</string>
+    <string name="wrapped_radio">%1$d canciones en Radiomarchy</string>
+    <string name="wrapped_questions">%1$d preguntas de tus agentes</string>
+    <string name="wrapped_empty">Aún poco que mostrar: da a OmarchyTV acceso de uso y activa Wrapped en Ajustes › Salvapantallas.</string>
+    <string name="wrapped_since">contado desde %1$s</string>
+    <string name="wrapped_end">Gracias por este año. ¡Haz una foto y compártela!</string>
 </resources>

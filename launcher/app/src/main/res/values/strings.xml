@@ -728,4 +728,21 @@
     <string name="newyear_row">New Year countdown</string>
     <string name="newyear_to">to %1$d</string>
     <string name="newyear_happy">Happy %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: keep this year\'s summary</string>
+    <string name="wrapped_title">Your %1$d on OmarchyTV</string>
+    <string name="wrapped_tv">This year you watched</string>
+    <string name="wrapped_tv_sub">hours of apps on the TV</string>
+    <string name="wrapped_top_app">Your favourite app</string>
+    <string name="wrapped_hours">%1$d hours</string>
+    <string name="wrapped_top5">Your top 5</string>
+    <string name="wrapped_pulse">hours of screensaver on the screen</string>
+    <string name="wrapped_theme">Your theme</string>
+    <string name="wrapped_days">%1$d days on screen</string>
+    <string name="wrapped_casts">%1$d casts from the PC</string>
+    <string name="wrapped_radio">%1$d songs on Radiomarchy</string>
+    <string name="wrapped_questions">%1$d questions from your agents</string>
+    <string name="wrapped_empty">Not much to show yet: give OmarchyTV usage access, and turn on Wrapped in Settings › Screensaver.</string>
+    <string name="wrapped_since">counted since %1$s</string>
+    <string name="wrapped_end">Thanks for this year. Take a photo and share it!</string>
 </resources>

@@ -675,4 +675,21 @@
     <string name="newyear_row">Odliczanie do Nowego Roku</string>
     <string name="newyear_to">do %1$d</string>
     <string name="newyear_happy">Szczęśliwego %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: zapisuj podsumowanie roku</string>
+    <string name="wrapped_title">Twój rok %1$d z OmarchyTV</string>
+    <string name="wrapped_tv">W tym roku oglądałeś</string>
+    <string name="wrapped_tv_sub">godzin aplikacji na telewizorze</string>
+    <string name="wrapped_top_app">Twoja ulubiona aplikacja</string>
+    <string name="wrapped_hours">%1$d godz.</string>
+    <string name="wrapped_top5">Twoja top 5</string>
+    <string name="wrapped_pulse">godzin wygaszacza ekranu</string>
+    <string name="wrapped_theme">Twój motyw</string>
+    <string name="wrapped_days">%1$d dni na ekranie</string>
+    <string name="wrapped_casts">%1$d przesłań z PC</string>
+    <string name="wrapped_radio">%1$d utworów w Radiomarchy</string>
+    <string name="wrapped_questions">%1$d pytań od twoich agentów</string>
+    <string name="wrapped_empty">Jeszcze mało danych: daj OmarchyTV dostęp do użycia i włącz Wrapped w Ustawienia › Wygaszacz.</string>
+    <string name="wrapped_since">liczone od %1$s</string>
+    <string name="wrapped_end">Dzięki za ten rok. Zrób zdjęcie i udostępnij!</string>
 </resources>

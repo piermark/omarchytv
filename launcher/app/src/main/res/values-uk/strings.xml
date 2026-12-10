@@ -675,4 +675,21 @@
     <string name="newyear_row">Новорічний зворотний відлік</string>
     <string name="newyear_to">до %1$d</string>
     <string name="newyear_happy">З %1$d роком!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: зберігати підсумок року</string>
+    <string name="wrapped_title">Твій %1$d з OmarchyTV</string>
+    <string name="wrapped_tv">Цього року ти дивився</string>
+    <string name="wrapped_tv_sub">годин застосунків на телевізорі</string>
+    <string name="wrapped_top_app">Твій улюблений застосунок</string>
+    <string name="wrapped_hours">%1$d год</string>
+    <string name="wrapped_top5">Твоя топ-5</string>
+    <string name="wrapped_pulse">годин заставки</string>
+    <string name="wrapped_theme">Твоя тема</string>
+    <string name="wrapped_days">%1$d днів на екрані</string>
+    <string name="wrapped_casts">%1$d трансляцій з ПК</string>
+    <string name="wrapped_radio">%1$d пісень на Radiomarchy</string>
+    <string name="wrapped_questions">%1$d питань від твоїх агентів</string>
+    <string name="wrapped_empty">Поки мало даних: дай OmarchyTV доступ до використання та увімкни Wrapped у Налаштування › Заставка.</string>
+    <string name="wrapped_since">з %1$s</string>
+    <string name="wrapped_end">Дякуємо за цей рік. Зроби фото й поділися!</string>
 </resources>

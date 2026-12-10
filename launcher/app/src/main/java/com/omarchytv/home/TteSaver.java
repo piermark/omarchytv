@@ -253,8 +253,13 @@ final class TteSaver {
         return root;
     }
 
+    private long startedAt;
+    private boolean startedPulse;
+
     void start() {
         stopped = false;
+        startedAt = android.os.SystemClock.elapsedRealtime();   // v2.24 Wrapped: screensaver and Pulse time
+        startedPulse = "pulse".equals(LauncherConfig.get(ctx).screensaverArt);
         logEnv();
         if (web == null) {
             toNative("nessuna WebView");
@@ -448,6 +453,12 @@ final class TteSaver {
     }
 
     void stop() {
+        if (!stopped && startedAt > 0) {
+            long ms = android.os.SystemClock.elapsedRealtime() - startedAt;
+            Wrapped.add(ctx, "saverMs", ms);
+            if (startedPulse) Wrapped.add(ctx, "pulseMs", ms);
+            startedAt = 0;
+        }
         stopped = true;
         h.removeCallbacksAndMessages(null);
         if (web != null) {

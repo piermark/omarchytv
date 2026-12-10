@@ -1730,6 +1730,34 @@ def cmd_newyear(a, cfg):
     return 0
 
 
+def cmd_wrapped(a, cfg):
+    """v2.24 OmarchyTV Wrapped: print the TV's summary, show it on the TV, or save a share card (PNG)."""
+    from . import wrapped
+    c = _client(cfg)
+    if a.action == "show":
+        c.request("POST", "/v1/wrapped/show")
+        print("Wrapped is on the TV (Right/OK: next, BACK: close)")
+        return 0
+    s = c.request("GET", "/v1/wrapped")
+    if not s:
+        print("this TV has no Wrapped yet (launcher 2.24)")
+        return 1
+    if a.action == "card":
+        out = Path(a.file or f"~/Pictures/omarchytv-wrapped-{s.get('year', '')}.png").expanduser()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        print(f"saved {wrapped.card(s, theme.current_palette(), out)}")
+        return 0
+    if a.json:
+        print(json.dumps(s, indent=2, ensure_ascii=False))
+        return 0
+    print("\n".join(wrapped.lines(s)))
+    if not s.get("usage"):
+        print("(no app hours: give OmarchyTV usage access on the TV)")
+    if not s.get("recording"):
+        print("(no Pulse, themes or casts yet: on the TV, Settings > Screensaver > Wrapped: keep this year's summary)")
+    return 0
+
+
 def cmd_offline(a, cfg):
     """v2.24: on | off | status. On: omarchy-link reaches nothing outside the house; only local AI models answer."""
     if a.action in ("on", "off"):
@@ -1854,6 +1882,11 @@ def main(argv=None) -> int:
     s.add_argument("action", nargs="?", choices=["on", "off", "status", "test"], default="status")
     s.add_argument("seconds", nargs="?")
     s.set_defaults(fn=cmd_newyear)
+    s = sub.add_parser("wrapped", help="OmarchyTV Wrapped: the year's summary (computed on the TV): print | show | card [FILE]")
+    s.add_argument("action", nargs="?", choices=["print", "show", "card"], default="print")
+    s.add_argument("file", nargs="?")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_wrapped)
     s = sub.add_parser("offline", help="offline mode: no internet for omarchy-link, local AI only: on | off | status")
     s.add_argument("action", nargs="?", choices=["on", "off", "status"], default="status")
     s.set_defaults(fn=cmd_offline)

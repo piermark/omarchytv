@@ -679,4 +679,21 @@
     <string name="newyear_row">Silvester-Countdown</string>
     <string name="newyear_to">bis %1$d</string>
     <string name="newyear_happy">Frohes %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: Jahresrückblick mitzählen</string>
+    <string name="wrapped_title">Dein %1$d mit OmarchyTV</string>
+    <string name="wrapped_tv">Dieses Jahr hast du geschaut</string>
+    <string name="wrapped_tv_sub">Stunden Apps auf dem TV</string>
+    <string name="wrapped_top_app">Deine Lieblings-App</string>
+    <string name="wrapped_hours">%1$d Stunden</string>
+    <string name="wrapped_top5">Deine Top 5</string>
+    <string name="wrapped_pulse">Stunden Bildschirmschoner</string>
+    <string name="wrapped_theme">Dein Theme</string>
+    <string name="wrapped_days">%1$d Tage auf dem Bildschirm</string>
+    <string name="wrapped_casts">%1$d Casts vom PC</string>
+    <string name="wrapped_radio">%1$d Songs auf Radiomarchy</string>
+    <string name="wrapped_questions">%1$d Fragen deiner Agenten</string>
+    <string name="wrapped_empty">Noch wenig zu zeigen: gib OmarchyTV Nutzungszugriff und schalte Wrapped unter Einstellungen › Bildschirmschoner ein.</string>
+    <string name="wrapped_since">gezählt seit %1$s</string>
+    <string name="wrapped_end">Danke für dieses Jahr. Mach ein Foto und teil es!</string>
 </resources>

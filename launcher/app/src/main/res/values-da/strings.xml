@@ -675,4 +675,21 @@
     <string name="newyear_row">Nytårsnedtælling</string>
     <string name="newyear_to">til %1$d</string>
     <string name="newyear_happy">Godt nytår %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: gem årets opsummering</string>
+    <string name="wrapped_title">Dit %1$d med OmarchyTV</string>
+    <string name="wrapped_tv">I år så du</string>
+    <string name="wrapped_tv_sub">timers apps på tv\'et</string>
+    <string name="wrapped_top_app">Din yndlingsapp</string>
+    <string name="wrapped_hours">%1$d timer</string>
+    <string name="wrapped_top5">Din top 5</string>
+    <string name="wrapped_pulse">timers pauseskærm</string>
+    <string name="wrapped_theme">Dit tema</string>
+    <string name="wrapped_days">%1$d dage på skærmen</string>
+    <string name="wrapped_casts">%1$d cast fra pc\'en</string>
+    <string name="wrapped_radio">%1$d sange på Radiomarchy</string>
+    <string name="wrapped_questions">%1$d spørgsmål fra dine agenter</string>
+    <string name="wrapped_empty">Ikke meget endnu: giv OmarchyTV brugsadgang, og slå Wrapped til under Indstillinger › Pauseskærm.</string>
+    <string name="wrapped_since">talt siden %1$s</string>
+    <string name="wrapped_end">Tak for i år. Tag et billede og del det!</string>
 </resources>

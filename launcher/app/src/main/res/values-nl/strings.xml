@@ -675,4 +675,21 @@
     <string name="newyear_row">Oud-en-nieuw-aftelling</string>
     <string name="newyear_to">tot %1$d</string>
     <string name="newyear_happy">Gelukkig %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: jaaroverzicht bijhouden</string>
+    <string name="wrapped_title">Jouw %1$d op OmarchyTV</string>
+    <string name="wrapped_tv">Dit jaar keek je</string>
+    <string name="wrapped_tv_sub">uur aan apps op de tv</string>
+    <string name="wrapped_top_app">Je favoriete app</string>
+    <string name="wrapped_hours">%1$d uur</string>
+    <string name="wrapped_top5">Jouw top 5</string>
+    <string name="wrapped_pulse">uur schermbeveiliging</string>
+    <string name="wrapped_theme">Jouw thema</string>
+    <string name="wrapped_days">%1$d dagen op het scherm</string>
+    <string name="wrapped_casts">%1$d casts vanaf de pc</string>
+    <string name="wrapped_radio">%1$d nummers op Radiomarchy</string>
+    <string name="wrapped_questions">%1$d vragen van je agents</string>
+    <string name="wrapped_empty">Nog weinig te zien: geef OmarchyTV gebruikstoegang en zet Wrapped aan in Instellingen › Schermbeveiliging.</string>
+    <string name="wrapped_since">geteld sinds %1$s</string>
+    <string name="wrapped_end">Bedankt voor dit jaar. Maak een foto en deel hem!</string>
 </resources>

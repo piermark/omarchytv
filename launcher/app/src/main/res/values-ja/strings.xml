@@ -675,4 +675,21 @@
     <string name="newyear_row">年越しカウントダウン</string>
     <string name="newyear_to">%1$d まで</string>
     <string name="newyear_happy">%1$d 年あけましておめでとう！</string>
+    <string name="wrapped_row">OmarchyTV 年間まとめ</string>
+    <string name="wrapped_keep_row">年間まとめ：今年の記録を残す</string>
+    <string name="wrapped_title">OmarchyTV で過ごした %1$d 年</string>
+    <string name="wrapped_tv">今年あなたが観たのは</string>
+    <string name="wrapped_tv_sub">時間、テレビでアプリを</string>
+    <string name="wrapped_top_app">いちばん使ったアプリ</string>
+    <string name="wrapped_hours">%1$d 時間</string>
+    <string name="wrapped_top5">トップ 5</string>
+    <string name="wrapped_pulse">時間のスクリーンセーバー</string>
+    <string name="wrapped_theme">あなたのテーマ</string>
+    <string name="wrapped_days">画面に %1$d 日</string>
+    <string name="wrapped_casts">PC からのキャスト %1$d 回</string>
+    <string name="wrapped_radio">Radiomarchy で %1$d 曲</string>
+    <string name="wrapped_questions">エージェントからの質問 %1$d 件</string>
+    <string name="wrapped_empty">まだデータがわずかです：OmarchyTV に使用状況へのアクセスを許可し、設定 › スクリーンセーバー で年間まとめをオンにしてください。</string>
+    <string name="wrapped_since">%1$s から集計</string>
+    <string name="wrapped_end">今年もありがとう。写真を撮ってシェアしよう！</string>
 </resources>

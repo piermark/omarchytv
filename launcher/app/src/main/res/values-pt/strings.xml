@@ -675,4 +675,21 @@
     <string name="newyear_row">Contagem decrescente de Ano Novo</string>
     <string name="newyear_to">para %1$d</string>
     <string name="newyear_happy">Feliz %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: guardar o resumo do ano</string>
+    <string name="wrapped_title">O teu %1$d no OmarchyTV</string>
+    <string name="wrapped_tv">Este ano viste</string>
+    <string name="wrapped_tv_sub">horas de apps na TV</string>
+    <string name="wrapped_top_app">A tua app preferida</string>
+    <string name="wrapped_hours">%1$d horas</string>
+    <string name="wrapped_top5">O teu top 5</string>
+    <string name="wrapped_pulse">horas de proteção de ecrã</string>
+    <string name="wrapped_theme">O teu tema</string>
+    <string name="wrapped_days">%1$d dias no ecrã</string>
+    <string name="wrapped_casts">%1$d envios do PC</string>
+    <string name="wrapped_radio">%1$d músicas no Radiomarchy</string>
+    <string name="wrapped_questions">%1$d perguntas dos teus agentes</string>
+    <string name="wrapped_empty">Ainda pouco para mostrar: dá ao OmarchyTV acesso de utilização e ativa o Wrapped em Definições › Proteção de ecrã.</string>
+    <string name="wrapped_since">contado desde %1$s</string>
+    <string name="wrapped_end">Obrigado por este ano. Tira uma foto e partilha!</string>
 </resources>

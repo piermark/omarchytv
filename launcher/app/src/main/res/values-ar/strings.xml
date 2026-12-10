@@ -675,4 +675,21 @@
     <string name="newyear_row">العد التنازلي لرأس السنة</string>
     <string name="newyear_to">حتى %1$d</string>
     <string name="newyear_happy">سنة %1$d سعيدة!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: احتفظ بملخص السنة</string>
+    <string name="wrapped_title">عامك %1$d على OmarchyTV</string>
+    <string name="wrapped_tv">هذا العام شاهدت</string>
+    <string name="wrapped_tv_sub">ساعات من التطبيقات على التلفاز</string>
+    <string name="wrapped_top_app">تطبيقك المفضل</string>
+    <string name="wrapped_hours">%1$d ساعة</string>
+    <string name="wrapped_top5">أفضل 5 لديك</string>
+    <string name="wrapped_pulse">ساعات من شاشة التوقف</string>
+    <string name="wrapped_theme">سمتك</string>
+    <string name="wrapped_days">%1$d يومًا على الشاشة</string>
+    <string name="wrapped_casts">%1$d بثًا من الحاسوب</string>
+    <string name="wrapped_radio">%1$d أغنية على Radiomarchy</string>
+    <string name="wrapped_questions">%1$d سؤالًا من وكلائك</string>
+    <string name="wrapped_empty">لا يوجد الكثير بعد: امنح OmarchyTV صلاحية الاستخدام وفعّل Wrapped من الإعدادات › شاشة التوقف.</string>
+    <string name="wrapped_since">منذ %1$s</string>
+    <string name="wrapped_end">شكرًا على هذا العام. التقط صورة وشاركها!</string>
 </resources>

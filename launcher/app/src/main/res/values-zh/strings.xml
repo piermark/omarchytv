@@ -675,4 +675,21 @@
     <string name="newyear_row">新年倒计时</string>
     <string name="newyear_to">距离 %1$d</string>
     <string name="newyear_happy">%1$d 新年快乐！</string>
+    <string name="wrapped_row">OmarchyTV 年度回顾</string>
+    <string name="wrapped_keep_row">年度回顾：记录今年的数据</string>
+    <string name="wrapped_title">你在 OmarchyTV 的 %1$d 年</string>
+    <string name="wrapped_tv">今年你看了</string>
+    <string name="wrapped_tv_sub">小时的电视应用</string>
+    <string name="wrapped_top_app">你最爱的应用</string>
+    <string name="wrapped_hours">%1$d 小时</string>
+    <string name="wrapped_top5">你的前五名</string>
+    <string name="wrapped_pulse">小时的屏保</string>
+    <string name="wrapped_theme">你的主题</string>
+    <string name="wrapped_days">在屏幕上 %1$d 天</string>
+    <string name="wrapped_casts">从电脑投放 %1$d 次</string>
+    <string name="wrapped_radio">在 Radiomarchy 播放 %1$d 首歌</string>
+    <string name="wrapped_questions">来自智能体的 %1$d 个问题</string>
+    <string name="wrapped_empty">暂时没什么可看：给 OmarchyTV 使用情况访问权限，并在 设置 › 屏保 中打开年度回顾。</string>
+    <string name="wrapped_since">自 %1$s 起统计</string>
+    <string name="wrapped_end">感谢这一年。拍张照分享吧！</string>
 </resources>

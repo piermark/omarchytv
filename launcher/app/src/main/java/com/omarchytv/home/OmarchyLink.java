@@ -178,6 +178,8 @@ public final class OmarchyLink implements LinkServer.Host {
 
     static void setHomeVisible(boolean v) {
         homeVisible = v;
+        OmarchyLink r = runtime;
+        if (v && r != null && r.app != null) Wrapped.theme(r.app);   // v2.24 Wrapped: the theme of the day
         statusChanged();
         if (v) LiveCorner.homeBack();   // v2.22 AI LIVE in the corner: off on the Home; a question left there opens now
         else LiveCorner.refresh();
@@ -1541,6 +1543,23 @@ public final class OmarchyLink implements LinkServer.Host {
     }
 
     @Override
+    public JSONObject wrapped() {
+        return Wrapped.summary(app);
+    }
+
+    @Override
+    public boolean showWrapped() {
+        main.post(() -> {
+            try {
+                app.startActivity(WrappedActivity.intent(app));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "wrapped: " + e);
+            }
+        });
+        return true;
+    }
+
+    @Override
     public boolean newYear(long inMs) {
         main.post(() -> NewYear.show(app, inMs));
         return true;
@@ -1574,6 +1593,7 @@ public final class OmarchyLink implements LinkServer.Host {
     @Override
     public String askUser(String id, String from, String question, java.util.List<String> choices, long deadlineMs, String detail, String risk) {
         if (!LauncherConfig.get(app).agentAlert) return "ask_off";
+        Wrapped.add(app, "questions", 1);   // v2.24 Wrapped (counts only with that setting on)
         String msg = app.getString(R.string.agent_note, from, question);
         main.post(() -> {
             try {

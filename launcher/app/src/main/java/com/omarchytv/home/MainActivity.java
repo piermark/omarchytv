@@ -3626,6 +3626,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             OmarchyLink.livingPrefs();
             return true;
         });
+        // v2.24 OmarchyTV Wrapped: open it, and keep this year's own counters (off by default)
+        p.add(str(R.string.wrapped_row), null, r -> {
+            startActivity(WrappedActivity.intent(this));
+            return false;
+        });
+        p.add(str(R.string.wrapped_keep_row), str(cfg.wrapped ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).wrapped;
+            builtWith = LauncherConfig.update(this, j -> j.put("wrapped", n));
+            r.setValue(str(n ? R.string.on : R.string.off));
+            return true;
+        });
         // v2.24 New Year countdown (off by default)
         p.add(str(R.string.newyear_row), str(cfg.newYear ? R.string.on : R.string.off), r -> {
             boolean n = !LauncherConfig.get(this).newYear;

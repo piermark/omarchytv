@@ -675,4 +675,21 @@
     <string name="newyear_row">Novoroční odpočet</string>
     <string name="newyear_to">do roku %1$d</string>
     <string name="newyear_happy">Šťastný rok %1$d!</string>
+    <string name="wrapped_row">OmarchyTV Wrapped</string>
+    <string name="wrapped_keep_row">Wrapped: ukládat shrnutí roku</string>
+    <string name="wrapped_title">Tvůj rok %1$d s OmarchyTV</string>
+    <string name="wrapped_tv">Letos jsi sledoval</string>
+    <string name="wrapped_tv_sub">hodin aplikací na televizi</string>
+    <string name="wrapped_top_app">Tvoje oblíbená aplikace</string>
+    <string name="wrapped_hours">%1$d hodin</string>
+    <string name="wrapped_top5">Tvoje top 5</string>
+    <string name="wrapped_pulse">hodin spořiče obrazovky</string>
+    <string name="wrapped_theme">Tvůj motiv</string>
+    <string name="wrapped_days">%1$d dní na obrazovce</string>
+    <string name="wrapped_casts">%1$d odeslání z PC</string>
+    <string name="wrapped_radio">%1$d skladeb na Radiomarchy</string>
+    <string name="wrapped_questions">%1$d otázek od tvých agentů</string>
+    <string name="wrapped_empty">Zatím málo dat: dej OmarchyTV přístup k využití a zapni Wrapped v Nastavení › Spořič.</string>
+    <string name="wrapped_since">počítáno od %1$s</string>
+    <string name="wrapped_end">Díky za tento rok. Vyfoť to a sdílej!</string>
 </resources>
