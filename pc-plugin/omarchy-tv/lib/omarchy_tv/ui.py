@@ -2,7 +2,7 @@
 
 Menu order: omarchy-menu-select (Omarchy 4.5+, the Quickshell menu) > walker --dmenu (older Omarchy) > gum > plain.
 """
-import os, re, shutil, subprocess
+import os, re, shutil, subprocess, sys
 from .i18n import t
 from pathlib import Path
 
@@ -100,8 +100,9 @@ def confirm(prompt: str) -> bool:
 
 
 def say(msg: str):
-    if shutil.which("gum"):
-        subprocess.run(["gum", "style", "--foreground", colors()["accent"], msg])
+    if sys.stdout.isatty() and shutil.which("gum"):
+        # Follow redirect_stdout even when MCP's stderr is itself a terminal.
+        subprocess.run(["gum", "style", "--foreground", colors()["accent"], msg], stdout=sys.stdout)
     else:
         print(msg)
 

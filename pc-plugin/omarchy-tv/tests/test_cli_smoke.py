@@ -10,11 +10,16 @@ from pathlib import Path
 BIN = Path(__file__).resolve().parents[1] / "bin" / "omarchy-tv"
 
 
-def run(args, stdin="", timeout=30):
-    home = tempfile.mkdtemp()
-    env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=os.path.join(home, ".config"), XDG_STATE_HOME=os.path.join(home, ".state"),
-               PATH="/usr/bin:/bin")
-    return subprocess.run([sys.executable, str(BIN)] + args, input=stdin, capture_output=True, text=True, timeout=timeout, env=env)
+def run(args, stdin="", timeout=30, with_gum=False):
+    with tempfile.TemporaryDirectory() as home:
+        env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=os.path.join(home, ".config"), XDG_STATE_HOME=os.path.join(home, ".state"),
+                   PATH="/usr/bin:/bin")
+        if with_gum:
+            gum = Path(home) / "gum"
+            gum.write_text("#!/bin/sh\necho unexpected-gum-output\n")
+            gum.chmod(0o755)
+            env["PATH"] = home + os.pathsep + env["PATH"]
+        return subprocess.run([sys.executable, str(BIN)] + args, input=stdin, capture_output=True, text=True, timeout=timeout, env=env)
 
 
 class CliSmokeTest(unittest.TestCase):
@@ -28,7 +33,7 @@ class CliSmokeTest(unittest.TestCase):
                  {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
                  {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "tv_status", "arguments": {}}}]
         for extra in ([], ["--bridge"], ["--scope", "notify"]):
-            r = run(["mcp", "--stdio"] + extra, "\n".join(json.dumps(x) for x in lines) + "\n")
+            r = run(["mcp", "--stdio"] + extra, "\n".join(json.dumps(x) for x in lines) + "\n", with_gum=True)
             self.assertNoTraceback(r)
             out = [json.loads(l) for l in r.stdout.splitlines()]   # stdout carries JSON only
             self.assertEqual([o["id"] for o in out], [1, 2, 3])
