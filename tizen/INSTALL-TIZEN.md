@@ -133,7 +133,7 @@ When sideloading on an older Samsung TV (Tizen 4.0, e.g. The Frame / KANT-M2, sd
 
 ### 1. Hardware DUID — always read it dynamically
 
-The distributor certificate's X.509 SAN must contain `URN:tizen:deviceid=<DUID>` matching the TV's **hardware DUID** from `0 getduid` (e.g. `P7CJ72JNXESCA`). Never use a UPnP or SmartThings UUID (e.g. `uuid:0a173418-...`) — the TV rejects every signature with `<-4>` "Invalid signature. Signed with wrong key" regardless of how valid the certificate chain is.
+The distributor certificate's X.509 SAN must contain `URN:tizen:deviceid=<DUID>` matching the TV's **hardware DUID** from `0 getduid`. Replace `<DUID>` with the exact value that command prints for your TV — never reuse a device ID from another TV or an example. Never use a UPnP or SmartThings UUID instead — the TV rejects every signature with `<-4>` "Invalid signature. Signed with wrong key" regardless of how valid the certificate chain is.
 
 ```bash
 sdb shell '0 getduid'   # -> the real hardware DUID
@@ -153,7 +153,7 @@ Author and distributor certificates must come from the **same** RSA-2048 key pai
 
 ### 3. Manifest rules for Tizen 4.0
 
-- `package="..."` in `config.xml` must be **exactly 10 alphanumeric characters** (e.g. `OmarchyTV1`, `HelloW0000`). Shorter IDs cause `Parsing error [-19]` / `[118019]` with an empty `pkgid[]`.
+- `package="..."` in `config.xml` must be **exactly 10 alphanumeric characters** (e.g. `OmarchyTV0`, `HelloW0000`). Shorter IDs cause `Parsing error [-19]` / `[118019]` with an empty `pkgid[]`.
 - `required_version` must be at most `4.0` for a Tizen 4.0 target.
 
 ### 4. Install verb: `vd_appinstall`, not `appinstall`
@@ -163,7 +163,7 @@ On sdbd 2.2.31, always use `vd_appinstall` with the app ID and the remote path:
 ```bash
 # push device-profile.xml and the .wgt to /home/owner/share/tmp/sdk_tools/, then:
 sdb shell '0 vd_appinstall <AppID> /home/owner/share/tmp/sdk_tools/<file>.wgt'
-# e.g.: 0 vd_appinstall OmarchyTV1.OmarchyTV /home/owner/share/tmp/sdk_tools/OmarchyTV1.wgt
+# e.g.: 0 vd_appinstall OmarchyTV0.OmarchyTV /home/owner/share/tmp/sdk_tools/OmarchyTV0.wgt
 ```
 
 Success shows as `installing[...]` progressing to `100` followed by `install completed`.
