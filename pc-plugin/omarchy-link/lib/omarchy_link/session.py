@@ -89,6 +89,7 @@ class Session:
         self.last_fp = None
         self.agent_snap: dict | None = None    # internal (has session ids / cwd), never sent as is
         self.agent_sig = None
+        self.agent_snap_at = 0.0
         self.agent_sent = 0.0
         self.agent_put = 0.0
         self.agent_was_on = False
@@ -404,12 +405,16 @@ class Session:
                     self.widget_agent_sig = None
                     self.publish(agents={"enabled": False, "preview": False, "agents": [], "at": None})
                 continue
+            quiet = (not watching and self.agent_sig is not None and self.agent_snap is not None
+                     and not any(a["status"] in ("waiting", "running", "thinking") for a in self.agent_snap["agents"]))
+            if quiet and time.monotonic() - self.agent_snap_at < 3:
+                continue   # nothing active and nobody watching: look every 3 s, not every second
             try:
                 snap = agents.snapshot(self.cfg)
             except Exception as e:  # noqa: BLE001
                 self.log(f"agent monitor: {e}")
                 continue
-            self.agent_snap = snap
+            self.agent_snap, self.agent_snap_at = snap, time.monotonic()
             pub = agents.public(snap)
             sig = json.dumps([{k: v for k, v in a.items() if k != "elapsed"} for a in pub["agents"]] + [on],
                              sort_keys=True)
