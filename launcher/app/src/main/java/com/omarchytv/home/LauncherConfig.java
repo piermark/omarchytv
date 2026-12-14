@@ -667,6 +667,7 @@ final class LauncherConfig {
     /** Widget ids in bar order, e.g. "omarchy.clock". Parsed and kept for the plugin contract; see PLUGINS.md. */
     final List<String> widgets;
     final long sourceModified;
+    final boolean needsResumeMigrations;
 
     private static LauncherConfig cached;
 
@@ -1040,6 +1041,18 @@ final class LauncherConfig {
         }
         widgets = Collections.unmodifiableList(w);
         sourceModified = modified;
+        needsResumeMigrations = j == null || !j.optBoolean("pulseDefault215")
+                || !j.optBoolean("eyesWp221") || !j.optBoolean("fractalWp220");
+    }
+
+    /** Even an empty update syncs the file and discards the cached config. */
+    LauncherConfig migrateOnResume(Context c) {
+        if (!needsResumeMigrations) return this;
+        return update(c, j -> {
+            pulseDefault(j);
+            eyesWallpaperDefault(j);   // Marks the 2.20 fractals migration as done.
+            fractalWallpaperDefault(j);
+        });
     }
 
     /** True if {@code pkg} is hidden (matches exact package or legacy {@code pkg/activity} entries). */

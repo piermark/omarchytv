@@ -1235,7 +1235,8 @@ public final class LinkServer {
         a.pcId = pc.id;
         a.token = pc.token;
         a.nonce = f.get("nonce");
-        if (store.seen(pc.id, req.peer)) host.onPcsChanged(null);
+        boolean moved = store.seen(pc.id, req.peer);
+        if (moved) host.onPcsChanged(null);
         return a;
     }
 

@@ -1,7 +1,14 @@
 package com.omarchytv.home;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+
+import android.content.ComponentName;
+import android.content.ContextWrapper;
+import android.content.Intent;
 
 import org.junit.Test;
 
@@ -13,6 +20,46 @@ import java.util.regex.Pattern;
 
 /** Omarchy Link keep-alive: when it runs (a paired PC) and the manifest contract Android 14 enforces. */
 public class LinkBootTest {
+
+    private static final class App extends ContextWrapper {
+        int starts;
+
+        App() {
+            super(null);
+        }
+
+        @Override public ComponentName startService(Intent intent) {
+            starts++;
+            return null;
+        }
+
+        @Override public ComponentName startForegroundService(Intent intent) {
+            return startService(intent);
+        }
+    }
+
+    @Test
+    public void reconcileSkipsAPromotedServiceAndRetiresItOnUnpairOrDisable() {
+        App app = new App();
+        try {
+            LinkBoot.reconcileOnMain(app, true);
+            assertEquals(1, app.starts);
+            OmarchyLink.KeepAlive service = new OmarchyLink.KeepAlive();
+            LinkBoot.promoted = service;
+            LinkBoot.reconcileOnMain(app, true);
+            assertSame(service, LinkBoot.promoted);
+            assertEquals(1, app.starts);
+
+            LinkBoot.reconcileOnMain(app, false);
+            assertNull(LinkBoot.promoted);
+            LinkBoot.reconcileOnMain(app, false);
+            assertEquals(1, app.starts);
+            LinkBoot.reconcileOnMain(app, true);
+            assertEquals(2, app.starts);
+        } finally {
+            LinkBoot.promoted = null;
+        }
+    }
 
     private static String manifest() throws Exception {
         return new String(Files.readAllBytes(Paths.get("src/main/AndroidManifest.xml")), StandardCharsets.UTF_8);
