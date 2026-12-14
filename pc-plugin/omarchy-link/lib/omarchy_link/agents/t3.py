@@ -40,7 +40,7 @@ def read_t3(st: dict) -> list[dict]:
                 FROM orchestration_v2_projection_runs r
                 JOIN orchestration_v2_projection_threads t ON t.thread_id = r.thread_id
                 LEFT JOIN projection_projects p ON p.project_id = t.project_id
-                WHERE r.status IN ('preparing', 'queued', 'starting', 'running', 'waiting')
+                WHERE r.status IN ('queued', 'preparing', 'starting', 'running', 'waiting')
                   AND t.archived_at IS NULL AND t.deleted_at IS NULL
                 ORDER BY CASE r.status WHEN 'waiting' THEN 0 WHEN 'running' THEN 1 ELSE 2 END,
                          r.requested_at DESC
