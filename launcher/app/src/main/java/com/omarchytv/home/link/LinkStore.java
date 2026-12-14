@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongSupplier;
 
 /**
  * Link secrets in internal storage (getFilesDir()/link.json, PROTOCOL.md §8): the TV id, paired PCs with
@@ -19,8 +20,8 @@ import java.util.Map;
 public final class LinkStore {
 
     public static final int MAX_PCS = 8;
-    /** lastSeen/lastAddress are written to disk at most this often (they change on every request). */
-    private static final long PERSIST_SEEN_MS = 60_000L;
+    /** Only lastSeen is throttled. Address changes are saved immediately. */
+    private static final long PERSIST_SEEN_MS = 15 * 60_000L;
 
     public static final class Pc {
         public final String id;
@@ -41,6 +42,7 @@ public final class LinkStore {
     }
 
     private final File file;
+    private final LongSupplier clock;
     private final Map<String, Pc> pcs = new LinkedHashMap<>();
     private String tvId;
     private String wallpaperSha;
@@ -53,7 +55,12 @@ public final class LinkStore {
     }
 
     public LinkStore(File file) {
+        this(file, System::currentTimeMillis);
+    }
+
+    LinkStore(File file, LongSupplier clock) {
         this.file = file;
+        this.clock = clock;
         load();
         if (tvId == null || !tvId.matches("[0-9a-f]{32}")) {
             tvId = LinkCrypto.hex(LinkCrypto.randomBytes(16));
@@ -111,7 +118,7 @@ public final class LinkStore {
             tmp.setWritable(false, false);
             tmp.setWritable(true, true);
             if (!tmp.renameTo(file)) throw new java.io.IOException("rename");
-            savedAt = System.currentTimeMillis();
+            savedAt = clock.getAsLong();
         } catch (Exception ignored) {
         }
     }
@@ -133,7 +140,7 @@ public final class LinkStore {
     }
 
     public synchronized void put(String id, String name, byte[] token, String address) {
-        long now = System.currentTimeMillis() / 1000;
+        long now = clock.getAsLong() / 1000;
         pcs.remove(id);
         pcs.put(id, new Pc(id, name, token, now, now, address));
         save();
@@ -145,18 +152,16 @@ public final class LinkStore {
         return had;
     }
 
-    /** Records a verified request; returns true when it was persisted (so link.pcs may be refreshed). */
+    /** Records a verified request. Only a change of address needs a public link.pcs refresh. */
     public synchronized boolean seen(String id, String address) {
         Pc pc = pcs.get(id);
         if (pc == null) return false;
-        pc.lastSeen = System.currentTimeMillis() / 1000;
+        long now = clock.getAsLong();
+        pc.lastSeen = now / 1000;
         boolean moved = address != null && !address.equals(pc.lastAddress);
-        pc.lastAddress = address;
-        if (moved || System.currentTimeMillis() - savedAt > PERSIST_SEEN_MS) {
-            save();
-            return true;
-        }
-        return false;
+        if (moved) pc.lastAddress = address;
+        if (moved || now - savedAt >= PERSIST_SEEN_MS) save();
+        return moved;
     }
 
     public synchronized String wallpaperSha() {

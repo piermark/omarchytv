@@ -1042,11 +1042,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         if (ShiftWake.dueOnHome(this)) startActivity(ShiftActivity.intent(this, false));   // v2.22 the night shift's morning
         if (ShiftWake.briefingDue(this)) startActivity(LiveActivity.intent(this, LiveActivity.BRIEFING));   // on top: the briefing first
         // migrations first, then the wallpaper layers: a first launch must not attach OmaFire/fractals to the old default
-        LauncherConfig.update(this, j -> {
-            LauncherConfig.pulseDefault(j);
-            LauncherConfig.eyesWallpaperDefault(j);     // v2.21 first: it marks the 2.20 fractals migration as done
-            LauncherConfig.fractalWallpaperDefault(j);
-        });
+        LauncherConfig cfg = LauncherConfig.get(this).migrateOnResume(this);
         OmaFireLayer.onResume(this, findViewById(R.id.wallpaper));   // v2.14 OmaFire animated wallpaper   // "wake" mode: replay after the screen came on
         FractalLayer.onResume(this, findViewById(R.id.wallpaper));  // v2.20 Radiomarchy fractals wallpaper
         RadioPlayer rp = RadioPlayer.peek();
@@ -1055,7 +1051,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         OmarchyLink.sweepCasts(this);   // 24 h cleanup of cast uploads (no-op when nothing was ever cast)
         OmarchyLink.showPendingAsk(this);   // v2.21: a question from an agent that waited for Home
         OmarchyLink.flushHeldNotes(this);   // v2.21: notifications that waited while a film was on
-        LauncherConfig cfg = LauncherConfig.get(this);
         if (cfg.pulseNotice) {
             Toast.makeText(this, R.string.pulse_notice, Toast.LENGTH_LONG).show();
             LauncherConfig.update(this, j -> j.remove("pulseNotice"));
@@ -4632,7 +4627,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         }
         if (home != null && walker == null && (menu == null || !menu.isShowing())) {   // HOME key: back to workspace 1
             if (workspace != 1) setWorkspace(1);
-            home.onHomeShown();
+            if (resumed) home.onHomeShown();   // Otherwise onResume posts it after binding Home.
         }
     }
 
