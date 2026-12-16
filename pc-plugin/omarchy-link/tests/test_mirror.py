@@ -168,6 +168,21 @@ class Mirror(unittest.TestCase):
         weekly = self.collect({"providers": [{"type": "mirror", "preset": "agent-usage"}]})
         self.assertEqual([r["name"] for r in weekly], ["Claude Weekly"])
 
+    def test_omarchy_agents_skips_an_agent_that_is_not_set_up(self):
+        self.write_agents()
+        d = widgets.agents_usage_dir()
+        # what Omarchy 4.6 writes for Codex on a PC without the codex CLI
+        (d / "codex.json").write_text(json.dumps({
+            "schemaVersion": 1, "id": "codex", "name": "Codex", "ready": False, "limits": [], "limitsStale": True,
+            "usageStatusText": "Codex limits unavailable", "authHelpText": "codex not found in PATH"}))
+        (d / "kimi.json").write_text(json.dumps({   # set up, but its limits could not be read: still an error row
+            "schemaVersion": 1, "id": "kimi", "name": "Kimi", "ready": True, "limits": [],
+            "usageStatusText": "Kimi limits unavailable"}))
+        rows = self.collect({"providers": [{"type": "mirror", "preset": "omarchy-agents"}]})
+        self.assertNotIn("Codex", [r["name"] for r in rows])
+        kimi = [r for r in rows if r["name"] == "Kimi"]
+        self.assertEqual([(r["status"], r["error"]) for r in kimi], [("error", "Kimi limits unavailable")])
+
     def test_agents_preferred_over_omacash(self):
         self.omacash()
         self.write_agents()

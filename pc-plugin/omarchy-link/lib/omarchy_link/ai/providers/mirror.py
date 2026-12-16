@@ -262,7 +262,9 @@ def omarchy_agents(cfg, ctx, weekly_only: bool = False) -> list[dict]:
             out.append(entry(f"{name} balance", _num(bal.get("spent")), funded or None, _unit(bal.get("currency")),
                              None, id=r["id"], group=name, remaining=_num(bal.get("remaining")),
                              estimated=bool(bal.get("estimated")) or None, source="omarchy agents"))
-        if not r.get("limits") and not bal and r.get("usageStatusText"):
+        # The panel keeps a record for every agent it knows, also the ones that are not set up on this PC
+        # (ready: false, e.g. "codex not found in PATH"): those are not errors and stay off the TV.
+        if not r.get("limits") and not bal and r.get("usageStatusText") and r.get("ready") is not False:
             out.append(entry(name, None, None, "%", None, id=r["id"], group=name, status="error",
                              error=str(r.get("usageStatusText"))[:120], source="omarchy agents"))
         when = _time(r.get("limitsFetchedAt")) or _time(r.get("updatedAt"))
