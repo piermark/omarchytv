@@ -7,6 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
+import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.os.SystemClock;
 import android.util.AttributeSet;
@@ -67,6 +68,20 @@ public class AsciiSaverView extends View {
     private String statusOverride;
     private volatile boolean soundOn = true;
     private volatile boolean synthRunning = false;
+    /** Another player (Radiomarchy, a music app) is audible: the saver gives it the room and starts no synth. */
+    private volatile boolean musicElsewhere = false;
+    /** The synth's hold on the music stream, so a player starting later tells us to stop (AUDIOFOCUS_LOSS). */
+    private boolean focusHeld;
+    private final AudioManager.OnAudioFocusChangeListener focusListener = change -> {
+        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+            focusHeld = false;   // the system (or the other player) took it back
+            musicElsewhere = true;
+            stopSynth();
+        } else if (change == AudioManager.AUDIOFOCUS_GAIN) {
+            focusHeld = true;
+        }
+    };
     private Thread synthThread;
     private final float[] vuAmps = new float[]{0.45f, 0.55f, 0.40f, 0.30f};
     /** v2.13: "aquarium" = homage edition (default), "aquarium-classic" = the original v2.13 look and tune. */
@@ -131,13 +146,11 @@ public class AsciiSaverView extends View {
     public boolean toggleSound() {
         soundOn = !soundOn;
         hudBoostUntil = SystemClock.uptimeMillis() + 6000;
-        if (running && aquariumMode && !classicAquarium) {
-            invalidate(); // homage synth keeps its clock running and just outputs silence while muted
-            return soundOn;
-        }
-        if (running && aquariumMode) {
-            if (soundOn) startSynth();
-            else stopSynth();
+        if (running && aquariumMode && (!classicAquarium || soundOn)) {
+            // startSynth() is a no-op while the synth runs, and is skipped again while another player is audible
+            startSynth();
+        } else if (running && aquariumMode) {
+            stopSynth();
         }
         invalidate();
         return soundOn;
@@ -200,8 +213,19 @@ public class AsciiSaverView extends View {
         super.onDetachedFromWindow();
     }
 
+    /**
+     * v2.25: the aquarium's soundtrack is a track of its own, so starting it while music already plays (Radiomarchy
+     * in the launcher process, or any music app on the TV) puts two songs on top of each other. The saver stays
+     * silent then: the visuals, the clock and the HUD run as usual, only the audio is left to whoever had it.
+     */
     private synchronized void startSynth() {
         if (synthRunning) return;
+        if (otherMusicActive()) {
+            musicElsewhere = true;
+            return;
+        }
+        musicElsewhere = false;
+        takeAudioFocus();
         synthRunning = true;
         final AquariumHomage hz = homage;
         Runnable body = classicAquarium ? this::runSt3SynthLoop : () -> hz.runSynth(new AquariumHomage.Gate() {
@@ -225,6 +249,54 @@ public class AsciiSaverView extends View {
         if (synthThread != null) {
             synthThread.interrupt();
             synthThread = null;
+        }
+        abandonFocus();
+    }
+
+    private AudioManager audioManager() {
+        try {
+            return (AudioManager) getContext().getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** System-wide: is a music stream playing right now (another app, or Radiomarchy in the launcher process)? */
+    private boolean otherMusicActive() {
+        AudioManager am = audioManager();
+        try {
+            return am != null && am.isMusicActive();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Takes the music stream (AUDIOFOCUS_GAIN) so a player starting afterwards sends us AUDIOFOCUS_LOSS. */
+    @SuppressWarnings("deprecation")
+    private void takeAudioFocus() {
+        AudioManager am = audioManager();
+        if (am == null) {
+            focusHeld = false;
+            return;
+        }
+        try {
+            focusHeld = am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+                    == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        } catch (Exception e) {
+            focusHeld = false;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void abandonFocus() {
+        if (!focusHeld) return;
+        focusHeld = false;
+        AudioManager am = audioManager();
+        if (am != null) {
+            try {
+                am.abandonAudioFocus(focusListener);
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -584,7 +656,7 @@ public class AsciiSaverView extends View {
     private void drawHomage(Canvas canvas) {
         long now = SystemClock.uptimeMillis();
         double sec = (frozenAt >= 0 ? frozenAt : (now - homageStartMs)) / 1000.0;
-        homage.draw(canvas, sec, soundOn, statusOverride, now < hudBoostUntil ? 1f : 0f);
+        homage.draw(canvas, sec, soundOn && !musicElsewhere, statusOverride, now < hudBoostUntil ? 1f : 0f);
         if (running && frozenAt < 0) postInvalidateDelayed(33); // 30 fps cap: it is a screensaver, keep cheap boxes cool
     }
 
@@ -617,11 +689,12 @@ public class AsciiSaverView extends View {
         aqPaint.setAlpha(Math.round(255 * hudA));
         canvas.drawText(hdr, cw * 1.5f, ch * 1.0f, aqPaint);
 
+        boolean audible = soundOn && !musicElsewhere;   // music already playing elsewhere: the HUD says so, the synth is off
         String[] vuBars = {"▁▂▃▄▅▆▇", "▁▂▃▄▅▆▇", "▁▂▃▄▅▆▇", "▁▂▃▄▅▆▇"};
         StringBuilder st3 = new StringBuilder("[ ST3·PM/FC ");
         for (int chIdx = 0; chIdx < 4; chIdx++) {
             int vLen;
-            if (!soundOn) {
+            if (!audible) {
                 vLen = 1;
             } else if (synthRunning) {
                 float live = vuAmps[chIdx] * 0.65f + (float) Math.abs(Math.sin(sec * (4.2f + chIdx * 1.3f) + chIdx)) * 0.45f;
@@ -631,8 +704,8 @@ public class AsciiSaverView extends View {
             }
             st3.append("C").append(chIdx + 1).append(":").append(vuBars[chIdx], 0, Math.min(7, vLen)).append(' ');
         }
-        st3.append(soundOn ? "· 125 BPM · ♪ ST3 AUDIO: ON (M) ]" : "· 125 BPM · ♪ ST3 AUDIO: MUTED (M) ]");
-        aqPaint.setColor(soundOn ? th.green : th.fgDim);
+        st3.append(audible ? "· 125 BPM · ♪ ST3 AUDIO: ON (M) ]" : "· 125 BPM · ♪ ST3 AUDIO: MUTED (M) ]");
+        aqPaint.setColor(audible ? th.green : th.fgDim);
         aqPaint.setAlpha(Math.round(255 * hudA));
         canvas.drawText(st3.toString(), cw * 1.5f, ch * 2.0f, aqPaint); // own second row: never overlaps the header
 
