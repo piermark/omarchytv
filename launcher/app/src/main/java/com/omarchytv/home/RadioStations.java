@@ -73,6 +73,44 @@ final class RadioStations {
         return out;
     }
 
+    /**
+     * v2.25: public stations every TV gets out of the box (all https, no key, no playlist to resolve).
+     * Every URL answered with an audio stream on 2026-12-18; SomaFM needs a real User-Agent, which ExoPlayer sends.
+     */
+    static List<Station> presets() {
+        List<Station> out = new ArrayList<>();
+        out.add(new Station("soma-groove-salad", "SomaFM Groove Salad", "https://ice1.somafm.com/groovesalad-128-mp3", "", false));
+        out.add(new Station("soma-drone-zone", "SomaFM Drone Zone", "https://ice1.somafm.com/dronezone-128-mp3", "", false));
+        out.add(new Station("radio-paradise", "Radio Paradise", "https://stream.radioparadise.com/aac-320", "", false));
+        out.add(new Station("fip", "FIP", "https://icecast.radiofrance.fr/fip-midfi.mp3", "", false));
+        out.add(new Station("kexp", "KEXP", "https://kexp.streamguys1.com/kexp160.aac", "", false));
+        out.add(new Station("npr", "NPR", "https://npr-ice.streamguys1.com/live.mp3", "", false));
+        return out;
+    }
+
+    /**
+     * v2.25: the catalogue the Radiomarchy Stations pane offers: Omarchy Radio, the presets, then the owner's own
+     * stations from radio.stations, each URL listed once (a preset the owner also added is not doubled).
+     */
+    static List<Station> catalogue(JSONObject radio) {
+        List<Station> out = new ArrayList<>(), own = list(radio);
+        java.util.Set<String> urls = new java.util.HashSet<>(), ids = new java.util.HashSet<>();
+        for (Station s : own) if (s.builtIn() && urls.add(s.url)) out.add(s);
+        for (Station s : presets()) if (urls.add(s.url) && ids.add(s.id)) out.add(s);
+        for (Station s : own) if (!s.builtIn() && urls.add(s.url)) out.add(s);
+        return out;
+    }
+
+    /** The host of a stream URL, for the "where is this from" line, or "" if the URL is malformed. */
+    static String host(String url) {
+        try {
+            String h = new java.net.URL(url).getHost();
+            return h == null ? "" : h.replaceFirst("^www\\.", "");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     /** A station by id, or by name (case-insensitive), or null. */
     static Station find(List<Station> all, String ref) {
         if (ref == null) return null;

@@ -27,6 +27,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +41,8 @@ import java.util.Map;
  * TV's app list too). The community's songs from radio.omarchy.org and Omarchy Stories, the community podcast,
  * in Omarchy's TUI style over fractals that dance to the music.
  * <ul>
- * <li>[1] sources: songs · Omarchy Stories · up next · demo mode · settings.</li>
+ * <li>[1] sources: songs · Omarchy Stories · stations · up next · demo mode · settings. Stations (v2.25) lists
+ *     Omarchy Radio, a few public presets and the owner's own radio.stations; pick one to play that stream.</li>
  * <li>[2] the list: every song with who made it, an E badge on the explicit ones (shown by default, as on the
  *     site; Settings hides them), the episodes with their length, date and where you stopped.</li>
  * <li>[3] now playing: title, the maker's credit, a live 16-band spectrum, the progress bar, the controls, the
@@ -55,7 +58,7 @@ public final class RadioActivity extends Activity implements RadioPlayer.Listene
     public static final String RADIOMARCHY_VERSION = "0.1.0";
     static final String EXTRA_SAVER = "omarchytv.saver", EXTRA_DEMO = "omarchytv.demo";
 
-    private static final int SRC_SONGS = 0, SRC_STORIES = 1, SRC_QUEUE = 2, SRC_DEMO = 3, SRC_SETTINGS = 4;
+    private static final int SRC_SONGS = 0, SRC_STORIES = 1, SRC_STATIONS = 2, SRC_QUEUE = 3, SRC_DEMO = 4, SRC_SETTINGS = 5;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private RadioPlayer player;
@@ -166,7 +169,8 @@ public final class RadioActivity extends Activity implements RadioPlayer.Listene
 
         // [1] sources
         LinearLayout src = pane(t, "─ [1] radio ─");
-        String[] names = {"♫ " + getString(R.string.radio_songs), "🎙 Omarchy Stories", "≡ " + getString(R.string.radio_queue),
+        String[] names = {"♫ " + getString(R.string.radio_songs), "🎙 Omarchy Stories",
+                "☰ " + getString(R.string.radio_stations), "≡ " + getString(R.string.radio_queue),
                 "✦ " + getString(R.string.radio_demo), "⚙ " + getString(R.string.radio_settings)};
         sourceButtons.clear();
         for (int i = 0; i < names.length; i++) {
@@ -189,7 +193,7 @@ public final class RadioActivity extends Activity implements RadioPlayer.Listene
             src.addView(b, l);
             sourceButtons.add(b);
         }
-        TextView keys = label("\n─ keys ─\n[OK] play\n[⏯] pause · resume\n[⏮ ⏭] previous · next\n[⏪ ⏩] −15 s · +15 s\n[RED] demo mode\n[GREEN] shuffle\n[YELLOW] repeat\n[BLUE] explicit on/off\n[1-5] the panes", 11, t.fgDim, false);
+        TextView keys = label("\n─ keys ─\n[OK] play\n[⏯] pause · resume\n[⏮ ⏭] previous · next\n[⏪ ⏩] −15 s · +15 s\n[RED] demo mode\n[GREEN] shuffle\n[YELLOW] repeat\n[BLUE] explicit on/off\n[1-6] the panes", 11, t.fgDim, false);
         src.addView(keys);
         LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, -1, 0.7f);
         p1.rightMargin = dp(12);
@@ -598,6 +602,24 @@ public final class RadioActivity extends Activity implements RadioPlayer.Listene
                 }
                 break;
             }
+            case SRC_STATIONS: {
+                JSONObject radio = LauncherConfig.readJson(this).optJSONObject("radio");
+                List<RadioStations.Station> all = RadioStations.catalogue(radio);
+                listHeader.setText("─ [2] " + getString(R.string.radio_stations) + " · " + all.size() + " ─");
+                boolean allowHttp = radio != null && radio.optBoolean("allowHttp");
+                String curId = player.stationId() != null ? player.stationId() : cur != null ? RadioStations.OMARCHY : null;
+                for (int i = 0; i < all.size(); i++) {
+                    RadioStations.Station s = all.get(i);
+                    boolean on = s.id.equals(curId);
+                    // the row that is playing carries the live track so styleRow (url match) lights it up
+                    RadioCatalog.Track tag = on && cur != null ? cur
+                            : new RadioCatalog.Track("station", s.name, "", s.url, "", false, "", 0, "", "", "", "");
+                    String meta = s.builtIn() ? "radio.omarchy.org  ·  songs"
+                            : RadioStations.host(s.url) + (s.fav ? "  ·  ★" : "");
+                    row(tag, String.format(Locale.ROOT, "%02d", i + 1), s.name, meta, () -> player.playStation(s, allowHttp));
+                }
+                break;
+            }
             case SRC_QUEUE: {
                 List<RadioCatalog.Track> q = player.upNext(60);
                 listHeader.setText("─ [2] " + getString(R.string.radio_queue) + " · " + q.size() + " ─");
@@ -852,8 +874,10 @@ public final class RadioActivity extends Activity implements RadioPlayer.Listene
                 b.setSpan(new ForegroundColorSpan(t.fgDim), s, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             npTitle.setText(b);
-            npBy.setText(cur.episode() ? cur.artist : getString(R.string.radio_by, cur.artist.isEmpty() ? "?" : cur.artist));
-            npAlbum.setText(!cur.album.isEmpty() ? cur.album : cur.episode() ? cur.date : "Omarchy Radio · community playlist");
+            boolean stream = "station".equals(cur.kind);
+            npBy.setText(cur.episode() || stream ? cur.artist : getString(R.string.radio_by, cur.artist.isEmpty() ? "?" : cur.artist));
+            npAlbum.setText(!cur.album.isEmpty() ? cur.album : cur.episode() ? cur.date
+                    : stream ? "internet radio · " + RadioStations.host(cur.url) : "Omarchy Radio · community playlist");
             npLink.setText(cur.page.replaceFirst("^https://", ""));
             loadLyrics(cur);
         }
@@ -1032,7 +1056,7 @@ public final class RadioActivity extends Activity implements RadioPlayer.Listene
             default:
                 break;
         }
-        if (kc >= KeyEvent.KEYCODE_1 && kc <= KeyEvent.KEYCODE_5) {
+        if (kc >= KeyEvent.KEYCODE_1 && kc <= KeyEvent.KEYCODE_6) {
             int s = kc - KeyEvent.KEYCODE_1;
             if (s == SRC_DEMO) setDemo(true);
             else {
