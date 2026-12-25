@@ -694,4 +694,21 @@
     <string name="wrapped_end">Obrigado por este ano. Tira uma foto e partilha!</string>
     <string name="wrapped_share">O meu %1$d no OmarchyTV</string>
     <string name="wrapped_scan">Lê o código para publicar no X</string>
+    <string name="cast_sub_title">Legendas</string>
+    <string name="cast_sub_color">Cor do texto</string>
+    <string name="cast_sub_background">Fundo</string>
+    <string name="cast_sub_opacity">Opacidade</string>
+    <string name="cast_sub_position">Posição</string>
+    <string name="cast_sub_white">Branco</string>
+    <string name="cast_sub_yellow">Amarelo</string>
+    <string name="cast_sub_cyan">Ciano</string>
+    <string name="cast_sub_green">Verde</string>
+    <string name="cast_sub_black">Preto</string>
+    <string name="cast_sub_navy">Azul-marinho</string>
+    <string name="cast_sub_bottom">Em baixo</string>
+    <string name="cast_sub_center">Centro</string>
+    <string name="cast_sub_top">Em cima</string>
+    <string name="cast_sub_reset">Repor predefinições</string>
+    <string name="cast_sub_keys">OK  Guardar  ·  Voltar  Cancelar</string>
+    <string name="cast_sub_preview">Pré-visualização das legendas</string>
 </resources>

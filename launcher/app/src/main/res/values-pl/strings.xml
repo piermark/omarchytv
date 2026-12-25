@@ -694,4 +694,21 @@
     <string name="wrapped_end">Dzięki za ten rok. Zrób zdjęcie i udostępnij!</string>
     <string name="wrapped_share">Mój rok %1$d z OmarchyTV</string>
     <string name="wrapped_scan">Zeskanuj, aby opublikować na X</string>
+    <string name="cast_sub_title">Napisy</string>
+    <string name="cast_sub_color">Kolor tekstu</string>
+    <string name="cast_sub_background">Tło</string>
+    <string name="cast_sub_opacity">Krycie</string>
+    <string name="cast_sub_position">Położenie</string>
+    <string name="cast_sub_white">Biały</string>
+    <string name="cast_sub_yellow">Żółty</string>
+    <string name="cast_sub_cyan">Błękitny</string>
+    <string name="cast_sub_green">Zielony</string>
+    <string name="cast_sub_black">Czarny</string>
+    <string name="cast_sub_navy">Granatowy</string>
+    <string name="cast_sub_bottom">Na dole</string>
+    <string name="cast_sub_center">Na środku</string>
+    <string name="cast_sub_top">Na górze</string>
+    <string name="cast_sub_reset">Przywróć domyślne</string>
+    <string name="cast_sub_keys">OK  Zapisz  ·  Wstecz  Anuluj</string>
+    <string name="cast_sub_preview">Podgląd napisów</string>
 </resources>

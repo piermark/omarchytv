@@ -694,4 +694,21 @@
     <string name="wrapped_end">Спасибо за этот год. Сфотографируй и поделись!</string>
     <string name="wrapped_share">Мой %1$d с OmarchyTV</string>
     <string name="wrapped_scan">Сканируй, чтобы опубликовать в X</string>
+    <string name="cast_sub_title">Субтитры</string>
+    <string name="cast_sub_color">Цвет текста</string>
+    <string name="cast_sub_background">Подложка</string>
+    <string name="cast_sub_opacity">Непрозрачность</string>
+    <string name="cast_sub_position">Положение</string>
+    <string name="cast_sub_white">Белый</string>
+    <string name="cast_sub_yellow">Жёлтый</string>
+    <string name="cast_sub_cyan">Голубой</string>
+    <string name="cast_sub_green">Зелёный</string>
+    <string name="cast_sub_black">Чёрный</string>
+    <string name="cast_sub_navy">Тёмно-синий</string>
+    <string name="cast_sub_bottom">Снизу</string>
+    <string name="cast_sub_center">По центру</string>
+    <string name="cast_sub_top">Сверху</string>
+    <string name="cast_sub_reset">Сбросить настройки</string>
+    <string name="cast_sub_keys">OK  Сохранить  ·  Назад  Отмена</string>
+    <string name="cast_sub_preview">Пример субтитров</string>
 </resources>

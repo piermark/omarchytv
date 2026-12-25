@@ -694,4 +694,21 @@
     <string name="wrapped_end">Díky za tento rok. Vyfoť to a sdílej!</string>
     <string name="wrapped_share">Můj rok %1$d s OmarchyTV</string>
     <string name="wrapped_scan">Naskenuj a sdílej na X</string>
+    <string name="cast_sub_title">Titulky</string>
+    <string name="cast_sub_color">Barva textu</string>
+    <string name="cast_sub_background">Pozadí</string>
+    <string name="cast_sub_opacity">Krytí</string>
+    <string name="cast_sub_position">Poloha</string>
+    <string name="cast_sub_white">Bílá</string>
+    <string name="cast_sub_yellow">Žlutá</string>
+    <string name="cast_sub_cyan">Azurová</string>
+    <string name="cast_sub_green">Zelená</string>
+    <string name="cast_sub_black">Černá</string>
+    <string name="cast_sub_navy">Tmavě modrá</string>
+    <string name="cast_sub_bottom">Dole</string>
+    <string name="cast_sub_center">Uprostřed</string>
+    <string name="cast_sub_top">Nahoře</string>
+    <string name="cast_sub_reset">Obnovit výchozí</string>
+    <string name="cast_sub_keys">OK  Uložit  ·  Zpět  Zrušit</string>
+    <string name="cast_sub_preview">Náhled titulků</string>
 </resources>

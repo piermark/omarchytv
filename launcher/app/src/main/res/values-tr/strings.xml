@@ -694,4 +694,21 @@
     <string name="wrapped_end">Bu yıl için teşekkürler. Bir fotoğraf çek ve paylaş!</string>
     <string name="wrapped_share">OmarchyTV ile %1$d yılım</string>
     <string name="wrapped_scan">X\'te paylaşmak için tara</string>
+    <string name="cast_sub_title">Altyazılar</string>
+    <string name="cast_sub_color">Metin rengi</string>
+    <string name="cast_sub_background">Arka plan</string>
+    <string name="cast_sub_opacity">Opaklık</string>
+    <string name="cast_sub_position">Konum</string>
+    <string name="cast_sub_white">Beyaz</string>
+    <string name="cast_sub_yellow">Sarı</string>
+    <string name="cast_sub_cyan">Camgöbeği</string>
+    <string name="cast_sub_green">Yeşil</string>
+    <string name="cast_sub_black">Siyah</string>
+    <string name="cast_sub_navy">Lacivert</string>
+    <string name="cast_sub_bottom">Alt</string>
+    <string name="cast_sub_center">Orta</string>
+    <string name="cast_sub_top">Üst</string>
+    <string name="cast_sub_reset">Varsayılanlara dön</string>
+    <string name="cast_sub_keys">Tamam  Kaydet  ·  Geri  İptal</string>
+    <string name="cast_sub_preview">Altyazı önizlemesi</string>
 </resources>

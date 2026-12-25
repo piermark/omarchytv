@@ -694,4 +694,21 @@
     <string name="wrapped_end">Mulțumim pentru acest an. Fă o poză și distribuie-o!</string>
     <string name="wrapped_share">Anul meu %1$d pe OmarchyTV</string>
     <string name="wrapped_scan">Scanează ca să postezi pe X</string>
+    <string name="cast_sub_title">Subtitrări</string>
+    <string name="cast_sub_color">Culoare text</string>
+    <string name="cast_sub_background">Fundal</string>
+    <string name="cast_sub_opacity">Opacitate</string>
+    <string name="cast_sub_position">Poziție</string>
+    <string name="cast_sub_white">Alb</string>
+    <string name="cast_sub_yellow">Galben</string>
+    <string name="cast_sub_cyan">Cyan</string>
+    <string name="cast_sub_green">Verde</string>
+    <string name="cast_sub_black">Negru</string>
+    <string name="cast_sub_navy">Bleumarin</string>
+    <string name="cast_sub_bottom">Jos</string>
+    <string name="cast_sub_center">Centru</string>
+    <string name="cast_sub_top">Sus</string>
+    <string name="cast_sub_reset">Restabilire valori implicite</string>
+    <string name="cast_sub_keys">OK  Salvează  ·  Înapoi  Anulează</string>
+    <string name="cast_sub_preview">Previzualizare subtitrări</string>
 </resources>

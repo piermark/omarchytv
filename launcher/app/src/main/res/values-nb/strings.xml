@@ -694,4 +694,21 @@
     <string name="wrapped_end">Takk for i år. Ta et bilde og del det!</string>
     <string name="wrapped_share">Mitt %1$d med OmarchyTV</string>
     <string name="wrapped_scan">Skann for å poste på X</string>
+    <string name="cast_sub_title">Undertekster</string>
+    <string name="cast_sub_color">Tekstfarge</string>
+    <string name="cast_sub_background">Bakgrunn</string>
+    <string name="cast_sub_opacity">Dekkevne</string>
+    <string name="cast_sub_position">Plassering</string>
+    <string name="cast_sub_white">Hvit</string>
+    <string name="cast_sub_yellow">Gul</string>
+    <string name="cast_sub_cyan">Cyan</string>
+    <string name="cast_sub_green">Grønn</string>
+    <string name="cast_sub_black">Svart</string>
+    <string name="cast_sub_navy">Marineblå</string>
+    <string name="cast_sub_bottom">Nederst</string>
+    <string name="cast_sub_center">Midten</string>
+    <string name="cast_sub_top">Øverst</string>
+    <string name="cast_sub_reset">Gjenopprett standarder</string>
+    <string name="cast_sub_keys">OK  Lagre  ·  Tilbake  Avbryt</string>
+    <string name="cast_sub_preview">Forhåndsvisning av undertekster</string>
 </resources>
