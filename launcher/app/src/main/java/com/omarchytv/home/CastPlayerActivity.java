@@ -341,6 +341,7 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
                     h.postDelayed(showPauseSaver, PAUSE_SAVER_MS);
                 }
             });
+            pauseSaver.bringToFront();
         }
         return subtitles;
     }
@@ -374,8 +375,11 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
             sb.append(c.text);
         }
         if (sb.length() > 0) {
-            if (subtitleHint != null) subtitleHint.setVisibility(View.VISIBLE);
             subtitles().cue(sb);
+            if (subtitleHint != null && subtitleHint.getVisibility() != View.VISIBLE) {
+                subtitleHint.setVisibility(View.VISIBLE);
+                if (overlay.getVisibility() == View.VISIBLE) placeOverlay();
+            }
         } else if (subtitles != null) {
             subtitles.cue("");
         }
@@ -397,8 +401,20 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
         video.setLayoutParams(lp);
     }
 
+    private void placeOverlay() {
+        // Keep the playback pane on the opposite edge from bottom captions.
+        boolean above = subtitleHint != null && subtitleHint.getVisibility() == View.VISIBLE && subtitles().atBottom();
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) overlay.getLayoutParams();
+        lp.gravity = Gravity.START | (above ? Gravity.TOP : Gravity.BOTTOM);
+        int inset = CastUi.dp(this, 40);
+        lp.topMargin = above ? inset : 0;
+        lp.bottomMargin = above ? 0 : inset;
+        overlay.setLayoutParams(lp);
+    }
+
     private void showOverlay(boolean autoHide) {
         if (editingSubtitles()) return;
+        placeOverlay();
         overlay.setVisibility(View.VISIBLE);
         h.removeCallbacks(ui);
         h.post(ui);
@@ -563,6 +579,8 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
         }
         if (e.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(e);
         if (editingSubtitles() && subtitles.key(e)) return true;
+        if (e.getRepeatCount() > 0 && (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER
+                || e.getKeyCode() == KeyEvent.KEYCODE_ENTER || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) return true;
         if (listUrls() != null) {
             int kc = e.getKeyCode();
             if (kc == KeyEvent.KEYCODE_CHANNEL_UP || kc == KeyEvent.KEYCODE_PAGE_UP || kc == KeyEvent.KEYCODE_MEDIA_NEXT) {

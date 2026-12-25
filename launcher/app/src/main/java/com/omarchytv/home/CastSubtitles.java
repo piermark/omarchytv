@@ -47,6 +47,7 @@ final class CastSubtitles {
         style = new CastSubtitleStyle(prefs.getAll());
         text = new TextView(context);
         text.setGravity(Gravity.CENTER);
+        // Preserve the original pixel insets and shadow at the default size.
         text.setPadding(48, 8, 48, 8);
         text.setVisibility(View.GONE);
         panelWidth = CastUi.dp(context, 356);
@@ -80,6 +81,10 @@ final class CastSubtitles {
         text.setVisibility(editing() || next.length() > 0 ? View.VISIBLE : View.GONE);
     }
 
+    boolean atBottom() {
+        return GRAVITIES[style.value(Field.POSITION)] == Gravity.BOTTOM;
+    }
+
     boolean editing() {
         return panel != null;
     }
@@ -99,13 +104,15 @@ final class CastSubtitles {
             final int index = i;
             LinearLayout row = new LinearLayout(context);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(p / 2, p / 2, p / 2, p / 2);
+            row.setPadding(p / 2, p * 3 / 4, p / 2, p * 3 / 4);
             row.setFocusable(true);
             row.setOnClickListener(v -> confirm(index));
             row.setOnFocusChangeListener((v, focused) -> {
                 if (focused) selected = index;
-                v.setBackgroundColor(focused ? t.selection : 0);
-                ((TextView) row.getChildAt(0)).setTextColor(focused ? t.accent : t.fgBright);
+                v.setBackgroundColor(focused ? t.accent : 0);
+                for (int child = 0; child < row.getChildCount(); child++) {
+                    ((TextView) row.getChildAt(child)).setTextColor(focused ? t.bg : t.fgBright);
+                }
             });
             int label = i == FIELDS.length ? R.string.cast_sub_reset : LABELS[i];
             row.addView(CastUi.label(context, context.getString(label), 14, t.fgBright),
@@ -119,7 +126,7 @@ final class CastSubtitles {
             }
             panel.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
         }
-        TextView hint = CastUi.label(context, context.getString(R.string.cast_sub_keys), 12, t.fgDim);
+        TextView hint = CastUi.label(context, context.getString(R.string.cast_sub_keys), 13, t.fg);
         hint.setPadding(p / 2, p, 0, 0);
         panel.addView(hint);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth, WRAP, Gravity.END | Gravity.CENTER_VERTICAL);
@@ -185,8 +192,14 @@ final class CastSubtitles {
     }
 
     private void confirm(int index) {
-        if (index == FIELDS.length) style.reset();
-        close(true);
+        if (index == FIELDS.length) {
+            style.reset();
+            for (int i = 0; i < FIELDS.length; i++) updateValue((TextView) row(i).getChildAt(1), FIELDS[i]);
+            row(0).requestFocus();
+            apply();
+        } else {
+            close(true);
+        }
     }
 
     void close(boolean save) {
