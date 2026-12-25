@@ -13,6 +13,9 @@ import android.widget.TextView;
 
 import com.omarchytv.home.CastSubtitleStyle.Field;
 
+import java.text.NumberFormat;
+import java.util.Locale;
+
 /** A single text layer for playback and live preview. The editor never touches the player. */
 final class CastSubtitles {
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -143,14 +146,15 @@ final class CastSubtitles {
     }
 
     private void updateValue(TextView view, Field field) {
+        Locale locale = context.getResources().getConfiguration().getLocales().get(0);
         String label = switch (field) {
-            case SIZE -> Integer.toString(style.value(field));
+            case SIZE -> NumberFormat.getIntegerInstance(locale).format(style.value(field));
             case TEXT -> context.getString(INKS[style.index(field)]);
             case BACKGROUND -> context.getString(BACKGROUNDS[style.index(field)]);
-            case OPACITY -> style.value(field) + "%";
+            case OPACITY -> NumberFormat.getPercentInstance(locale).format(style.value(field) / 100.0);
             case POSITION -> context.getString(POSITIONS[style.index(field)]);
         };
-        view.setText("‹ " + label + " ›");
+        view.setText(context.getString(R.string.cast_sub_value, label));
         if (field == Field.TEXT || field == Field.BACKGROUND) {
             GradientDrawable swatch = new GradientDrawable();
             int size = CastUi.dp(context, 12);
