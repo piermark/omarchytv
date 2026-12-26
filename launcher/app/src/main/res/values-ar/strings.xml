@@ -236,6 +236,7 @@
     <string name="link_service">خدمة Link</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">إظهار قسم &gt; tv</string>
+    <string name="set_tv_input">تفتح بلاطة TV</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">البث المباشر · يستأنف آخر قناة</string>
     <string name="search_prompt">قل اسم تطبيق</string>

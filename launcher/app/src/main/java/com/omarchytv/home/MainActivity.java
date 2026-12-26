@@ -5433,6 +5433,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
 
     @Override
     public void onTvClick() {
+        // #204: an input chosen in Settings > TV ("tv": {"input": "<id>"}). Missing input or failed launch: Live TV as before.
+        String chosen = TvTileInput.effective(LauncherConfig.get(this).tvInput, TvTileInput.ids(TvTileInput.list(this)));
+        if (!chosen.isEmpty() && tryOpen(TvTileInput.intent(chosen))) return;
         // 1. Try dedicated OEM / Android TV Live TV app activity first (Sony, Sharp, Philips PlayTV, etc.).
         if (tryOpen(liveTvAppIntent())) return;
         // 2. If the user watches TV via an external digibox/STB on HDMI (e.g. Philips TPM171E in Issue #2),
@@ -5478,6 +5481,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             });
             return true;
         });
+        java.util.List<TvTileInput.Input> inputs = TvTileInput.list(this);   // #204: hidden where there is no TV Input Framework (e.g. Fire TV)
+        if (!inputs.isEmpty()) {
+            String lIn = str(R.string.set_tv_input);
+            String cur = TvTileInput.labelOf(cfg.tvInput, inputs);
+            p.add(lIn, cur != null ? cur : str(R.string.live_tv), r -> {
+                String n = TvTileInput.next(cfg.tvInput, TvTileInput.ids(inputs));
+                applyLive("tv", lIn, j -> {
+                    org.json.JSONObject t = j.optJSONObject("tv");
+                    if (t == null) j.put("tv", t = new org.json.JSONObject());
+                    if (n.isEmpty()) t.remove("input");
+                    else t.put("input", n);
+                });
+                return true;
+            });
+        }
         if (liveTvIntent() == null) p.hint(str(R.string.no_inputs));
         return p;
     }

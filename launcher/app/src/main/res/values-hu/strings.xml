@@ -236,6 +236,7 @@
     <string name="link_service">Link szolgáltatás</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">A &gt; tv szakasz megjelenítése</string>
+    <string name="set_tv_input">A TV csempe ezt nyitja meg</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Élő tévé · az utolsó csatornán folytatja</string>
     <string name="search_prompt">Mondjon egy alkalmazásnevet</string>

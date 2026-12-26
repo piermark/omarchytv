@@ -236,6 +236,7 @@
     <string name="link_service">Link-tjeneste</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Vis afsnittet &gt; tv</string>
+    <string name="set_tv_input">TV-feltet åbner</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Live-tv · fortsætter på sidste kanal</string>
     <string name="search_prompt">Sig et appnavn</string>

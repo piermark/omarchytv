@@ -236,6 +236,7 @@
     <string name="link_service">Služba Link</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Zobrazit sekci &gt; tv</string>
+    <string name="set_tv_input">Dlaždice TV otevírá</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Živé vysílání · pokračuje na posledním kanálu</string>
     <string name="search_prompt">Řekněte název aplikace</string>

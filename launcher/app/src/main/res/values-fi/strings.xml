@@ -236,6 +236,7 @@
     <string name="link_service">Link-palvelu</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Näytä &gt; tv -osio</string>
+    <string name="set_tv_input">TV-ruutu avaa</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Suora tv · jatkaa viimeisimmältä kanavalta</string>
     <string name="search_prompt">Sano sovelluksen nimi</string>

@@ -235,6 +235,7 @@
     <string name="link_service">Link-Dienst</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Bereich &gt; tv zeigen</string>
+    <string name="set_tv_input">TV-Kachel öffnet</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Live-TV · setzt beim letzten Sender fort</string>
     <string name="search_prompt">Sag einen App-Namen</string>

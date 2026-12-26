@@ -236,6 +236,7 @@
     <string name="link_service">Usługa Link</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Pokaż sekcję &gt; tv</string>
+    <string name="set_tv_input">Kafelek TV otwiera</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Telewizja na żywo · wraca do ostatniego kanału</string>
     <string name="search_prompt">Powiedz nazwę aplikacji</string>

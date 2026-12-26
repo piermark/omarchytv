@@ -236,6 +236,7 @@
     <string name="link_service">Υπηρεσία Link</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Εμφάνιση της ενότητας &gt; tv</string>
+    <string name="set_tv_input">Το πλακίδιο TV ανοίγει</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Ζωντανή TV · συνεχίζει στο τελευταίο κανάλι</string>
     <string name="search_prompt">Πείτε το όνομα μιας εφαρμογής</string>

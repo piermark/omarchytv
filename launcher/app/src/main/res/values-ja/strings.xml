@@ -236,6 +236,7 @@
     <string name="link_service">Link サービス</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">&gt; tv セクションを表示</string>
+    <string name="set_tv_input">TVタイルが開く入力</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">テレビ放送 · 前回のチャンネルから再開</string>
     <string name="search_prompt">アプリ名を話してください</string>
