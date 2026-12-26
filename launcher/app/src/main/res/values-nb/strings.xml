@@ -718,4 +718,6 @@
     <string name="cast_sub_keys">OK  Lagre  ·  Tilbake  Avbryt</string>
     <string name="cast_sub_preview">Forhåndsvisning av undertekster</string>
     <string name="pc_pair_home_hint">Skann QR eller trykk OK for å pare</string>
+    <string name="diag_send_pc">Send diagnostics to PC</string>
+    <string name="diag_sent_pc">Diagnostics sent to PC (redacted)</string>
 </resources>

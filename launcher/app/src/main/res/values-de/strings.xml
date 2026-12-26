@@ -722,4 +722,6 @@
     <string name="cast_sub_keys">OK  Speichern  ·  Zurück  Abbrechen</string>
     <string name="cast_sub_preview">Untertitelvorschau</string>
     <string name="pc_pair_home_hint">QR scannen oder OK drücken zum Koppeln</string>
+    <string name="diag_send_pc">Diagnose an PC senden</string>
+    <string name="diag_sent_pc">Diagnose an PC gesendet (anonymisiert)</string>
 </resources>

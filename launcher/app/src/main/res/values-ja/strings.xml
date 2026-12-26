@@ -718,4 +718,6 @@
     <string name="cast_sub_keys">OK  保存  ·  戻る  キャンセル</string>
     <string name="cast_sub_preview">字幕のプレビュー</string>
     <string name="pc_pair_home_hint">QRをスキャンするかOKでペアリング</string>
+    <string name="diag_send_pc">Send diagnostics to PC</string>
+    <string name="diag_sent_pc">Diagnostics sent to PC (redacted)</string>
 </resources>

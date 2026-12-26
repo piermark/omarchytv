@@ -718,4 +718,6 @@
     <string name="cast_sub_keys">OK  Enregistrer  ·  Retour  Annuler</string>
     <string name="cast_sub_preview">Aperçu des sous-titres</string>
     <string name="pc_pair_home_hint">Scannez le QR ou appuyez sur OK pour associer</string>
+    <string name="diag_send_pc">Envoyer le diagnostic au PC</string>
+    <string name="diag_sent_pc">Diagnostic envoyé au PC (anonymisé)</string>
 </resources>

@@ -718,4 +718,6 @@
     <string name="cast_sub_keys">OK  Tallenna  ·  Takaisin  Peruuta</string>
     <string name="cast_sub_preview">Tekstityksen esikatselu</string>
     <string name="pc_pair_home_hint">Skannaa QR tai paina OK yhdistääksesi</string>
+    <string name="diag_send_pc">Send diagnostics to PC</string>
+    <string name="diag_sent_pc">Diagnostics sent to PC (redacted)</string>
 </resources>

@@ -718,4 +718,6 @@
     <string name="cast_sub_keys">OK  Uložit  ·  Zpět  Zrušit</string>
     <string name="cast_sub_preview">Náhled titulků</string>
     <string name="pc_pair_home_hint">Naskenujte QR nebo stiskněte OK pro spárování</string>
+    <string name="diag_send_pc">Send diagnostics to PC</string>
+    <string name="diag_sent_pc">Diagnostics sent to PC (redacted)</string>
 </resources>
