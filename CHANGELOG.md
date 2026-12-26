@@ -1,5 +1,90 @@
 # Changelog
 
+## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
+
+Unofficial, built on [Omarchy](https://omarchy.org) by DHH. Nine community PRs merged, six open issues resolved,
+Omarchy 4.6 MIT ports, moving theme wallpapers, visual polish across every platform, and a wave of opt-in features.
+**Every new optional feature is off by default**, except automatic light mode, which is **on by default on 1 GB /
+low-RAM TVs only** (bigger TVs are unchanged). Tested on a real Sony Bravia Android TV, the Android TV emulator,
+webOS/Tizen/VIDAA test suites, and the `omarchy-link` PC plugin suite. Reports and ideas are always welcome as
+[GitHub issues](https://github.com/piermark/omarchytv/issues).
+
+### Added
+
+- **Remote-controlled subtitle styling during Android TV casts**
+  ([#206](https://github.com/piermark/omarchytv/pull/206), closes
+  [#205](https://github.com/piermark/omarchytv/issues/205), thanks @smeshny): adjust subtitle text size, colour,
+  background, opacity, and position with live preview and reversible reset using the TV remote, localized across
+  Android TV locales, with playback controls kept clear of captions.
+- **Radiomarchy station picker** ([#203](https://github.com/piermark/omarchytv/pull/203), fixes
+  [#202](https://github.com/piermark/omarchytv/issues/202), thanks @RuneStone0): pick from Omarchy Radio, public
+  presets, or your own custom stations right from the remote.
+- **TV tile input picker** ([#204](https://github.com/piermark/omarchytv/issues/204), reported by @wielorzeczownik):
+  let the TV tile open a chosen HDMI input (Live TV by default) on Android TV, LG webOS, Samsung Tizen, and Hisense
+  VIDAA.
+- **Moving theme wallpapers** (opt-in, off by default): Omarchy 4.6-style animated theme loops (including Last Horizon
+  *01-eyes-wide*, original artwork by Erik Johansson @erikrjohansson, included with permission), extended across themes
+  and automatically turned off in light mode or on low-RAM TVs. Tested on Sony Bravia with 0 dropped frames.
+- **Omarchy 4.6 MIT ports**: menu search priority tie-breaking ported from `omacom/omarchy` #21612 (David Heinemeier
+  Hansson, @dhh, MIT) so important menu entries win search ties, plus opt-in local/tailnet open-model support (off by
+  default).
+- **Automatic light mode for 1 GB TVs**: on by default and automatic only on low-RAM TVs (≤1.2 GB RAM or Android
+  `isLowRamDevice`); bigger TVs are unchanged, and turning it off in Settings keeps it off.
+- **Custom event countdown** (opt-in, off by default): count down to any custom event via voice, text, or Settings,
+  reusing the New Year countdown view.
+- **Curated community widget gallery** (opt-in, off by default): browse and install community widgets with pinned
+  SHA-256 verification.
+- **QR codes everywhere** (opt-in, off by default): phone pairing, theme sharing, guest Wi-Fi, and pre-filled GitHub
+  issue QR codes.
+- **TV diagnostics to PC & `omarchy-link doctor`** (opt-in, off by default): send redacted TV diagnostics to your
+  paired PC over `omarchy-link`, plus a read-only `omarchy-link doctor` command to check pairing, Hyprland style, and
+  TV mode keys.
+- **Morning briefing CLI** (opt-in, off by default): `omarchy-link briefing` prepares and pushes a morning briefing
+  to the TV's v2.22 Studio.
+- **PC agent notice on Home** (opt-in, off by default): show a Home notice when a PC agent finishes, fails, or needs
+  input.
+- **On-air indicator** (opt-in, off by default): detect PC mic/webcam activity via PipeWire and show a TV banner (with
+  optional Hue red light).
+- **Night dim** (opt-in, off by default): dim the Home automatically between 22:00 and 07:00.
+- **OLED panel care** (opt-in, off by default): periodic pixel shift and earlier screensaver.
+
+### Changed & Polished
+
+- **Omarchy small logo in the top bar**: the top-left menu button now uses Omarchy's small logo (MIT, David Heinemeier
+  Hansson) tinted in the active theme colour on Android TV, LG webOS, Samsung Tizen, Hisense VIDAA, and the mobile
+  companion's embedded web launcher.
+- **Unified `OMARCHY TV` logo**: the pointed-V Home art is now used consistently across Home and the ASCII
+  screensaver on every platform.
+- **TV-distance & theme polish**: 170 ms eased workspace transitions (auto-off in light mode / low-RAM), glowing
+  theme-colour focus ring with subtle tile scale-up, app-controlled dialogs, text inputs and toasts styled in the
+  active theme, themed initial badges for tiles without a logo, minimum 15sp text size for viewing distance, and WCAG
+  AA contrast on light themes.
+- **Unpaired PC notice**: when no PC is paired, Home shows a single pairing QR notice and hides PC-only tiles.
+- **Tizen 4.0 sideloading docs** ([#188](https://github.com/piermark/omarchytv/pull/188), thanks @tommygerry):
+  hardware DUID (`0 getduid`) and sideloading lessons verified on Samsung The Frame (UE49LS03N).
+
+### Fixed
+
+- **`omarchy-link tv-keys` on Omarchy 4.6** ([#193](https://github.com/piermark/omarchytv/issues/193), reported by
+  @mrjbj): auto-detects `hyprland.lua` so `Super+Alt+T` keybinds activate properly.
+- **Pulse CPU widget on Android 9+** ([#195](https://github.com/piermark/omarchytv/issues/195), reported by
+  @mikegrayton): falls back to loadavg/self ticks when `/proc/stat` is blocked instead of reporting 100%.
+- **Aquarium screensaver audio** ([#201](https://github.com/piermark/omarchytv/pull/201), fixes
+  [#200](https://github.com/piermark/omarchytv/issues/200), thanks @RuneStone0): keeps the aquarium synth silent while
+  music is already playing.
+- **AI credits on PCs without every agent** ([#199](https://github.com/piermark/omarchytv/pull/199), thanks
+  @andersonleite): leaves out agents that are not set up on the PC.
+- **Clean MCP stdio before pairing** ([#194](https://github.com/piermark/omarchytv/pull/194), thanks @chrisohearn):
+  keeps `gum` diagnostics off MCP stdout when unpaired.
+- **Launcher & PC agent monitor performance** ([#196](https://github.com/piermark/omarchytv/pull/196),
+  [#197](https://github.com/piermark/omarchytv/pull/197), [#198](https://github.com/piermark/omarchytv/pull/198), thanks
+  @chrisohearn): lazy WebView creation and clean detach in `TteSaver`, fewer redundant Link keep-alive starts and
+  Home resume rewrites, and a faster PC agent monitor (partial-index T3 query, cached discovery/parses, calmer idle
+  loop).
+- **Theme loop stability**: avoid removing the video view from its own frame callback when a TV is too slow.
+- **Locale-safe HDMI matching**: match HDMI labels with the root locale so Turkish does not add HDMI twice.
+- **`omarchy-link` config**: restored `Pairing.set_tv` and `Pairing.forget` in `config.py`.
+
 ## [2.24.0] — 2026-12-10 (`versionCode 35`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and the `omarchy-tv` command 2.24.0; Hisense VIDAA experimental)
 
 The end-of-year release: build the TV by talking, open widgets, AI themes, OmarchyTV Wrapped, the New Year countdown,
