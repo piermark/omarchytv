@@ -230,6 +230,11 @@ class Session:
             self.publish(apps=data.get("apps", []))
         elif kind == "shortcut":
             self.run_action(str(data.get("command", "")), confirmed=False)
+        elif kind == "pc_remote_key":   # v2.26 TV remote -> PC (opt-in, allowlisted)
+            from . import pc_remote
+            res = pc_remote.handle_key(str(data.get("key", "")), self.cfg)
+            if not res.get("ok") and res.get("skipped") not in ("disabled",):
+                self.log(f"pc remote key {str(data.get('key', ''))[:20]!r}: {res.get('skipped') or 'failed'}")
         elif kind == "theme_set":
             self.handle_theme_set(data)
         elif kind == "tv_diagnostics":

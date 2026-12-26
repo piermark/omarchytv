@@ -533,6 +533,18 @@ public final class OmarchyLink implements LinkServer.Host {
         });
     }
 
+    /** v2.26 PC control mode: forward one remote key name to the paired PC(s). Fire and forget. */
+    static void pcRemoteKey(String key) {
+        OmarchyLink r = runtime;
+        if (r == null || !r.live() || key == null) return;
+        bg.execute(() -> {
+            try {
+                r.server.broadcast("pc_remote_key", new JSONObject().put("key", key));
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
     static void shortcut(String command) {
         OmarchyLink r = runtime;
         if (r == null || !r.live()) return;

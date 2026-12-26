@@ -50,6 +50,11 @@
   hosts up/down). Stdlib only. The Zabbix API token and an optional Prometheus bearer token are read from the separate
   owner-only `~/.config/omarchy-link/secrets.json`, never from the editable config or a recipe, and never logged.
   Off by default (`omarchy-link monitor on`).
+- **TV remote controls the PC (`omarchy-link pc-remote on`, TV `"pcRemote": true`)**: in PC control mode (toggle with
+  Up Up Down on the remote; a "PC CONTROL" badge shows it) the D-pad, OK, Back and media keys are forwarded over
+  Omarchy Link to the paired PC, which drives mpv through its JSON IPC socket and Hyprland through `hyprctl dispatch`
+  from fixed action tables only. The PC acts only on keys in its allowlist (`pc_remote.allow`). Off by default on both
+  sides (Android).
 
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
