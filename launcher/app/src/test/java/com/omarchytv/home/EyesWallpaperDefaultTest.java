@@ -83,6 +83,24 @@ public class EyesWallpaperDefaultTest {
         assertEquals("full", WallpaperView.introPlan(false, true));
         assertEquals("full", WallpaperView.introPlan(false, false));
         assertEquals("light", WallpaperView.introPlan(true, true));
-        assertEquals("skip", WallpaperView.introPlan(true, false));   // Cumulus on the Sony: the still image
+        assertEquals("skip", WallpaperView.introPlan(true, false));   // no light copy: stay on the still image
+    }
+
+    @Test
+    public void cumulusHasLightIntroCopiesForWeakTvs() {
+        // Sony KD-55XE9005 (2 GB RAM, Mali-T860): preferPlain is true even with explicit lightMode=false.
+        // Without *-light.mp4 copies, introPlan(true, false) returned "skip" so Cumulus stayed static.
+        assertTrue(FractalView.preferPlain("Mali-T860", 2L * 1024 * 1024 * 1024, false, false));
+        String[] clips = {"01-cloud-town-path", "02-cottage", "03-airship", "04-lighthouse"};
+        for (String name : clips) {
+            java.io.File full = new java.io.File("src/main/assets/wallpapers/cumulus/" + name + ".mp4");
+            java.io.File light = new java.io.File("src/main/assets/wallpapers/cumulus/" + name + "-light.mp4");
+            assertTrue("full clip exists: " + name, full.isFile());
+            assertTrue("light clip exists for weak TVs: " + name, light.isFile());
+            assertTrue("light clip smaller than full: " + name, light.length() > 0 && light.length() < full.length());
+            assertEquals("light", WallpaperView.introPlan(true, light.isFile()));
+        }
+        String[] cands = ThemeLoop.loopCandidates("wallpapers/cumulus/04-lighthouse.webp", true);
+        assertEquals("wallpapers/cumulus/04-lighthouse-light.mp4", cands[1]);
     }
 }
