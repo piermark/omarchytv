@@ -291,6 +291,7 @@
     <string name="widgets_none">صِل Omarchy Linux للوحات والاختصارات</string>
     <string name="sc_sent">أُرسل إلى Omarchy Linux</string>
     <string name="set_wallpaper_dim">تعتيم الخلفية</string>
+    <string name="set_night_dim">تعتيم ليلي (22:00-07:00)</string>
     <string name="dim_off">إيقاف</string>
     <string name="dim_light">خفيف</string>
     <string name="dim_medium">متوسط</string>

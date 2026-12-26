@@ -291,6 +291,7 @@
     <string name="widgets_none">yhdistä Omarchy Linux paneeleja ja pikakuvakkeita varten</string>
     <string name="sc_sent">lähetetty Omarchy Linuxiin</string>
     <string name="set_wallpaper_dim">Taustakuvan himmennys</string>
+    <string name="set_night_dim">Yöhimmennys (22:00-07:00)</string>
     <string name="dim_off">pois</string>
     <string name="dim_light">kevyt</string>
     <string name="dim_medium">keskitaso</string>

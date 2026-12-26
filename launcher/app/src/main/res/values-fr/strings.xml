@@ -291,6 +291,7 @@
     <string name="widgets_none">connectez Omarchy Linux pour les panneaux et les raccourcis</string>
     <string name="sc_sent">envoyé à Omarchy Linux</string>
     <string name="set_wallpaper_dim">Assombrir le fond d\'écran</string>
+    <string name="set_night_dim">Atténuation nocturne (22:00-07:00)</string>
     <string name="dim_off">désactivé</string>
     <string name="dim_light">léger</string>
     <string name="dim_medium">moyen</string>

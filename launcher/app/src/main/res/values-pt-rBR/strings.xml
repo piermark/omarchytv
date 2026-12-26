@@ -291,6 +291,7 @@
     <string name="widgets_none">conecte o Omarchy Linux para ver painéis e atalhos</string>
     <string name="sc_sent">enviado para o Omarchy Linux</string>
     <string name="set_wallpaper_dim">Escurecer imagem de fundo</string>
+    <string name="set_night_dim">Escurecimento noturno (22:00-07:00)</string>
     <string name="dim_off">desativado</string>
     <string name="dim_light">leve</string>
     <string name="dim_medium">médio</string>

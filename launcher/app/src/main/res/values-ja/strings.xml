@@ -291,6 +291,7 @@
     <string name="widgets_none">パネルとショートカットを使うには Omarchy Linux を接続してください</string>
     <string name="sc_sent">Omarchy Linux に送信しました</string>
     <string name="set_wallpaper_dim">壁紙を暗くする</string>
+    <string name="set_night_dim">夜間ディム (22:00-07:00)</string>
     <string name="dim_off">オフ</string>
     <string name="dim_light">弱</string>
     <string name="dim_medium">中</string>

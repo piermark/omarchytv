@@ -641,6 +641,9 @@ final class LauncherConfig {
     final int transparency;
     /** Layout → Wallpaper dimming: "off" (default: wallpaper untouched, like the Omarchy desktop), "light", "medium". */
     final String wallpaperDim;
+    /** Opt-in night dim (default off): dim Home between nightDimFrom and nightDimTo. "nightDim": {"enabled", "from", "to"}. */
+    final boolean nightDim;
+    final String nightDimFrom, nightDimTo;
     /** Screensaver: minutes of no remote input on the home screen before it shows (1/2/5/10/15). Legacy. */
     final int screensaverIdleMin;
     /** v2.10: seconds of no remote input on the home before the screensaver (60/150/300/600; 0 = never). Default 150 (Omarchy). */
@@ -983,6 +986,10 @@ final class LauncherConfig {
         borderDp = (int) clamp(geo != null ? geo.optInt("border", 2) : 2, 1, 4);
         transparency = (int) clamp(geo != null ? geo.optInt("transparency", Surfaces.DEFAULT) : Surfaces.DEFAULT, 5, 60);
         wallpaperDim = geo != null ? geo.optString("wallpaperDim", "off") : "off";
+        JSONObject nd = j != null ? j.optJSONObject("nightDim") : null;
+        nightDim = nd != null && nd.optBoolean("enabled", false);
+        nightDimFrom = nd != null ? nd.optString("from", "22:00") : "22:00";
+        nightDimTo = nd != null ? nd.optString("to", "07:00") : "07:00";
         screensaverSize = ss != null ? ss.optString("size", "large").trim() : "large";
         String sspd = ss != null ? ss.optString("speed", "normal").trim().toLowerCase(java.util.Locale.ROOT) : "normal";
         screensaverSpeed = ("slow".equals(sspd) || "fast".equals(sspd)) ? sspd : "normal";

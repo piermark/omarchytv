@@ -291,6 +291,7 @@
     <string name="widgets_none">conectează Omarchy Linux pentru panouri și comenzi rapide</string>
     <string name="sc_sent">trimis la Omarchy Linux</string>
     <string name="set_wallpaper_dim">Întunecare fundal</string>
+    <string name="set_night_dim">Estompare nocturnă (22:00-07:00)</string>
     <string name="dim_off">dezactivat</string>
     <string name="dim_light">ușoară</string>
     <string name="dim_medium">medie</string>

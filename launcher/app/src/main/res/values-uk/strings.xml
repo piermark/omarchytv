@@ -291,6 +291,7 @@
     <string name="widgets_none">підключіть Omarchy Linux для панелей і ярликів</string>
     <string name="sc_sent">надіслано до Omarchy Linux</string>
     <string name="set_wallpaper_dim">Затемнення шпалер</string>
+    <string name="set_night_dim">Нічне затемнення (22:00-07:00)</string>
     <string name="dim_off">вимк.</string>
     <string name="dim_light">слабке</string>
     <string name="dim_medium">середнє</string>
