@@ -52,6 +52,14 @@ final class QrView extends View {
         paint.setColor(0xFFFFFFFF);
         plate.set(ox, oy, ox + size, oy + size);
         c.drawRoundRect(plate, cell * 1.5f, cell * 1.5f, paint);
+        Theme t = Theme.cur();
+        if (t.light) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, cell * 0.45f));
+            paint.setColor(Theme.withAlpha(t.fgDim, 0.45f));
+            c.drawRoundRect(plate, cell * 1.5f, cell * 1.5f, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
         paint.setColor(0xFF000000);
         for (int y = 0; y < n; y++) {
             for (int x = 0; x < n; x++) {
