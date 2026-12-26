@@ -853,10 +853,12 @@ window.OMARCHY_DATA = {
       "wallpapers/campfire/01-campfire.webp"
     ],
     "catppuccin": [
-      "wallpapers/catppuccin/04-omarchy.webp"
+      "wallpapers/catppuccin/04-omarchy.webp",
+      "wallpapers/catppuccin/05-totoro.webp"
     ],
     "catppuccin-latte": [
-      "wallpapers/catppuccin-latte/02-omarchy.webp"
+      "wallpapers/catppuccin-latte/02-omarchy.webp",
+      "wallpapers/catppuccin-latte/03-color-fade.webp"
     ],
     "cumulus": [
       "wallpapers/cumulus/01-cloud-town-path.webp",
@@ -866,7 +868,8 @@ window.OMARCHY_DATA = {
       "wallpapers/cumulus/05-omarchy.webp"
     ],
     "ethereal": [
-      "wallpapers/ethereal/03-omarchy.webp"
+      "wallpapers/ethereal/03-omarchy.webp",
+      "wallpapers/ethereal/04-cosmic.webp"
     ],
     "everforest": [
       "wallpapers/everforest/02-omarchy.webp"
@@ -882,7 +885,8 @@ window.OMARCHY_DATA = {
       "wallpapers/gruvbox/06-omarchy.webp"
     ],
     "hackerman": [
-      "wallpapers/hackerman/03-omarchy.webp"
+      "wallpapers/hackerman/03-omarchy.webp",
+      "wallpapers/hackerman/04-synth-scape.webp"
     ],
     "hermarchy": [
       "wallpapers/hermarchy/01-hermarchy-command.webp",
@@ -904,10 +908,12 @@ window.OMARCHY_DATA = {
       "wallpapers/last-horizon/01-omarchy.webp"
     ],
     "lumon": [
-      "wallpapers/lumon/03-omarchy.webp"
+      "wallpapers/lumon/03-omarchy.webp",
+      "wallpapers/lumon/04-united-in-severance.webp"
     ],
     "lupine": [
-      "wallpapers/lupine/06-omarchy.webp"
+      "wallpapers/lupine/06-omarchy.webp",
+      "wallpapers/lupine/07-cherry-blossom-bokeh.webp"
     ],
     "matte-black": [
       "wallpapers/matte-black/04-omarchy.webp"
@@ -925,7 +931,8 @@ window.OMARCHY_DATA = {
       "wallpapers/neon-glow/07-red-white-blue-wordmark.webp"
     ],
     "nord": [
-      "wallpapers/nord/04-omarchy.webp"
+      "wallpapers/nord/04-omarchy.webp",
+      "wallpapers/nord/05-city-view.webp"
     ],
     "norrsken": [
       "wallpapers/norrsken/01-horisont.webp"
@@ -934,10 +941,12 @@ window.OMARCHY_DATA = {
       "wallpapers/osaka-jade/04-omarchy.webp"
     ],
     "retro-82": [
-      "wallpapers/retro-82/09-omarchy.webp"
+      "wallpapers/retro-82/09-omarchy.webp",
+      "wallpapers/retro-82/10-the-forgotten-boat.webp"
     ],
     "ristretto": [
-      "wallpapers/ristretto/05-omarchy.webp"
+      "wallpapers/ristretto/05-omarchy.webp",
+      "wallpapers/ristretto/06-launch.webp"
     ],
     "rose-pine": [
       "wallpapers/rose-pine/04-omarchy.webp"
@@ -966,10 +975,12 @@ window.OMARCHY_DATA = {
       "wallpapers/tokyo-roadster/11-omarchy.webp"
     ],
     "vantablack": [
-      "wallpapers/vantablack/05-omarchy.webp"
+      "wallpapers/vantablack/05-omarchy.webp",
+      "wallpapers/vantablack/06-dot-hands.webp"
     ],
     "white": [
-      "wallpapers/white/04-omarchy.webp"
+      "wallpapers/white/04-omarchy.webp",
+      "wallpapers/white/05-white.webp"
     ],
     "year-of-the-horse": [
       "wallpapers/year-of-the-horse/01-ink-horse.webp",
@@ -986,7 +997,18 @@ window.OMARCHY_DATA = {
     "wallpapers/cumulus/03-airship.webp": "wallpapers/cumulus/03-airship.mp4",
     "wallpapers/cumulus/04-lighthouse.webp": "wallpapers/cumulus/04-lighthouse.mp4",
     "wallpapers/last-horizon/01-eyes-wide.webp": "wallpapers/last-horizon/01-eyes-wide.mp4",
-    "wallpapers/jade-horse/02-carved-jade-horse.webp": "wallpapers/jade-horse/02-carved-jade-horse.mp4"
+    "wallpapers/jade-horse/02-carved-jade-horse.webp": "wallpapers/jade-horse/02-carved-jade-horse.mp4",
+    "wallpapers/retro-82/10-the-forgotten-boat.webp": "wallpapers/retro-82/10-the-forgotten-boat.mp4",
+    "wallpapers/catppuccin-latte/03-color-fade.webp": "wallpapers/catppuccin-latte/03-color-fade.mp4",
+    "wallpapers/catppuccin/05-totoro.webp": "wallpapers/catppuccin/05-totoro.mp4",
+    "wallpapers/ethereal/04-cosmic.webp": "wallpapers/ethereal/04-cosmic.mp4",
+    "wallpapers/hackerman/04-synth-scape.webp": "wallpapers/hackerman/04-synth-scape.mp4",
+    "wallpapers/lumon/04-united-in-severance.webp": "wallpapers/lumon/04-united-in-severance.mp4",
+    "wallpapers/lupine/07-cherry-blossom-bokeh.webp": "wallpapers/lupine/07-cherry-blossom-bokeh.mp4",
+    "wallpapers/nord/05-city-view.webp": "wallpapers/nord/05-city-view.mp4",
+    "wallpapers/ristretto/06-launch.webp": "wallpapers/ristretto/06-launch.mp4",
+    "wallpapers/vantablack/06-dot-hands.webp": "wallpapers/vantablack/06-dot-hands.mp4",
+    "wallpapers/white/05-white.webp": "wallpapers/white/05-white.mp4"
   },
   "wallpaperIntrosLight": {
     "wallpapers/last-horizon/01-eyes-wide.webp": "wallpapers/last-horizon/01-eyes-wide-light.mp4"

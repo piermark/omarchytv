@@ -9,6 +9,15 @@
   Heinemeier Hansson) plays once when that wallpaper is shown, like the Cumulus and Last Horizon intros, and
   keeps moving only with "Always-animated wallpaper" or the opt-in moving theme wallpapers. A 960x540, 15 fps
   `-light` copy is used on weak TVs. H.264 1280x720 (386 KB) and 960x540 (214 KB).
+- **Omarchy animated theme loops** (Android TV, LG webOS, Samsung Tizen, VIDAA): 11 loops from
+  omacom/omarchy-themes-loops (MIT, David Heinemeier Hansson) are bundled next to a still taken from each loop:
+  Retro 82 "The Forgotten Boat" (upstream Afterglow), Catppuccin Latte "Color Fade", Catppuccin "Totoro",
+  Ethereal "Cosmic", Hackerman "Synth Scape", Lumon "United in Severance", Lupine "Cherry Blossom Bokeh",
+  Nord "City View", Ristretto "Launch", Vantablack "Dot Hands" and White "White". They are added after each
+  theme's existing wallpaper, so the default wallpaper does not change. Like the Cumulus and Jade Horse intros,
+  a loop plays once when its wallpaper is shown and keeps moving only with "Always-animated wallpaper" or the
+  opt-in moving theme wallpapers. Weak TVs use the 960x540, 15 fps `-light` copy. Last Horizon "Eyes Wide"
+  was already bundled.
 
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
