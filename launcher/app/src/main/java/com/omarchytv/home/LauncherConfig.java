@@ -492,6 +492,8 @@ final class LauncherConfig {
     /** v2.14 "Always-animated wallpaper" (default false): loop the theme's animated wallpaper while Home is on screen
      *  instead of playing it once and settling on the still. Video, Cinemarchy and the screensaver pause it (onPause). */
     final boolean wallpaperLoop;
+    /** Opt-in Omarchy 4.6-style moving wallpaper (default false): the current still's loop plays in its place while Home is on screen. */
+    final boolean themeLoops;
     /** v2.14 boot screen (BootScreenView): "boot" (default, once per TV boot), "wake" (also when the screen turns on), "off". */
     final String bootScreen;
     /** v2.14 boot screen scanlines and text glow (default true). */
@@ -869,6 +871,7 @@ final class LauncherConfig {
         pcBroadcast = lkWol != null && WakeOnLan.ipv4(lkWol.optString("broadcast", "")) ? lkWol.optString("broadcast") : "";
         wallpaperIntro = j == null || j.optBoolean("wallpaper_intro", j.optBoolean("wallpaperIntro", true));
         wallpaperLoop = j != null && j.optBoolean("wallpaperLoop", false);
+        themeLoops = j != null && j.optBoolean("themeLoops", false);
         bootScreen = bootScreenMode(j != null ? j.optString("bootScreen", "boot") : "boot");
         bootFx = j == null || j.optBoolean("bootFx", true);
         bootSound = j == null || j.optBoolean("bootSound", true);

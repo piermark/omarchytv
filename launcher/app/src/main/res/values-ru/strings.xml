@@ -495,6 +495,7 @@
     <string name="keys_none">Поддерживаемый пульт не подключён.</string>
     <string name="keys_default">Не назначено: %1$s</string>
     <string name="wp_loop">Всегда анимированный фон</string>
+    <string name="wp_theme_loops">Движущиеся обои темы (циклы Omarchy 4.6)</string>
     <string name="set_boot_screen">Экран загрузки</string>
     <string name="boot_mode_boot">при запуске</string>
     <string name="boot_mode_wake">запуск и пробуждение</string>

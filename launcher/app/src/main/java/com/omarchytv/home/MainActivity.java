@@ -3158,7 +3158,101 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         }
     }
 
+
+    /**
+     * Omarchy 4.6 "themes that move": with "themeLoops" on, the current still's loop (assets/wallpaper-loops/) plays in
+     * its place on the same TextureView/MediaPlayer path as the Eyes Wide intro, with the same weak-TV plan and stutter
+     * guard. Paused by onPause (Home hidden, apps, screensaver). Still on battery, when hot, or on any error.
+     * Returns false when nothing was started, so the normal intro/still path runs unchanged.
+     */
+    private boolean playThemeLoop(LauncherConfig cfg) {
+        try {
+            boolean plain = FractalView.preferPlain(this);
+            String mp4 = WallpaperView.loopAssetFor(this, cfg.wallpaper, cfg.wallpaperBg, false);
+            if (mp4 == null) return false;
+            if (plain) {
+                mp4 = WallpaperView.loopAssetFor(this, cfg.wallpaper, cfg.wallpaperBg, true);
+                if (mp4 == null) return false;
+            }
+            if (WallpaperLoopGuard.stuttered(this) || onBatteryPower() || tooHotForLoop()) return false;
+            String key = "loop:" + Theme.cur().name + ":" + mp4;
+            if (key.equals(lastIntroKey) && introView != null) return true;
+            lastIntroKey = key;
+            stopWallpaperIntro();
+            java.io.File tmp = new java.io.File(getCacheDir(), "wp_loop.mp4");
+            try (java.io.InputStream in = getAssets().open(mp4);
+                 java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            }
+            android.view.TextureView tv = new android.view.TextureView(this);
+            WallpaperLoopGuard guard = new WallpaperLoopGuard(plain ? 15 : 24);
+            tv.setFocusable(false);
+            tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            introView = tv;
+            root.addView(tv, 1, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            tv.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
+                @Override
+                public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture surface, int width, int height) {
+                    try {
+                        android.media.MediaPlayer mp = new android.media.MediaPlayer();
+                        introPlayer = mp;
+                        mp.setSurface(new android.view.Surface(surface));
+                        mp.setDataSource(tmp.getAbsolutePath());
+                        mp.setVolume(0f, 0f);
+                        mp.setLooping(true);
+                        mp.setOnErrorListener((m, what, extra) -> {
+                            stopWallpaperIntro();
+                            return true;
+                        });
+                        mp.setOnPreparedListener(android.media.MediaPlayer::start);
+                        mp.prepareAsync();
+                    } catch (Throwable e) {
+                        stopWallpaperIntro();
+                    }
+                }
+                @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture st, int w, int h) {}
+                @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) { stopWallpaperIntro(); return true; }
+                @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) {
+                    if (guard.frame(android.os.SystemClock.elapsedRealtime())) {
+                        WallpaperLoopGuard.remember(MainActivity.this);
+                        stopWallpaperIntro();   // too slow on this TV: the still underneath stays
+                    }
+                }
+            });
+            return true;
+        } catch (Throwable t) {
+            stopWallpaperIntro();
+            return false;
+        }
+    }
+
+    /** Like Omarchy 4.6 on battery: a device running on its battery shows the still. TVs (no battery) are never "on battery". */
+    private boolean onBatteryPower() {
+        try {
+            android.content.Intent b = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (b == null || !b.getBooleanExtra(android.os.BatteryManager.EXTRA_PRESENT, false)) return false;
+            int plugged = b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, -1);
+            return plugged == 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private boolean tooHotForLoop() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 29) return false;
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            return pm != null && pm.getCurrentThermalStatus() >= android.os.PowerManager.THERMAL_STATUS_SEVERE;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private void playWallpaperIntro(LauncherConfig cfg) {
+        if (cfg.themeLoops && root != null && playThemeLoop(cfg)) return;   // opt-in; otherwise exactly as before
         if (!cfg.wallpaperIntro || root == null) {
             stopWallpaperIntro();
             return;
@@ -3468,6 +3562,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             boolean n = !cfg.wallpaperLoop;
             WallpaperLoopGuard.forget(this);   // v2.21 a new try after a stutter fallback
             applyLive("wallpaper", lLoop, j -> j.put("wallpaperLoop", n));   // recreate() replays it with the new mode
+            return true;
+        });
+        String lThemeLoops = str(R.string.wp_theme_loops);
+        p.add(lThemeLoops, str(cfg.themeLoops ? R.string.on : R.string.off), r -> {
+            boolean n = !cfg.themeLoops;
+            WallpaperLoopGuard.forget(this);
+            applyLive("wallpaper", lThemeLoops, j -> j.put("themeLoops", n));
             return true;
         });
         return p;

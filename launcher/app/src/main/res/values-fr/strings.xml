@@ -495,6 +495,7 @@
     <string name="keys_none">Aucune télécommande compatible connectée.</string>
     <string name="keys_default">Non attribué : %1$s</string>
     <string name="wp_loop">Fond d\'écran toujours animé</string>
+    <string name="wp_theme_loops">Fond du thème animé (boucles Omarchy 4.6)</string>
     <string name="set_boot_screen">Écran de démarrage</string>
     <string name="boot_mode_boot">au démarrage</string>
     <string name="boot_mode_wake">démarrage et réveil</string>

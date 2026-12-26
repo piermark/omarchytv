@@ -495,6 +495,7 @@
     <string name="keys_none">対応するリモコンが接続されていません。</string>
     <string name="keys_default">割り当てなし: %1$s</string>
     <string name="wp_loop">壁紙を常にアニメーション</string>
+    <string name="wp_theme_loops">動くテーマ壁紙 (Omarchy 4.6 ループ)</string>
     <string name="set_boot_screen">起動画面</string>
     <string name="boot_mode_boot">起動時</string>
     <string name="boot_mode_wake">起動時と復帰時</string>
