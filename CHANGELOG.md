@@ -1,16 +1,24 @@
 # Changelog
 
-## [2.26.0] — Unreleased
+## [2.26.0] — 2026-12-26 (`versionCode 39`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
+
+Unofficial, built on [Omarchy](https://omarchy.org) by DHH. Stability fixes (including Android 7 `SafeToast` and weak-TV Cumulus light loops), experimental Fire TV support from @GrendelRTG, twelve official Omarchy animated theme loops plus the Tokyo Night liftoff intro, Android TV visual polish (fast boot animation and blurred panels), PC-to-TV workflows over encrypted Omarchy Link, guest/kids profiles, kiosk/show mode, and opt-in scenes, monitoring widget packs, and LAN phone presence. **Every new optional feature is off by default.**
+
+Tested on a real Sony Bravia Android TV (`blurPanels`, `fastBootAnim` auto-skipped on low-RAM hardware, kids profile, guest profile with PIN, kiosk slideshow and app mode, `pcRemote` toggle), the Android 7.1 (API 25) and Android 9 (API 28) TV emulators, and the webOS, Tizen, VIDAA, companion, `omarchy-link`, `omarchy-tv`, and Homewatch test suites. The external integrations (Philips Hue scenes, Prometheus / HTTP / Zabbix monitoring packs, and LAN phone presence) are tested against local mocks; PC-side Link commands are unit-tested and ready for live PC pairing. Reports and ideas are always welcome as [GitHub issues](https://github.com/piermark/omarchytv/issues).
 
 ### Fixed
-- **Android 7.0/7.1 toast crash (`BadTokenException` in `Toast$TN.handleShow`)**: added `SafeToast`, routing Android 7 notices to a non-focusable in-app themed banner and catching `BadTokenException` on all versions without proxying the global `WindowManager`.
+
+- **Android 7.0/7.1 toast crash (`BadTokenException` in `Toast$TN.handleShow`)**: added `SafeToast`, routing Android 7 notices to a non-focusable in-app themed banner and catching `BadTokenException` on all versions without proxying the global `WindowManager` (verified on the Android 7.1 / API 25 emulator).
 - **Cumulus animated wallpapers on 1–2 GB TVs**: added 540p/15fps `-light.mp4` copies for all four Cumulus clips so weak TVs animate them instead of falling back to a still image.
 - **Mobile companion web launcher sync**: `mobile-companion/sync-webtv.py` now generates `mobile-companion/app/src/main/assets/webtv/` at build time from `webos/app/` (injecting `vidaa-shim.js` like `vidaa/build-tar.py`), with a drift test (`mobile-companion/test_webtv_sync.py`) that fails if they diverge.
+- **Guest/kids profile and kiosk/show mode orientation on TV**: forced landscape orientation on the guest/kids profile and kiosk/show mode screens so Android TV never rotates them to portrait.
 
 ### Experimental
-- **Fire TV support (EXPERIMENTAL, #187 / #58 — Matt Barr / @GrendelRTG)**: `HomeOverride` now moves OmarchyTV's existing task to the front (~1 s Home return on Fire OS without the 5 s background-start hold), keeps `android.settings.*` open, adds opt-in `READ_LOGS` detection for Home from inside Fire TV Settings, and adds `"fireButtons"` remapping for partner remote buttons. Marked experimental until validated by Fire TV owners.
+
+- **Fire TV support (EXPERIMENTAL, [#187](https://github.com/piermark/omarchytv/pull/187) / [#58](https://github.com/piermark/omarchytv/issues/58) — Matt Barr / @GrendelRTG)**: `HomeOverride` now moves OmarchyTV's existing task to the front (~1 s Home return on Fire OS without the 5 s background-start hold), keeps `android.settings.*` open, adds opt-in `READ_LOGS` detection for Home from inside Fire TV Settings, and adds `"fireButtons"` remapping for partner remote buttons. Marked experimental until validated by Fire TV owners.
 
 ### Added (all opt-in, off by default)
+
 - **Open clipboard URL on TV (`omarchy-link tv open [URL]`)**: sends a copied YouTube, video or web URL from the PC clipboard to the paired TV over encrypted Link.
 - **PC keyboard to TV text fields (`omarchy-link tv type`, `POST /v1/remote/text`)**: types text from the PC into the currently focused TV text field (OmarchyTV dialogs or other apps via the opt-in AccessibilityService).
 - **Screenshot to TV (`omarchy-link tv screenshot [--region]`)**: captures the PC screen or selected Wayland region (`grim`/`slurp`), displays it fullscreen on the TV over encrypted Link, and removes the temporary file.
@@ -20,52 +28,15 @@
 - **Omarchy release night (`omarchy-link tv release`)**: politely checks `basecamp/omarchy` GitHub releases with ETag/TTL caching (completely skipped in offline mode), shows a launch card with release notes on the TV, offers `omarchy-update` manually (never automatic), and celebrates or alarms on the TV after the update.
 - **Omarchy-style fast boot animation (`"fastBootAnim": true`)**: terminal lines scroll and the unified pointed-V logo builds in under 2 seconds; skipped in light mode and on weak TVs (Android).
 - **Blurred wallpaper behind tiled panels (`"blurPanels": true`)**: pre-blurs a downscaled wallpaper copy once on theme/wallpaper change (never per frame); off in light mode (Android).
-- **Jade Horse "Carved Jade Horse" animated intro** (Android TV and LG webOS): the
-  Omarchy intro for the bundled `02-carved-jade-horse` wallpaper (omacom/omarchy-themes-intros, MIT, David
-  Heinemeier Hansson) plays once when that wallpaper is shown, like the Cumulus and Last Horizon intros, and
-  keeps moving only with "Always-animated wallpaper" or the opt-in moving theme wallpapers. A 960x540, 15 fps
-  `-light` copy is used on weak TVs. H.264 1280x720 (386 KB) and 960x540 (214 KB).
-- **Omarchy animated theme loops** (Android TV, LG webOS, Samsung Tizen, VIDAA): 11 loops from
-  omacom/omarchy-themes-loops (MIT, David Heinemeier Hansson) are bundled next to a still taken from each loop:
-  Retro 82 "The Forgotten Boat" (upstream Afterglow), Catppuccin Latte "Color Fade", Catppuccin "Totoro",
-  Ethereal "Cosmic", Hackerman "Synth Scape", Lumon "United in Severance", Lupine "Cherry Blossom Bokeh",
-  Nord "City View", Ristretto "Launch", Vantablack "Dot Hands" and White "White". They are added after each
-  theme's existing wallpaper, so the default wallpaper does not change. Like the Cumulus and Jade Horse intros,
-  a loop plays once when its wallpaper is shown and keeps moving only with "Always-animated wallpaper" or the
-  opt-in moving theme wallpapers. Weak TVs use the 960x540, 15 fps `-light` copy. Last Horizon "Eyes Wide"
-  was already bundled.
-- **Tokyo Night liftoff intro** (Android TV, LG webOS, Samsung Tizen, VIDAA): the Omarchy Tokyo Night
-  `0-liftoff` intro plays once when the `01-liftoff-sunset` wallpaper is shown, like the Cumulus and Jade Horse
-  intros, and keeps moving only with "Always-animated wallpaper" or the opt-in moving theme wallpapers. Weak TVs
-  use the 960x540, 15 fps `-light` copy. Intro by yamz8 (z8), from omacom/omarchy-themes-intros (PR #4); liftoff
-  painting by Tom Ballard (included with permission); launch footage: SpaceX.
-- **Scenes as text files (`omarchy-link scenes run NAME`)**: TOML or JSON scenes in `~/.config/omarchy-tv/scenes/`
-  set the TV state (open a screen, launch an app, send a remote key, run a scene saved on the TV) and optionally
-  Philips Hue lights/groups through the bridge's local HTTP API (stdlib only, LAN addresses only). The Hue bridge
-  address and key live in the separate owner-only `~/.config/omarchy-link/secrets.json`, never in a scene file or logs.
-  Off by default (`omarchy-link scenes on`); `--dry-run` shows the steps without sending anything.
-- **Monitoring wall widget packs (`omarchy-link monitor install`)**: three bundled widget packs for a monitoring wall
-  on the TV: generic Prometheus instant queries (`prometheus`), simple HTTP up/down checks of home servers
-  (`http-check`), and generic Zabbix through its JSON-RPC API (`zabbix`: `problem.get` with counts by severity and
-  hosts up/down). Stdlib only. The Zabbix API token and an optional Prometheus bearer token are read from the separate
-  owner-only `~/.config/omarchy-link/secrets.json`, never from the editable config or a recipe, and never logged.
-  Off by default (`omarchy-link monitor on`).
-- **TV remote controls the PC (`omarchy-link pc-remote on`, TV `"pcRemote": true`)**: in PC control mode (toggle with
-  Up Up Down on the remote; a "PC CONTROL" badge shows it) the D-pad, OK, Back and media keys are forwarded over
-  Omarchy Link to the paired PC, which drives mpv through its JSON IPC socket and Hyprland through `hyprctl dispatch`
-  from fixed action tables only. The PC acts only on keys in its allowlist (`pc_remote.allow`). Off by default on both
-  sides (Android).
-- **Guest and kids profile (TV `"guestProfile"`)**: while on, the TV shows only the apps listed in `allowedApps`,
-  with no Settings or menu access; Back does not leave it. Leaving needs the PIN when one is set (kept only as a salted
-  SHA-256 `pinHash`), otherwise the key combo Left Right Left Right. `"profile"`: `guest` or `kids`. Off by default
-  (Android).
-- **Show / kiosk mode (TV `"kiosk"`)**: locks the TV to one app (`"mode": "app"`), one web page (`"page"`,
-  http/https only) or a wallpaper slideshow (`"slideshow"`) until exited with the PIN when one is set (salted SHA-256
-  `pinHash`) or the key combo Up Down Up Down; Back never leaves it. Off by default (Android).
-- **Phone presence on the LAN (`omarchy-link presence watch`)**: watches one configured phone on the home LAN through
-  the kernel neighbour table (ARP) and ping, with no cloud, and runs a scene from `~/.config/omarchy-tv/scenes/` when
-  the phone arrives or leaves (leaving needs a few misses in a row). Only LAN addresses are checked. Off by default
-  (`omarchy-link presence on`).
+- **Jade Horse "Carved Jade Horse" animated intro** (Android TV and LG webOS): the Omarchy intro for the bundled `02-carved-jade-horse` wallpaper (`omacom/omarchy-themes-intros`, MIT, (c) David Heinemeier Hansson) plays once when that wallpaper is shown, like the Cumulus and Last Horizon intros, and keeps moving only with "Always-animated wallpaper" or the opt-in moving theme wallpapers. A 960x540, 15 fps `-light` copy is used on weak TVs. H.264 1280x720 (386 KB) and 960x540 (214 KB).
+- **Omarchy animated theme loops** (Android TV, LG webOS, Samsung Tizen, VIDAA): 11 loops from `omacom/omarchy-themes-loops` (MIT, (c) David Heinemeier Hansson) are bundled next to a still taken from each loop: Retro 82 "The Forgotten Boat" (upstream Afterglow), Catppuccin Latte "Color Fade", Catppuccin "Totoro", Ethereal "Cosmic", Hackerman "Synth Scape", Lumon "United in Severance", Lupine "Cherry Blossom Bokeh", Nord "City View", Ristretto "Launch", Vantablack "Dot Hands" and White "White". They are added after each theme's existing wallpaper, so the default wallpaper does not change. Like the Cumulus and Jade Horse intros, a loop plays once when its wallpaper is shown and keeps moving only with "Always-animated wallpaper" or the opt-in moving theme wallpapers. Weak TVs use the 960x540, 15 fps `-light` copy. Last Horizon "Eyes Wide" was already bundled.
+- **Tokyo Night liftoff intro** (Android TV, LG webOS, Samsung Tizen, VIDAA): the Omarchy Tokyo Night `0-liftoff` intro plays once when the `01-liftoff-sunset` wallpaper is shown, like the Cumulus and Jade Horse intros, and keeps moving only with "Always-animated wallpaper" or the opt-in moving theme wallpapers. Weak TVs use the 960x540, 15 fps `-light` copy. Intro by yamz8 (z8), from `omacom/omarchy-themes-intros` (PR #4, MIT, (c) David Heinemeier Hansson); liftoff painting by Tom Ballard (included with permission); launch footage: SpaceX.
+- **Scenes as text files (`omarchy-link scenes run NAME`)**: TOML or JSON scenes in `~/.config/omarchy-tv/scenes/` set the TV state (open a screen, launch an app, send a remote key, run a scene saved on the TV) and optionally Philips Hue lights/groups through the bridge's local HTTP API (stdlib only, LAN addresses only; tested with mocks). The Hue bridge address and key live in the separate owner-only `~/.config/omarchy-link/secrets.json`, never in a scene file or logs. Off by default (`omarchy-link scenes on`); `--dry-run` shows the steps without sending anything.
+- **Monitoring wall widget packs (`omarchy-link monitor install`)**: three bundled widget packs for a monitoring wall on the TV: generic Prometheus instant queries (`prometheus`), simple HTTP up/down checks of home servers (`http-check`), and generic Zabbix through its JSON-RPC API (`zabbix`: `problem.get` with counts by severity and hosts up/down; tested with mocks). Stdlib only. The Zabbix API token and an optional Prometheus bearer token are read from the separate owner-only `~/.config/omarchy-link/secrets.json`, never from the editable config or a recipe, and never logged. Off by default (`omarchy-link monitor on`).
+- **TV remote controls the PC (`omarchy-link pc-remote on`, TV `"pcRemote": true`)**: in PC control mode (toggle with Up Up Down on the remote; a "PC CONTROL" badge shows it) the D-pad, OK, Back and media keys are forwarded over Omarchy Link to the paired PC, which drives mpv through its JSON IPC socket and Hyprland through `hyprctl dispatch` from fixed action tables only. The PC acts only on keys in its allowlist (`pc_remote.allow`). Off by default on both sides (Android).
+- **Guest and kids profile (TV `"guestProfile"`)**: while on, the TV shows only the apps listed in `allowedApps`, with no Settings or menu access; Back does not leave it. Leaving needs the PIN when one is set (kept only as a salted SHA-256 `pinHash`), otherwise the key combo Left Right Left Right. `"profile"`: `guest` or `kids`. Off by default (Android).
+- **Show / kiosk mode (TV `"kiosk"`)**: locks the TV to one app (`"mode": "app"`), one web page (`"page"`, http/https only) or a wallpaper slideshow (`"slideshow"`) until exited with the PIN when one is set (salted SHA-256 `pinHash`) or the key combo Up Down Up Down; Back never leaves it. Off by default (Android).
+- **Phone presence on the LAN (`omarchy-link presence watch`)**: watches one configured phone on the home LAN through the kernel neighbour table (ARP) and ping, with no cloud, and runs a scene from `~/.config/omarchy-tv/scenes/` when the phone arrives or leaves (leaving needs a few misses in a row; tested with mocks). Only LAN addresses are checked. Off by default (`omarchy-link presence on`).
 
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
