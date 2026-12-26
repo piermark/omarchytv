@@ -1768,6 +1768,23 @@ final class HomeV29 extends FrameLayout {
         return ws[Math.max(1, pos) - 1];
     }
 
+    /** Page transition duration (170 ms), or 0 when light mode or low-RAM disables transitions. */
+    static int transitionMs(boolean lightMode, boolean lowRam) {
+        return (lightMode || lowRam) ? 0 : 170;
+    }
+
+    private boolean isLowRamDevice() {
+        try {
+            android.app.ActivityManager am = act.getSystemService(android.app.ActivityManager.class);
+            if (am == null) return false;
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return LightMode.smallTv(am.isLowRamDevice(), mi.totalMem);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     void setWorkspace(int n) {
         if (n < 1 || n > 5) return;
         int prev = activeWs;
@@ -1793,15 +1810,17 @@ final class HomeV29 extends FrameLayout {
         pcWin.setVisibility(n == 4 ? VISIBLE : GONE);
         sysWin.setVisibility(n == 5 ? VISIBLE : GONE);
         if (cfg != null) bind(cfg, apps);
-        // Horizontal slide, 120 ms (spec: ≤150 ms); no animation on the first show.
-        if (prev != n) {
+        // Horizontal slide, 170 ms (150-200 ms); automatically off in light mode or on low-RAM TVs.
+        int dur = transitionMs(LightMode.active(act), isLowRamDevice());
+        if (prev != n && dur > 0) {
             boolean right = cfg != null ? cfg.positionOf(n) > cfg.positionOf(prev) : n > prev;
             float dx = (right ? 1 : -1) * px(80);
-            for (View v : new View[]{term, rightScroll, appWin, tvWin, appsWin, pcWin, sysWin}) {
+            android.view.animation.DecelerateInterpolator interp = new android.view.animation.DecelerateInterpolator();
+            for (View v : new View[]{term, rightScroll, appWin, tvWin, appsWin, pcWin, sysWin, wgrid}) {
                 if (v.getVisibility() != VISIBLE) continue;
                 v.setTranslationX(dx);
-                v.setAlpha(0.4f);
-                v.animate().translationX(0).alpha(1f).setDuration(120).start();
+                v.setAlpha(0.35f);
+                v.animate().translationX(0).alpha(1f).setDuration(dur).setInterpolator(interp).start();
             }
         }
         if (home) stopLogo();
