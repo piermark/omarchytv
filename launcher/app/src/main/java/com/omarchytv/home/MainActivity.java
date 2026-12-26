@@ -3907,7 +3907,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             });
         }
         // v2.10: Send to TV (cast) is off by default.
-        String lCast = str(R.string.v210_cast);
+        p.add(str(R.string.on_air_row), str(LauncherConfig.get(this).onAir ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).onAir;
+            builtWith = LauncherConfig.update(this, j -> j.put("onAir", n));
+            if (!n) OnAir.clear();
+            if (home != null) home.data(LauncherConfig.get(this));
+            r.setValue(str(n ? R.string.on : R.string.off));
+            return true;
+        });
+        p.add(str(R.string.on_air_hue_row), str(LauncherConfig.get(this).onAirHue ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).onAirHue;
+            builtWith = LauncherConfig.update(this, j -> j.put("onAirHue", n));
+            r.setValue(str(n ? R.string.on : R.string.off));
+            return true;
+        });
+                String lCast = str(R.string.v210_cast);
         p.add(lCast, str(LauncherConfig.get(this).castEnabled ? R.string.on : R.string.off), r -> {
             boolean n = !LauncherConfig.get(this).castEnabled;
             builtWith = LauncherConfig.update(this, j -> {

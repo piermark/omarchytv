@@ -793,4 +793,7 @@
     <string name="widget_gallery_row">Community widget gallery</string>
     <string name="widget_gallery_added">Added widget: %1$s</string>
     <string name="widget_gallery_bad_hash">Refused: widget fingerprint mismatch</string>
+    <string name="on_air_row">On air banner (PC mic/cam)</string>
+    <string name="on_air_hue_row">On air red Hue light</string>
+    <string name="on_air_banner">IN CALL</string>
 </resources>

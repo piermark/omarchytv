@@ -100,6 +100,7 @@ final class HomeV29 extends FrameLayout {
     // bar
     private final FrameLayout bar;
     private final TextView clock;
+    private TextView onAirPill;
     private final TextView[] ws = new TextView[5];
     private final View menuBtn;
     private final List<View> barIcons = new ArrayList<>();
@@ -208,6 +209,12 @@ final class HomeV29 extends FrameLayout {
         left.addView(barRace, brl);
         clock = text("", 22, false);
         bar.addView(clock, new LayoutParams(-2, -2, Gravity.CENTER));
+        onAirPill = text("", 16, true);
+        onAirPill.setPadding(px(12), px(4), px(12), px(4));
+        onAirPill.setVisibility(GONE);
+        LayoutParams oal = new LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.END);
+        oal.rightMargin = px(320);
+        bar.addView(onAirPill, oal);
         LinearLayout right = hbox();
         right.setPadding(0, 0, px(32) - px(13), 0);
         bar.addView(right, new LayoutParams(-2, -1, Gravity.END));
@@ -921,6 +928,18 @@ final class HomeV29 extends FrameLayout {
         String d = new SimpleDateFormat("EEE d MMM", loc).format(new Date()).replace(".", "").toLowerCase(loc);
         String h = new SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(act) ? "HH:mm" : "h:mm a", loc).format(new Date());
         clock.setText(d + "  " + h);
+        if (onAirPill != null) {
+            boolean showAir = cfg.onAir && OnAir.isActive();
+            onAirPill.setVisibility(showAir ? VISIBLE : GONE);
+            if (showAir) {
+                onAirPill.setText(OnAir.bannerText(true, OnAir.isMic(), OnAir.isCamera(), act.getString(R.string.on_air_banner)));
+                onAirPill.setTextColor(0xFFFFFFFF);
+                GradientDrawable pillBg = new GradientDrawable();
+                pillBg.setColor(0xFFD32F2F);
+                pillBg.setCornerRadius(px(6));
+                onAirPill.setBackground(pillBg);
+            }
+        }
         int[] shift = OledCare.pixelShift(System.currentTimeMillis(), cfg.oledPanel);
         clock.setTranslationX(px(shift[0]));
         clock.setTranslationY(px(shift[1]));

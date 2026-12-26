@@ -1981,7 +1981,18 @@ public final class OmarchyLink implements LinkServer.Host {
 
     @Override
     public void onEvent(String pcId, String type, JSONObject data) {
-        if ("living".equals(type)) {   // v2.14: kept for the screensaver page, not an event for the UI
+        if ("on_air".equals(type)) {
+            LauncherConfig cur = LauncherConfig.get(app);
+            if (!cur.onAir) return;
+            boolean changed = OnAir.update(data);
+            if (changed && cur.onAirHue) {
+                if (OnAir.isActive()) com.omarchytv.home.lights.Lights.push(app, 0xFFE53935, 0xFFE53935, 0xFF220000, 90, false);
+                else AmbilightController.syncTheme(app);
+            }
+            emit(type, data);
+            return;
+        }
+                if ("living".equals(type)) {   // v2.14: kept for the screensaver page, not an event for the UI
             Living.set(data);
             return;
         }

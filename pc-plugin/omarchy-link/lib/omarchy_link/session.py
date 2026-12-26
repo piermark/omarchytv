@@ -33,7 +33,7 @@ import sys
 import threading
 import time
 
-from . import diagnostics, ai, assistant, bar, client as link, config, grokbot, mdns, netcheck, panes, stats, sync, theme
+from . import diagnostics, on_air, ai, assistant, bar, client as link, config, grokbot, mdns, netcheck, panes, stats, sync, theme
 from . import liftoff, living, media, omastorm, power
 
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause",
@@ -215,6 +215,7 @@ class Session:
             self.push_grokbot(c)
             self.liftoff_sig = None
             self.living_sig = None
+            self.on_air_sig = None
             self.send_wol_info()
         except (link.LinkError, OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
             self.log(f"initial push: {e}")
@@ -769,6 +770,16 @@ class Session:
             self.living_sig = sig
             self.stream.send("living", pub)
 
+    def push_on_air(self) -> None:
+        """Opt-in On air status (onAirToTv, default off): notify TV when PC mic/webcam is active."""
+        if not self.stream or not self.cfg.get("onAirToTv", False):
+            return
+        st = on_air.detect()
+        sig = json.dumps(st, sort_keys=True)
+        if sig != getattr(self, "on_air_sig", None):
+            self.on_air_sig = sig
+            self.stream.send("on_air", st)
+
     def push_pulse(self) -> None:
         """2.15 Pulse on the TV: while the TV's screensaver is on, this PC's Pulse state (private parts removed), every 2 s."""
         if not self.stream or self.cfg.get("pulseToTv", True) is False or not self.state.get("screensaver"):
@@ -908,6 +919,7 @@ class Session:
             try:
                 self.push_liftoff()
                 self.push_living()
+                self.push_on_air()
                 self.push_pulse()
                 self.push_agents()
             except (OSError, ValueError) as e:
