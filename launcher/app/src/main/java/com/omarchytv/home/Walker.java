@@ -41,7 +41,7 @@ final class Walker extends FrameLayout {
             this(name, type, 0, run);
         }
 
-        /** Priority tie-breaker ported from Omarchy 4.6.1 #21612 (by @omarchybot, basecamp/omarchy, MIT). */
+        /** Priority tie-breaker ported from Omarchy 4.6.1 #21612 (by David Heinemeier Hansson, basecamp/omarchy, MIT). */
         Item(String name, String type, int priority, Runnable run) {
             this.name = name;
             this.type = type;
@@ -169,7 +169,7 @@ final class Walker extends FrameLayout {
     /**
      * Ranks Walker entries by match tier (exact -> prefix -> contains -> fuzzy), letting important
      * entries (higher Item.priority) win ties within the same tier while keeping original order otherwise.
-     * Ported from Omarchy 4.6.1 #21612 ("Let important menu entries win search ties", @omarchybot, MIT).
+     * Ported from Omarchy 4.6.1 #21612 ("Let important menu entries win search ties", David Heinemeier Hansson, MIT).
      */
     static List<Item> rank(List<Item> all, String q) {
         String n = norm(q == null ? "" : q.trim());
