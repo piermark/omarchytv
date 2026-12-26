@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from . import tv_open
 import os
 import re
 import shutil
@@ -676,6 +677,18 @@ def cmd_pages(a, cfg):
 
 def cmd_tv(a, cfg):
     """v2.21 tv logs | tv diagnostics: what a bug report needs (no tokens, no keys)."""
+    if a.what == "open":
+        try:
+            url_arg = a.file or (a.extra[0] if getattr(a, "extra", None) else None)
+            res = tv_open.open_on_tv(_client(cfg), url_arg)
+            if a.json:
+                print(json.dumps(res))
+            else:
+                print(f"opened on TV ({res['kind']}): {res['url']}")
+            return 0
+        except tv_open.OpenUrlError as e:
+            print(f"omarchy-link tv open: {e}", file=sys.stderr)
+            return 2
     if a.what == "backup":   # v2.21: the TV's omarchytv.json (settings, layout, themes chosen; no secrets)
         c = _call(cfg, "GET", "/v1/config").get("config", {})
         text = json.dumps(c, indent=2, ensure_ascii=False)
@@ -1889,11 +1902,12 @@ def main(argv=None) -> int:
     s = sub.add_parser("mcp", help="the TV's MCP tools on stdio for AI agents (claude mcp add omarchytv -- omarchy-link mcp)")
     s.add_argument("--scope", choices=["read", "notify", "control"], default="control")
     s.set_defaults(fn=cmd_mcp)
-    s = sub.add_parser("tv", help="tv logs | diagnostics (bug reports) | backup [FILE] | restore FILE | "
-                                  "keepalive [auto|on|off] | home")
-    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home"],
+    s = sub.add_parser("tv", help="tv logs | diagnostics | backup [FILE] | restore FILE | "
+                                  "keepalive [auto|on|off] | home | open [URL]")
+    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open"],
                    default="logs")
     s.add_argument("file", nargs="?")
+    s.add_argument("extra", nargs="*")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_tv)
     s = sub.add_parser("tailscale", help="reach the TV over Tailscale: on | off | status (off by default)")
