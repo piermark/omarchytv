@@ -739,4 +739,5 @@
     <string name="countdown_when_hint">Duration or date (e.g. 5m, 1h 30m, 2027-01-01 00:00)</string>
     <string name="countdown_bad_time">Enter a duration (e.g. 5m, 90s) or YYYY-MM-DD HH:MM</string>
     <string name="countdown_done">Time!</string>
+    <string name="oled_panel_row">OLED panel care</string>
 </resources>

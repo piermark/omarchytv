@@ -921,6 +921,13 @@ final class HomeV29 extends FrameLayout {
         String d = new SimpleDateFormat("EEE d MMM", loc).format(new Date()).replace(".", "").toLowerCase(loc);
         String h = new SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(act) ? "HH:mm" : "h:mm a", loc).format(new Date());
         clock.setText(d + "  " + h);
+        int[] shift = OledCare.pixelShift(System.currentTimeMillis(), cfg.oledPanel);
+        clock.setTranslationX(px(shift[0]));
+        clock.setTranslationY(px(shift[1]));
+        if (editPanel == null) {
+            widgets.setTranslationX(px(shift[0]));
+            widgets.setTranslationY(px(shift[1]));
+        }
         long up = SystemClock.elapsedRealtime() / 60_000L;
         SpannableStringBuilder info = new SpannableStringBuilder();
         span(info, act.getString(R.string.v29_theme) + " ", t.accent);

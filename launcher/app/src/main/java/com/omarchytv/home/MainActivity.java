@@ -3795,6 +3795,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             applyLive("screensaver", lIdle, j -> screensaver(j).put("idleSec", n));
             return true;
         });
+        String lOled = str(R.string.oled_panel_row);
+        p.add(lOled, str(cfg.oledPanel ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).oledPanel;
+            applyLive("screensaver", lOled, j -> j.put("oledPanel", n));
+            return true;
+        });
         p.add(lSys, str(cfg.screensaverSystem ? R.string.on : R.string.off), r -> {
             boolean n = !cfg.screensaverSystem;
             applyDreams(n);
@@ -4739,7 +4745,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
 
     private void resetIdle() {
         handler.removeCallbacks(idle);
-        int sec = LauncherConfig.get(this).screensaverIdleSec;   // 0 = never
+        LauncherConfig c = LauncherConfig.get(this);
+        int sec = OledCare.effectiveScreensaverSec(c.screensaverIdleSec, c.oledPanel);   // 0 = never
         if (resumed && sec > 0) handler.postDelayed(idle, sec * 1000L);
     }
 
