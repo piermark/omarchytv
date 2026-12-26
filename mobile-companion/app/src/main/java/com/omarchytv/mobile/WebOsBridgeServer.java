@@ -296,6 +296,11 @@ public final class WebOsBridgeServer implements Closeable {
         if (p.endsWith(".png")) return "image/png";
         if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
         if (p.endsWith(".ttf")) return "font/ttf";
+        if (p.endsWith(".webp")) return "image/webp";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".css")) return "text/css; charset=utf-8";
+        if (p.endsWith(".mp4")) return "video/mp4";
+        if (p.endsWith(".woff2")) return "font/woff2";
         return "text/plain; charset=utf-8";
     }
 
@@ -497,46 +502,3 @@ public final class WebOsBridgeServer implements Closeable {
         }
         return off;
     }
-
-    private static String readLine(InputStream in) throws IOException {
-        ByteArrayOutputStream bos = new ByteArrayOutputStream(128);
-        while (true) {
-            int b = in.read();
-            if (b < 0) return bos.size() == 0 ? null : bos.toString("ISO-8859-1");
-            if (b == '\n') {
-                String s = bos.toString("ISO-8859-1");
-                return s.endsWith("\r") ? s.substring(0, s.length() - 1) : s;
-            }
-            bos.write(b);
-            if (bos.size() > 8192) break;
-        }
-        return bos.toString("ISO-8859-1");
-    }
-
-    private static void writeResponse(OutputStream out, int status, String contentType, byte[] body) throws IOException {
-        String reason = status == 200 ? "OK" : status == 204 ? "No Content" : status == 404 ? "Not Found" : "Error";
-        String headers = "HTTP/1.1 " + status + " " + reason + "\r\n"
-                + "Content-Type: " + contentType + "\r\n"
-                + "Content-Length: " + body.length + "\r\n"
-                + "Access-Control-Allow-Origin: *\r\n"
-                + "Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS\r\n"
-                + "Access-Control-Allow-Headers: *\r\n"
-                + "Cache-Control: no-store\r\n"
-                + "Connection: close\r\n\r\n";
-        out.write(headers.getBytes(StandardCharsets.ISO_8859_1));
-        if (body.length > 0) {
-            out.write(body);
-        }
-        out.flush();
-    }
-
-    private static byte[] readFileBytes(File f) throws IOException {
-        try (FileInputStream in = new FileInputStream(f)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream((int) f.length());
-            byte[] buf = new byte[16 * 1024];
-            int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            return out.toByteArray();
-        }
-    }
-}
