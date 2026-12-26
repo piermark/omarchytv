@@ -33,5 +33,6 @@ final class DialogInput {
             }
             return false;
         });
+        dialog.setOnShowListener(d -> ThemedUi.styleDialog(dialog));
     }
 }
