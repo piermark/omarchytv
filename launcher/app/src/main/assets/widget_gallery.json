@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "gallery.radio-mini",
+      "name": "Radiomarchy Mini",
+      "author": "OmarchyTV Community",
+      "license": "MIT",
+      "description": "Compact Radiomarchy player tile for a widget page.",
+      "payload": "{\"data\":{},\"h\":2,\"id\":\"gallery.radio-mini\",\"title\":\"Radiomarchy\",\"type\":\"radio\",\"w\":3}",
+      "sha256": "3c0f98059b72ea6e5af747c5974a3e0a7e9ac68dea72d42e4f8c847da66410a3"
+    },
+    {
+      "id": "gallery.focus-checklist",
+      "name": "Evening Checklist",
+      "author": "OmarchyTV Community",
+      "license": "MIT",
+      "description": "Simple multi-line status board for living-room routines.",
+      "payload": "{\"data\":{\"lines\":[{\"label\":\"Lights\",\"tone\":\"up\",\"value\":\"Dimmed\"},{\"label\":\"Audio\",\"value\":\"Night mode\"},{\"label\":\"PC Link\",\"value\":\"Ready\"}]},\"h\":2,\"id\":\"gallery.focus-checklist\",\"title\":\"Evening\",\"type\":\"lines\",\"w\":3}",
+      "sha256": "4df94e187d4b1a2d5ba9fe4180db7550bd7d15f34d6686a92be2fa346956bb93"
+    },
+    {
+      "id": "gallery.omarchy-note",
+      "name": "Living Room Note",
+      "author": "OmarchyTV Community",
+      "license": "MIT",
+      "description": "Pinned text note widget in the active Omarchy theme.",
+      "payload": "{\"data\":{\"text\":\"Welcome to OmarchyTV.\\nUpdate this widget anytime from omarchy-link.\"},\"h\":2,\"id\":\"gallery.omarchy-note\",\"title\":\"Note\",\"type\":\"text\",\"w\":3}",
+      "sha256": "cf5c4b03e24049c0b42f626d63b69da02ac91eba135b71801373db9a1bcdf3f6"
+    },
+    {
+      "id": "gallery.project-qr",
+      "name": "OmarchyTV Docs QR",
+      "author": "OmarchyTV Community",
+      "license": "MIT",
+      "description": "Quick QR tile linking to the OmarchyTV repository.",
+      "payload": "{\"data\":{\"label\":\"Docs & issues\",\"url\":\"https://github.com/piermark/omarchytv\"},\"h\":2,\"id\":\"gallery.project-qr\",\"title\":\"OmarchyTV\",\"type\":\"qr\",\"w\":3}",
+      "sha256": "ea16aafc409949baad6a5893b6aa3fecefdde5d67567ca07e4d83196ec099ed9"
+    }
+  ]
+}

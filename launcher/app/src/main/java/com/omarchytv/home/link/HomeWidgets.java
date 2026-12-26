@@ -284,7 +284,7 @@ public final class HomeWidgets {
     // ---------------------------------------------------------------- operations on the array
 
     /** Creates a widget in {@code all}; returns it. {@code owner}: "pc" or "app:<token name>". */
-    static JSONObject create(JSONArray all, JSONObject in, String owner, long now) throws Bad, JSONException {
+    public static JSONObject create(JSONArray all, JSONObject in, String owner, long now) throws Bad, JSONException {
         String id = in.optString("id", "");
         if (!ID.matcher(id).matches()) throw new Bad("bad_id", "a-z, 0-9, . _ -, up to 48");
         if (indexOf(all, id) >= 0) throw new Bad(409, "exists", "a widget with this id exists; use tv_widget_update or tv_widget_move", null);
