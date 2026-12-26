@@ -505,6 +505,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+            <activity android:name=".GuestProfileActivity" android:exported="false" android:theme="@style/Theme.TvHome" android:launchMode="singleTop" />
             <activity android:name=".TermMirrorActivity" android:exported="false" android:theme="@style/Theme.TvHome" />
     </application>
 </manifest>
