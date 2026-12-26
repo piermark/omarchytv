@@ -192,8 +192,45 @@ public class WallpaperView extends View {
         return best;
     }
 
+    private android.animation.ValueAnimator ambientAnim;
+
+    /**
+     * Subtle Ken Burns ambient motion for themes without a bundled MP4 loop.
+     * Opt-in via themeLoops, auto-off in light mode / low-RAM; resets cleanly on stop.
+     */
+    void setAmbientMotion(boolean on) {
+        if (!on) {
+            if (ambientAnim != null) {
+                ambientAnim.cancel();
+                ambientAnim = null;
+            }
+            setScaleX(1f);
+            setScaleY(1f);
+            setTranslationX(0f);
+            setTranslationY(0f);
+            return;
+        }
+        if (ambientAnim != null && ambientAnim.isRunning()) return;
+        android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(24_000L);
+        anim.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        anim.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        anim.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        anim.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            float sc = 1.0f + 0.045f * f;
+            setScaleX(sc);
+            setScaleY(sc);
+            setTranslationX(getWidth() * 0.012f * (f - 0.5f));
+            setTranslationY(getHeight() * 0.008f * (0.5f - f));
+        });
+        ambientAnim = anim;
+        anim.start();
+    }
+
     @Override
     protected void onDetachedFromWindow() {
+        setAmbientMotion(false);
         super.onDetachedFromWindow();
         if (cache != null) cache.recycle();
         cache = null;
@@ -285,9 +322,10 @@ public class WallpaperView extends View {
     static String loopAssetFor(Context c, String which, int idx, boolean light) {
         String img = assetFor(c, which, idx);
         if (img == null || !img.startsWith("wallpapers/") || !img.endsWith(".webp")) return null;
-        String mp4 = ThemeLoop.loopPath(img, light);
-        if (mp4 == null) return null;
-        return assetExists(c, mp4) ? mp4 : null;
+        for (String mp4 : ThemeLoop.loopCandidates(img, light)) {
+            if (assetExists(c, mp4)) return mp4;
+        }
+        return null;
     }
 
     static String introAssetFor(Context c, String which, int idx) {
