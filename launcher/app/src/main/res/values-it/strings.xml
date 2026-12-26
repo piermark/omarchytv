@@ -724,4 +724,14 @@
     <string name="pc_pair_home_hint">Inquadra il QR o premi OK per abbinare</string>
     <string name="diag_send_pc">Invia diagnostica al PC</string>
     <string name="diag_sent_pc">Diagnostica inviata al PC (anonimizzata)</string>
+    <string name="qr_phone_pair">QR abbinamento telefono</string>
+    <string name="qr_phone_pair_hint">Inquadra col telefono per abbinare e controllare questa TV</string>
+    <string name="qr_share_theme">Condividi tema (QR)</string>
+    <string name="qr_share_theme_hint">Inquadra per copiare la palette di questo tema</string>
+    <string name="qr_guest_wifi">QR Wi-Fi ospiti</string>
+    <string name="qr_guest_wifi_ssid">Nome rete Wi-Fi (SSID)</string>
+    <string name="qr_guest_wifi_pass">Password (vuota se rete aperta)</string>
+    <string name="qr_guest_wifi_hint">Inquadra con la fotocamera del telefono per connetterti</string>
+    <string name="qr_github_issue">Segnala problema su GitHub (QR)</string>
+    <string name="qr_github_issue_hint">Apre una nuova issue GitHub con la versione di OmarchyTV precompilata</string>
 </resources>
