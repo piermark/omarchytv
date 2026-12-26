@@ -39,6 +39,11 @@
   intros, and keeps moving only with "Always-animated wallpaper" or the opt-in moving theme wallpapers. Weak TVs
   use the 960x540, 15 fps `-light` copy. Intro by yamz8 (z8), from omacom/omarchy-themes-intros (PR #4); liftoff
   painting by Tom Ballard (included with permission); launch footage: SpaceX.
+- **Scenes as text files (`omarchy-link scenes run NAME`)**: TOML or JSON scenes in `~/.config/omarchy-tv/scenes/`
+  set the TV state (open a screen, launch an app, send a remote key, run a scene saved on the TV) and optionally
+  Philips Hue lights/groups through the bridge's local HTTP API (stdlib only, LAN addresses only). The Hue bridge
+  address and key live in the separate owner-only `~/.config/omarchy-link/secrets.json`, never in a scene file or logs.
+  Off by default (`omarchy-link scenes on`); `--dry-run` shows the steps without sending anything.
 
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 

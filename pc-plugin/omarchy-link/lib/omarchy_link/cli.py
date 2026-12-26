@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night
+from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night, scenes
 import os
 import re
 import shutil
@@ -674,6 +674,47 @@ def cmd_pages(a, cfg):
     print("omarchy-link pages [list] | add ID NAME URL [--icon X] [--badge N] | badge ID N | show ID | remove ID", file=sys.stderr)
     return 2
 
+
+
+def cmd_scenes(a, cfg):
+    """v2.26 scenes as text files in ~/.config/omarchy-tv/scenes (opt-in, off by default)."""
+    action = a.action or "status"
+    if action == "on":
+        config.save_config({"scenes": scenes.set_enabled(cfg, True)["scenes"]})
+        print("scenes: on")
+        return 0
+    if action == "off":
+        config.save_config({"scenes": scenes.set_enabled(cfg, False)["scenes"]})
+        print("scenes: off")
+        return 0
+    if action == "list":
+        names = scenes.list_scenes()
+        if a.json:
+            print(json.dumps({"enabled": scenes.is_enabled(cfg), "scenes": names, "dir": str(scenes.scenes_dir())}))
+        else:
+            print("\n".join(names) if names else f"no scenes in {scenes.scenes_dir()}")
+        return 0
+    if action == "run":
+        if not a.name:
+            print("omarchy-link scenes run NAME [--dry-run]", file=sys.stderr)
+            return 2
+        try:
+            res = scenes.run_scene(a.name, cfg, _client_or_none(cfg), dry_run=a.dry_run)
+        except scenes.SceneError as e:
+            print(f"omarchy-link scenes: {e}", file=sys.stderr)
+            return 2
+        if a.json:
+            print(json.dumps(res))
+        elif res.get("skipped"):
+            print("scenes: off (off by default; turn on with: omarchy-link scenes on)")
+        else:
+            print(f"scene {a.name}: " + (", ".join(res["done"]) or "nothing done")
+                  + ("; failed: " + "; ".join(res["failed"]) if res["failed"] else ""))
+        return 0 if res.get("ok") or res.get("skipped") else 1
+    st = {"enabled": scenes.is_enabled(cfg), "dir": str(scenes.scenes_dir()), "scenes": scenes.list_scenes()}
+    print(json.dumps(st) if a.json else f"scenes: {'on' if st['enabled'] else 'off'} (off by default), "
+          f"{len(st['scenes'])} scene(s) in {st['dir']}")
+    return 0
 
 def cmd_tv(a, cfg):
     """v2.21 tv logs | tv diagnostics: what a bug report needs (no tokens, no keys)."""
@@ -2027,6 +2068,12 @@ def main(argv=None) -> int:
     s.add_argument("extra", nargs="*")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_tv)
+    s = sub.add_parser("scenes", help="v2.26 scenes as text files (~/.config/omarchy-tv/scenes): on | off | status | list | run NAME (off by default)")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "list", "run"], default="status")
+    s.add_argument("name", nargs="?")
+    s.add_argument("--dry-run", action="store_true", help="show what the scene would do, send nothing")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_scenes)
     s = sub.add_parser("tailscale", help="reach the TV over Tailscale: on | off | status (off by default)")
     s.add_argument("action", nargs="?", choices=["on", "off", "status", "acl"], default="status")
     s.add_argument("--json", action="store_true")
