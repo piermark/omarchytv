@@ -456,6 +456,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     logoAnim: true,
     textTiles: false,
     tvEnabled: true,
+    tvInput: "",
     textScale: 1,         // launcher text size: 0.9 / 1 (default) / 1.15 / 1.3, CSS var --ts
     saverIdleMin: 2.5,
     saverMode: "pulse",   // v2.15: Omarchy Pulse is the default screensaver
@@ -684,6 +685,13 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   if (window.OMARCHY_PLATFORM === "vidaa") {
     DEFAULT_APPS = vidaaAppList(window.OMARCHY_VIDAA_APPS) || DEFAULT_APPS;
     window.addEventListener("omarchy-vidaa-apps", function (e) { setVidaaApps(e && e.detail); });
+  }
+
+  function tvInputTarget() {
+    if (cfg.tvInput) {
+      for (var i = 0; i < TV_INPUTS.length; i++) if (TV_INPUTS[i].id === cfg.tvInput) return TV_INPUTS[i];
+    }
+    return TV_INPUTS[0] || null;
   }
 
   var TV_INPUTS = [
@@ -2173,6 +2181,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       { label: tr("wp_title"), right: "›", act: function () { openWallpaperModal(); } },
       { label: "Show TV tile on dock", right: cfg.tvEnabled ? "on" : "off", act: function () {
         cfg.tvEnabled = !cfg.tvEnabled; saveCfg(); renderAll(); openAllSettingsModal();
+      } },
+      { label: "TV tile opens", right: (tvInputTarget() && (tvInputTarget().sub || tvInputTarget().name)) || "Live TV", act: function () {
+        if (!TV_INPUTS.length) return;
+        var cur = tvInputTarget(), idx = 0;
+        for (var i = 0; i < TV_INPUTS.length; i++) if (cur && TV_INPUTS[i].id === cur.id) { idx = i; break; }
+        var next = TV_INPUTS[(idx + 1) % TV_INPUTS.length];
+        cfg.tvInput = next.id === TV_INPUTS[0].id ? "" : next.id;
+        saveCfg(); renderAll(); openAllSettingsModal(true);
       } },
       { label: tr("hidden_apps"), right: String(cfg.hiddenApps.length) + " ›", act: openHiddenAppsModal },
     ].concat(isWebos() ? [
@@ -3679,6 +3695,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
   function launchApp(app) {
     if (!app) return;
+    if (app.id === "tv" && cfg.tvInput) {
+      var target = tvInputTarget();
+      if (target && target.id !== (TV_INPUTS[0] && TV_INPUTS[0].id)) app = target;
+    }
     if (typeof window.OMARCHY_LAUNCH === "function") {   // another TV browser's own launcher (#66)
       try { if (window.OMARCHY_LAUNCH(app) !== false) return; } catch (e) { showToast("Could not open " + app.name); return; }
     }
