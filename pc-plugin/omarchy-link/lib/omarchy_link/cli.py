@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night, scenes, monitor, pc_remote
+from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night, scenes, monitor, pc_remote, presence
 import os
 import re
 import shutil
@@ -761,6 +761,32 @@ def cmd_pc_remote(a, cfg):
     else:
         print(f"pc-remote: {'on' if st['enabled'] else 'off'} (off by default); allow: {', '.join(st['allow'])}")
         print('TV side: "pcRemote": true in omarchytv.json, then Up Up Down on the remote enters PC control')
+    return 0
+
+
+def cmd_presence(a, cfg):
+    """v2.26 phone presence on the LAN (ARP / ping), runs scenes on arrive / leave. Opt-in, off by default."""
+    action = a.action or "status"
+    if action in ("on", "off"):
+        config.save_config({"presence": presence.set_enabled(cfg, action == "on")["presence"]})
+        print(f"presence: {action}")
+        return 0
+    if action == "check":
+        res = presence.check(cfg, _client_or_none(cfg))
+        print(json.dumps(res) if a.json else ("presence: off (off by default)" if res.get("skipped") else
+                                             f"presence: phone {'home' if res['present'] else 'away'}"
+                                             + (f", {res['event']}" if res.get("event") else "")))
+        return 0
+    if action == "watch":
+        if not presence.is_enabled(cfg):
+            print("presence: off (off by default; turn on with: omarchy-link presence on)")
+            return 1
+        presence.watch(cfg, _client_or_none(cfg))
+        return 0
+    pc = cfg.get("presence") if isinstance(cfg.get("presence"), dict) else {}
+    st = {"enabled": presence.is_enabled(cfg), "phone": pc.get("phone", ""), "arrive": pc.get("arrive", ""),
+          "leave": pc.get("leave", "")}
+    print(json.dumps(st) if a.json else f"presence: {'on' if st['enabled'] else 'off'} (off by default)")
     return 0
 
 def cmd_tv(a, cfg):
@@ -2129,6 +2155,10 @@ def main(argv=None) -> int:
     s.add_argument("action", nargs="?", choices=["on", "off", "status"], default="status")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_pc_remote)
+    s = sub.add_parser("presence", help="v2.26 phone presence on the LAN (ARP / ping) runs scenes on arrive / leave: on | off | status | check | watch (off by default)")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "check", "watch"], default="status")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_presence)
     s = sub.add_parser("tailscale", help="reach the TV over Tailscale: on | off | status (off by default)")
     s.add_argument("action", nargs="?", choices=["on", "off", "status", "acl"], default="status")
     s.add_argument("--json", action="store_true")
