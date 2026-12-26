@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term
+from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config
 import os
 import re
 import shutil
@@ -677,6 +677,23 @@ def cmd_pages(a, cfg):
 
 def cmd_tv(a, cfg):
     """v2.21 tv logs | tv diagnostics: what a bug report needs (no tokens, no keys)."""
+    if a.what == "config":
+        sub = (a.file or "edit").lower()
+        if sub != "edit":
+            print("omarchy-link tv config edit", file=sys.stderr)
+            return 2
+        try:
+            res = tv_config.edit_tv_config(_client(cfg))
+            if a.json:
+                print(json.dumps(res))
+            elif res.get("changed"):
+                print("TV config validated and reloaded live (pairing tokens and keys preserved)")
+            else:
+                print("no changes")
+            return 0
+        except tv_config.ConfigValidationError as e:
+            print(f"omarchy-link tv config edit: {e.format_error()} (previous config kept)", file=sys.stderr)
+            return 2
     if a.what == "term":
         parts = ([a.file] if a.file is not None else []) + list(getattr(a, "extra", None) or [])
         if parts == ["--bar"]:
@@ -1972,7 +1989,7 @@ def main(argv=None) -> int:
     s.set_defaults(fn=cmd_mcp)
     s = sub.add_parser("tv", help="tv logs | diagnostics | backup [FILE] | restore FILE | "
                                   "keepalive [auto|on|off] | home | open [URL]")
-    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot", "lock-sync", "term"],
+    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot", "lock-sync", "term", "config"],
                    default="logs")
     s.add_argument("file", nargs="?")
     s.add_argument("extra", nargs="*")
