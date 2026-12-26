@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased] — 2.26.0
+
+### Added
+
+- **Jade Horse "Carved Jade Horse" animated intro** (Android TV and LG webOS): the
+  Omarchy intro for the bundled `02-carved-jade-horse` wallpaper (omacom/omarchy-themes-intros, MIT, David
+  Heinemeier Hansson) plays once when that wallpaper is shown, like the Cumulus and Last Horizon intros, and
+  keeps moving only with "Always-animated wallpaper" or the opt-in moving theme wallpapers. A 960x540, 15 fps
+  `-light` copy is used on weak TVs. H.264 1280x720 (386 KB) and 960x540 (214 KB).
+
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
 Unofficial, built on [Omarchy](https://omarchy.org) by DHH. Nine community PRs merged, six open issues resolved,

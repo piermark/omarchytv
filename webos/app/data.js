@@ -985,7 +985,8 @@ window.OMARCHY_DATA = {
     "wallpapers/cumulus/02-cottage.webp": "wallpapers/cumulus/02-cottage.mp4",
     "wallpapers/cumulus/03-airship.webp": "wallpapers/cumulus/03-airship.mp4",
     "wallpapers/cumulus/04-lighthouse.webp": "wallpapers/cumulus/04-lighthouse.mp4",
-    "wallpapers/last-horizon/01-eyes-wide.webp": "wallpapers/last-horizon/01-eyes-wide.mp4"
+    "wallpapers/last-horizon/01-eyes-wide.webp": "wallpapers/last-horizon/01-eyes-wide.mp4",
+    "wallpapers/jade-horse/02-carved-jade-horse.webp": "wallpapers/jade-horse/02-carved-jade-horse.mp4"
   },
   "wallpaperIntrosLight": {
     "wallpapers/last-horizon/01-eyes-wide.webp": "wallpapers/last-horizon/01-eyes-wide-light.mp4"

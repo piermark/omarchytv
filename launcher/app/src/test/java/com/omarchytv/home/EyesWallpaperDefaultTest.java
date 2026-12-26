@@ -79,6 +79,19 @@ public class EyesWallpaperDefaultTest {
     }
 
     @Test
+    public void jadeHorseCarvedIntroHasLightCopyForWeakTvs() {
+        java.io.File full = new java.io.File("src/main/assets/wallpapers/jade-horse/02-carved-jade-horse.mp4");
+        java.io.File light = new java.io.File("src/main/assets/wallpapers/jade-horse/02-carved-jade-horse-light.mp4");
+        java.io.File still = new java.io.File("src/main/assets/wallpapers/jade-horse/02-carved-jade-horse.webp");
+        assertTrue("still exists", still.isFile());
+        assertTrue("full intro exists", full.isFile());
+        assertTrue("light intro exists for weak TVs", light.isFile());
+        assertTrue("light intro smaller than full", light.length() > 0 && light.length() < full.length());
+        String[] cands = ThemeLoop.loopCandidates("wallpapers/jade-horse/02-carved-jade-horse.webp", true);
+        assertEquals("wallpapers/jade-horse/02-carved-jade-horse-light.mp4", cands[1]);
+    }
+
+    @Test
     public void weakTvsPlayOnlyALightCopy() {
         assertEquals("full", WallpaperView.introPlan(false, true));
         assertEquals("full", WallpaperView.introPlan(false, false));

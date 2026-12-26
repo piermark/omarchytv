@@ -866,6 +866,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       var FXw = window.OmarchyFractals, weakWp = !!(FXw && FXw.preferPlainHere && FXw.preferPlainHere(0));
       if (intro && weakWp) {   // the 540p / 15 fps copy where there is one (Eyes Wide), else the still
         intro = (DATA.wallpaperIntrosLight && DATA.wallpaperIntrosLight[activeWp]) || null;
+        // Jade Horse "Carved Jade Horse": its 540p / 15 fps copy sits next to the full intro.
+        if (!intro && activeWp === "wallpapers/jade-horse/02-carved-jade-horse.webp") {
+          intro = "wallpapers/jade-horse/02-carved-jade-horse-light.mp4";
+        }
       }
       var loopWp = !!cfg.wallpaperLoop && !cfg.wpLoopStutter;
       if (intro) {
