@@ -516,6 +516,8 @@ final class LauncherConfig {
     final boolean themeLoops;
     /** Light mode for 1 GB TVs, on by default and automatic: "lightMode" (absent = true; only an explicit false turns it off). */
     final boolean lightMode;
+    /** v2.26 opt-in fast Omarchy-style boot animation (<2 s, skipped in light mode / weak TVs). */
+    final boolean fastBootAnim;
     /** Opt-in OLED panel protection (default false): periodic pixel shift + earlier screensaver. */
     final boolean oledPanel;
     /** Opt-in "On air" banner when paired PC mic/webcam is active (default false). */
@@ -906,6 +908,7 @@ final class LauncherConfig {
         wallpaperLoop = j != null && j.optBoolean("wallpaperLoop", false);
         themeLoops = j != null && j.optBoolean("themeLoops", false);
         lightMode = LightMode.enabled(j);
+        fastBootAnim = j != null && j.optBoolean("fastBootAnim", false);
         oledPanel = j != null && j.optBoolean("oledPanel", false);
         onAir = j != null && j.optBoolean("onAir", false);
         onAirHue = j != null && j.optBoolean("onAirHue", false);
