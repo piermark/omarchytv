@@ -734,4 +734,9 @@
     <string name="qr_guest_wifi_hint">Inquadra con la fotocamera del telefono per connetterti</string>
     <string name="qr_github_issue">Segnala problema su GitHub (QR)</string>
     <string name="qr_github_issue_hint">Apre una nuova issue GitHub con la versione di OmarchyTV precompilata</string>
+    <string name="countdown_row">Conto alla rovescia evento</string>
+    <string name="countdown_title_hint">Nome evento (es. F1, Compleanno)</string>
+    <string name="countdown_when_hint">Durata o data (es. 5m, 1h 30m, 2027-01-01 00:00)</string>
+    <string name="countdown_bad_time">Inserisci una durata (es. 5m, 90s) o AAAA-MM-GG HH:MM</string>
+    <string name="countdown_done">Via!</string>
 </resources>
