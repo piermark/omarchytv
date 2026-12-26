@@ -1,0 +1,21 @@
+{
+  "name": "http-check",
+  "description": "HTTP up/down checks of home servers for a monitoring wall.",
+  "version": "1.0.0",
+  "author": "OmarchyTV",
+  "homepage": "https://github.com/piermark/omarchytv-plugin",
+  "fields": {
+    "status": "ok or problem",
+    "up": "targets up",
+    "down": "targets down",
+    "total": "targets checked",
+    "summary": "each target with up/down",
+    "t1": "first target state",
+    "t1_label": "first target name"
+  },
+  "args": {
+    "targets": "comma-separated name=URL, e.g. nas=http://nas.example.lan:5000, router=http://192.0.2.1",
+    "timeout": "seconds per check, 1-10 (default 4)"
+  },
+  "refreshMin": 5
+}

@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Monitoring widget pack: Prometheus instant queries (stdlib only).
+
+stdin:  {"args": {"url": "http://prometheus.example.lan:9090",
+                  "queries": "up=up, cpu=100 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100"},
+         "lang": "en"}
+stdout: {"status": "ok", "summary": "...", "q1": "...", "q1_label": "...", ...}  (up to 6 queries)
+
+"queries" is a comma-separated list of "label=PromQL" (a bare PromQL gets the label q1, q2...).
+An optional bearer token is read from the owner-only secrets store
+~/.config/omarchy-link/secrets.json ({"prometheus": {"token": "..."}}), never from the recipe, and never printed.
+"""
+import json
+import os
+import stat
+import sys
+import urllib.parse
+import urllib.request
+
+MAX_QUERIES = 6
+
+
+def secret(section, key):
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    p = os.path.join(base, "omarchy-link", "secrets.json")
+    try:
+        st = os.stat(p)
+        if not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077:
+            return ""
+        with open(p, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return ""
+    sec = data.get(section) if isinstance(data, dict) else None
+    return str(sec.get(key) or "") if isinstance(sec, dict) else ""
+
+
+def parse_queries(text):
+    out = []
+    for i, part in enumerate([p.strip() for p in str(text or "").split(",") if p.strip()][:MAX_QUERIES]):
+        if "=" in part and not any(op in part.split("=", 1)[0] for op in ("{", "(", " ")):
+            label, q = part.split("=", 1)
+        else:
+            label, q = f"q{i + 1}", part
+        out.append((label.strip()[:24], q.strip()))
+    return out
+
+
+def fmt(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    return str(int(f)) if f == int(f) and abs(f) < 1e15 else f"{f:.3g}"
+
+
+def instant(url, query, token):
+    target = url.rstrip("/") + "/api/v1/query?" + urllib.parse.urlencode({"query": query})
+    req = urllib.request.Request(target, headers={"Accept": "application/json", "User-Agent": "omarchytv-widget-pack"})
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    with urllib.request.urlopen(req, timeout=8) as r:
+        data = json.load(r)
+    if data.get("status") != "success":
+        return "error"
+    res = (data.get("data") or {}).get("result")
+    if isinstance(res, dict):
+        return fmt((res.get("value") or [0, "-"])[1])
+    if not isinstance(res, list) or not res:
+        return "-"
+    if len(res) == 1:
+        return fmt((res[0].get("value") or [0, "-"])[1])
+    vals = []
+    for item in res[:12]:
+        m = item.get("metric") or {}
+        name = m.get("instance") or m.get("job") or m.get("__name__") or "?"
+        vals.append(f"{name}={fmt((item.get('value') or [0, '-'])[1])}")
+    return ", ".join(vals) + (f" (+{len(res) - 12})" if len(res) > 12 else "")
+
+
+def main():
+    req = json.load(sys.stdin)
+    args = req.get("args") or {}
+    url = str(args.get("url") or "http://prometheus.example.lan:9090")
+    if not url.startswith(("http://", "https://")):
+        print(json.dumps({"status": "bad url", "summary": "url must be http(s)"}))
+        return
+    queries = parse_queries(args.get("queries") or "up=count(up == 1), down=count(up == 0)")
+    if os.environ.get("OMARCHY_OFFLINE") == "1" and not any(h in url for h in ("//192.168.", "//10.", "//127.", ".lan", ".local")):
+        print(json.dumps({"status": "offline", "summary": "offline"}))
+        return
+    token = secret("prometheus", "token")
+    out = {"status": "ok"}
+    parts = []
+    for i, (label, q) in enumerate(queries, 1):
+        try:
+            v = instant(url, q, token)
+        except Exception:  # noqa: BLE001 - never echo request details (they could carry the token)
+            v = "unreachable"
+            out["status"] = "unreachable"
+        out[f"q{i}"] = v
+        out[f"q{i}_label"] = label
+        parts.append(f"{label}: {v}")
+    out["summary"] = " · ".join(parts)
+    print(json.dumps(out))
+
+
+if __name__ == "__main__":
+    main()

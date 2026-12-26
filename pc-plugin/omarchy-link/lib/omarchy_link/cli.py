@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night, scenes
+from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night, scenes, monitor
 import os
 import re
 import shutil
@@ -714,6 +714,36 @@ def cmd_scenes(a, cfg):
     st = {"enabled": scenes.is_enabled(cfg), "dir": str(scenes.scenes_dir()), "scenes": scenes.list_scenes()}
     print(json.dumps(st) if a.json else f"scenes: {'on' if st['enabled'] else 'off'} (off by default), "
           f"{len(st['scenes'])} scene(s) in {st['dir']}")
+    return 0
+
+
+def cmd_monitor(a, cfg):
+    """v2.26 monitoring wall widget packs: Prometheus, HTTP checks, Zabbix (opt-in, off by default)."""
+    action = a.action or "status"
+    if action == "on":
+        config.save_config({"monitor": monitor.set_enabled(cfg, True)["monitor"]})
+        print("monitor: on (install the packs with: omarchy-link monitor install)")
+        return 0
+    if action == "off":
+        config.save_config({"monitor": monitor.set_enabled(cfg, False)["monitor"]})
+        print("monitor: off")
+        return 0
+    if action == "install":
+        res = monitor.install(cfg)
+        if res.get("skipped"):
+            print("monitor: off (off by default; turn on with: omarchy-link monitor on)")
+            return 1
+        print("monitor: installed " + ", ".join(res["installed"]) + "; put one on the TV with: omarchy-link widgets add PACK")
+        return 0
+    if action == "remove":
+        print("monitor: removed " + (", ".join(monitor.remove(cfg)["removed"]) or "nothing"))
+        return 0
+    st = {"enabled": monitor.is_enabled(cfg), "packs": monitor.status()}
+    if a.json:
+        print(json.dumps(st))
+    else:
+        print(f"monitor: {'on' if st['enabled'] else 'off'} (off by default); " +
+              ", ".join(f"{k} {'installed' if v else 'not installed'}" for k, v in st["packs"].items()))
     return 0
 
 def cmd_tv(a, cfg):
@@ -2074,6 +2104,10 @@ def main(argv=None) -> int:
     s.add_argument("--dry-run", action="store_true", help="show what the scene would do, send nothing")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_scenes)
+    s = sub.add_parser("monitor", help="v2.26 monitoring wall widget packs (Prometheus, HTTP checks, Zabbix): on | off | status | install | remove (off by default)")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "install", "remove"], default="status")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_monitor)
     s = sub.add_parser("tailscale", help="reach the TV over Tailscale: on | off | status (off by default)")
     s.add_argument("action", nargs="?", choices=["on", "off", "status", "acl"], default="status")
     s.add_argument("--json", action="store_true")
