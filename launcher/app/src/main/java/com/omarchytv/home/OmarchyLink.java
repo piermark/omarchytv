@@ -1249,6 +1249,14 @@ public final class OmarchyLink implements LinkServer.Host {
     }
 
     @Override
+    public void termUpdate(String title, String text) {
+        TermMirrorActivity.updateFromLink(app, title, text);
+    }
+
+    public void termStop() {
+        TermMirrorActivity.stopFromLink();
+    }
+
     public JSONObject typeText(String text, boolean submit, boolean append) {
         return TextInject.inject(text, submit, append);
     }
