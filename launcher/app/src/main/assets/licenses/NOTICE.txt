@@ -14,6 +14,7 @@ This product includes third-party software, fonts and artwork:
 - Aquarium screensaver - my homage to Future Crew's Second Reality (1993), inspired by asciiquarium by Kirk Baucom (GPL); no code, art or music copied, all original (MIT)
 - "Liftoff Sunset" wallpaper - Tom Ballard (https://x.com/tcballard), https://github.com/tcballard/omarchy-theme-tokyo-liftoff;
   original photograph SpaceX (public domain per author); included with the author's permission (X, Oct 22, 2026)
+- Tokyo Night liftoff intro (tokyo-night/01-liftoff-sunset.mp4 and -light.mp4) - intro by yamz8 (z8), from omacom/omarchy-themes-intros (PR #4), repository MIT (c) David Heinemeier Hansson; liftoff painting by Tom Ballard (included with permission); launch footage: SpaceX
 - Sharp AQUOS Live TV integration & bug reports - Anderson Leite (@anderson-leite), MIT
 - Free My TV (LocalAdb port) - (c) 2026 Free My TV contributors, MIT
 - tte.js - Flavio Copes, MIT; TerminalTextEffects - ChrisBuilds, MIT; ttfx - 37signals/omacom, MIT

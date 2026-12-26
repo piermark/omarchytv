@@ -115,6 +115,20 @@ public class EyesWallpaperDefaultTest {
     }
 
     @Test
+    public void tokyoNightLiftoffIntroHasLightCopyForWeakTvs() {
+        java.io.File still = new java.io.File("src/main/assets/wallpapers/tokyo-night/01-liftoff-sunset.webp");
+        java.io.File full = new java.io.File("src/main/assets/wallpapers/tokyo-night/01-liftoff-sunset.mp4");
+        java.io.File light = new java.io.File("src/main/assets/wallpapers/tokyo-night/01-liftoff-sunset-light.mp4");
+        assertTrue("still exists", still.isFile());
+        assertTrue("full intro exists", full.isFile());
+        assertTrue("light intro exists for weak TVs", light.isFile());
+        assertTrue("light intro smaller than full", light.length() > 0 && light.length() < full.length());
+        assertEquals("light", WallpaperView.introPlan(true, light.isFile()));
+        String[] cands = ThemeLoop.loopCandidates("wallpapers/tokyo-night/01-liftoff-sunset.webp", true);
+        assertEquals("wallpapers/tokyo-night/01-liftoff-sunset-light.mp4", cands[1]);
+    }
+
+    @Test
     public void weakTvsPlayOnlyALightCopy() {
         assertEquals("full", WallpaperView.introPlan(false, true));
         assertEquals("full", WallpaperView.introPlan(false, false));

@@ -18,6 +18,11 @@
   a loop plays once when its wallpaper is shown and keeps moving only with "Always-animated wallpaper" or the
   opt-in moving theme wallpapers. Weak TVs use the 960x540, 15 fps `-light` copy. Last Horizon "Eyes Wide"
   was already bundled.
+- **Tokyo Night liftoff intro** (Android TV, LG webOS, Samsung Tizen, VIDAA): the Omarchy Tokyo Night
+  `0-liftoff` intro plays once when the `01-liftoff-sunset` wallpaper is shown, like the Cumulus and Jade Horse
+  intros, and keeps moving only with "Always-animated wallpaper" or the opt-in moving theme wallpapers. Weak TVs
+  use the 960x540, 15 fps `-light` copy. Intro by yamz8 (z8), from omacom/omarchy-themes-intros (PR #4); liftoff
+  painting by Tom Ballard (included with permission); launch footage: SpaceX.
 
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 

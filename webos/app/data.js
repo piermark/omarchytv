@@ -1008,7 +1008,8 @@ window.OMARCHY_DATA = {
     "wallpapers/nord/05-city-view.webp": "wallpapers/nord/05-city-view.mp4",
     "wallpapers/ristretto/06-launch.webp": "wallpapers/ristretto/06-launch.mp4",
     "wallpapers/vantablack/06-dot-hands.webp": "wallpapers/vantablack/06-dot-hands.mp4",
-    "wallpapers/white/05-white.webp": "wallpapers/white/05-white.mp4"
+    "wallpapers/white/05-white.webp": "wallpapers/white/05-white.mp4",
+    "wallpapers/tokyo-night/01-liftoff-sunset.webp": "wallpapers/tokyo-night/01-liftoff-sunset.mp4"
   },
   "wallpaperIntrosLight": {
     "wallpapers/last-horizon/01-eyes-wide.webp": "wallpapers/last-horizon/01-eyes-wide-light.mp4"
