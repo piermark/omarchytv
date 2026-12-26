@@ -1,0 +1,17 @@
+# ~/.config/omarchy-tv/scenes/movie-night.toml
+# v2.26 scenes as text files (off by default: omarchy-link scenes on)
+# Run: omarchy-link scenes run movie-night      (add --dry-run to only show the steps)
+# The Hue bridge address and key are NOT here: put them in the owner-only (0600)
+# ~/.config/omarchy-link/secrets.json as {"hue": {"bridge": "192.0.2.10", "username": "<bridge-application-key>"}}
+
+description = "Movie night: TV on Home, lights dimmed"
+
+[tv]
+open = "home"
+
+[hue]
+group = 1          # a Hue room / zone id; or lights = [1, 2]
+on = true
+bri = 60
+ct = 400
+transition = 20
