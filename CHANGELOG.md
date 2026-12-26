@@ -55,6 +55,10 @@
   Omarchy Link to the paired PC, which drives mpv through its JSON IPC socket and Hyprland through `hyprctl dispatch`
   from fixed action tables only. The PC acts only on keys in its allowlist (`pc_remote.allow`). Off by default on both
   sides (Android).
+- **Guest and kids profile (TV `"guestProfile"`)**: while on, the TV shows only the apps listed in `allowedApps`,
+  with no Settings or menu access; Back does not leave it. Leaving needs the PIN when one is set (kept only as a salted
+  SHA-256 `pinHash`), otherwise the key combo Left Right Left Right. `"profile"`: `guest` or `kids`. Off by default
+  (Android).
 
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
