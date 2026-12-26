@@ -500,6 +500,10 @@ final class LauncherConfig {
     final boolean lightMode;
     /** Opt-in OLED panel protection (default false): periodic pixel shift + earlier screensaver. */
     final boolean oledPanel;
+    /** Opt-in "On air" banner when paired PC mic/webcam is active (default false). */
+    final boolean onAir;
+    /** Opt-in red Hue light while "On air" is active (default false). */
+    final boolean onAirHue;
     /** v2.14 boot screen (BootScreenView): "boot" (default, once per TV boot), "wake" (also when the screen turns on), "off". */
     final String bootScreen;
     /** v2.14 boot screen scanlines and text glow (default true). */
@@ -884,6 +888,8 @@ final class LauncherConfig {
         themeLoops = j != null && j.optBoolean("themeLoops", false);
         lightMode = j != null && j.optBoolean("lightMode", false);
         oledPanel = j != null && j.optBoolean("oledPanel", false);
+        onAir = j != null && j.optBoolean("onAir", false);
+        onAirHue = j != null && j.optBoolean("onAirHue", false);
         bootScreen = bootScreenMode(j != null ? j.optString("bootScreen", "boot") : "boot");
         bootFx = j == null || j.optBoolean("bootFx", true);
         bootSound = j == null || j.optBoolean("bootSound", true);

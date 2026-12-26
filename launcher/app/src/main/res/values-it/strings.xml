@@ -743,4 +743,7 @@
     <string name="widget_gallery_row">Galleria widget community</string>
     <string name="widget_gallery_added">Widget aggiunto: %1$s</string>
     <string name="widget_gallery_bad_hash">Rifiutato: impronta SHA-256 non valida</string>
+    <string name="on_air_row">Banner In chiamata (mic/cam PC)</string>
+    <string name="on_air_hue_row">Luce Hue rossa in chiamata</string>
+    <string name="on_air_banner">IN CHIAMATA</string>
 </resources>
