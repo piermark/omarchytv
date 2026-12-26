@@ -11,11 +11,11 @@ Validated on Samsung UN55U7900FFXZA, Tizen 9, firmware
 The install procedure below uses the standard Tizen Studio tools. Local hardware
 validation used an existing Samsung certificate and developer connection.
 
-## Download (`2.24.0`)
+## Download (`2.25.0`)
 
-- **Unsigned widget:** [`OmarchyTV-tizen-2.24.0-unsigned.wgt`](https://github.com/piermark/omarchytv/releases/download/v2.24.0/OmarchyTV-tizen-2.24.0-unsigned.wgt) ([GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.24.0))
+- **Unsigned widget:** [`OmarchyTV-tizen-2.25.0-unsigned.wgt`](https://github.com/piermark/omarchytv/releases/download/v2.25.0/OmarchyTV-tizen-2.25.0-unsigned.wgt) ([GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.25.0))
   - SHA-256: `0afcc527ef9aceadd3c4b5368b2c885a3754cc361ed2b94d70d915d09fe1be93`
-  - It's unsigned: sign it with your own Samsung certificate (below) before installing. It's numbered 2.24.0, above earlier widgets, so it installs over them.
+  - It's unsigned: sign it with your own Samsung certificate (below) before installing. It's numbered 2.25.0, above earlier widgets, so it installs over them.
 
 ## Build an unsigned widget
 

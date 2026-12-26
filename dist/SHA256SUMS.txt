@@ -1,7 +1,7 @@
-bdca1df32d966a76121ab06b4fffd24298a915709f7648719a7a945bf28238b4  omarchytv-release-2.24.0.apk
-ad8a075b707b6d15e067586c51273a736168c37d5a977255bcc7d427d04b24e5  omarchytv-webos-2.24.0-testing.ipk
-0afcc527ef9aceadd3c4b5368b2c885a3754cc361ed2b94d70d915d09fe1be93  OmarchyTV-tizen-2.24.0-unsigned.wgt
-a997b05a1c6fb900d3ab5a48cd2a155bc3401c53576042b650a55f7b42b98aa4  omarchytv-vidaa-2.24.0.tar.gz
-f259ccdf2b2240fc403fe182f46d5a2de74682f3ad78d799bc8defe1fc7cf91e  omarchy-tv-pc-plugin-2.24.0.tar.gz
-cabc6fc7bcccecc92884995bfc310df57885ec141319ad43f97980968c5c9d75  omarchy-tv-2.24.0.tar.gz
-6fe178dfb51c4462a2b56ef04474ab19d92b9aa30e74170926464ae0ed7a66c6  omarchy-link-2.24.0.tar.gz
+f5212d7e6f10213e7b716f20ccefa7be0209e19f8855a2792475d75eb863072c  omarchytv-release-2.25.0.apk
+7a87152f38ceb82a6731b2ee02dcba720ac74a102ea3b4892403cd49e2a3f876  omarchytv-webos-2.25.0-testing.ipk
+ec8ffb95be9607d169e7b15c0f8912fb28eae8dd833242134ec65fb680793e52  OmarchyTV-tizen-2.25.0-unsigned.wgt
+8dea934b58f99a8638a483205afa8389cd57e5cf90260729c401f151f7504a17  omarchytv-vidaa-2.25.0.tar.gz
+181bf7902c2d633453d1f209d368ecaf5dfd4bdcd26fe14d27190ef4f11951d3  omarchy-tv-pc-plugin-2.25.0.tar.gz
+569bffbd1e60c06c3ebe37bcd96751cd720d5e4c556f1c10a1d1de55be2666f1  omarchy-tv-2.25.0.tar.gz
+0a1b657a8381e85be17f4c4ec4684e5b2e27028a104059462a9477f368e35ed4  omarchy-link-2.25.0.tar.gz
