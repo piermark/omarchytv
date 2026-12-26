@@ -3218,6 +3218,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
                         mp.setDataSource(tmp.getAbsolutePath());
                         mp.setVolume(0f, 0f);
                         mp.setLooping(true);
+                        mp.setOnCompletionListener(m -> {   // only after the stutter guard turned looping off
+                            if (introView != null) {
+                                introView.animate().alpha(0f).setDuration(300).withEndAction(MainActivity.this::stopWallpaperIntro).start();
+                            } else {
+                                stopWallpaperIntro();
+                            }
+                        });
                         mp.setOnErrorListener((m, what, extra) -> {
                             stopWallpaperIntro();
                             return true;
@@ -3232,8 +3239,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
                 @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) { stopWallpaperIntro(); return true; }
                 @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) {
                     if (guard.frame(android.os.SystemClock.elapsedRealtime())) {
+                        // Same as the v2.21 loop: never remove the TextureView from inside its own draw callback
+                        // (that crashed with a TextureView NPE on the emulator). Stop looping; the end fades to the still.
                         WallpaperLoopGuard.remember(MainActivity.this);
-                        stopWallpaperIntro();   // too slow on this TV: the still underneath stays
+                        android.media.MediaPlayer mp = introPlayer;
+                        if (mp != null) try { mp.setLooping(false); } catch (Throwable ignored) {}
                     }
                 }
             });
