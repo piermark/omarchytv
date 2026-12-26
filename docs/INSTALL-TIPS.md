@@ -54,6 +54,13 @@ setting on every reboot: see #58.
 
   Then turn the Home-button service off and on once (or reboot). To undo it: `pm revoke` with the same arguments.
 
+- **Fire OS 7.7.1.9 (PS7719/5896), AFTTIFF43 "brandenburg", Android 9.** `pm disable-user com.amazon.tv.launcher`
+  returned `SecurityException: Cannot disable a protected package`. HomeOverride is the route that worked. The
+  first `settings put secure enabled_accessibility_services com.omarchytv.home/.HomeOverride` did not bind. What
+  bound was: set that value to `null`, `am force-stop com.omarchytv.home`, set the component again, then
+  `accessibility_enabled 1`. `READ_LOGS` was already granted; it was not tried without that grant. Reboot was
+  not tested. When it bound, `dumpsys accessibility` showed the label "OmarchyTV home button".
+
 ## Link after a reboot on 1-2 GB TVs (#143)
 
 On TVs with more than 2.5 GB of RAM, Link starts at boot. On 1-2 GB TVs it starts when OmarchyTV opens, which is
