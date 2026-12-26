@@ -59,6 +59,9 @@
   with no Settings or menu access; Back does not leave it. Leaving needs the PIN when one is set (kept only as a salted
   SHA-256 `pinHash`), otherwise the key combo Left Right Left Right. `"profile"`: `guest` or `kids`. Off by default
   (Android).
+- **Show / kiosk mode (TV `"kiosk"`)**: locks the TV to one app (`"mode": "app"`), one web page (`"page"`,
+  http/https only) or a wallpaper slideshow (`"slideshow"`) until exited with the PIN when one is set (salted SHA-256
+  `pinHash`) or the key combo Up Down Up Down; Back never leaves it. Off by default (Android).
 
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
