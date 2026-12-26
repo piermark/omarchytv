@@ -1295,6 +1295,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
     private void updatePlates() {
         if (root.getHeight() == 0) return;
         WallpaperView wall = findViewById(R.id.wallpaper);
+        if (wall != null && root != null) {
+            java.util.List<android.graphics.Rect> rects = new java.util.ArrayList<>();
+            int[] rootLoc = new int[2];
+            root.getLocationInWindow(rootLoc);
+            for (int id : new int[]{R.id.bar, R.id.panes, R.id.glass}) {
+                View pv = findViewById(id);
+                if (pv != null && pv.getVisibility() == View.VISIBLE && pv.getWidth() > 0 && pv.getHeight() > 0) {
+                    int[] loc = new int[2];
+                    pv.getLocationInWindow(loc);
+                    rects.add(new android.graphics.Rect(
+                            loc[0] - rootLoc[0], loc[1] - rootLoc[1],
+                            loc[0] - rootLoc[0] + pv.getWidth(), loc[1] - rootLoc[1] + pv.getHeight()));
+                }
+            }
+            wall.setPanelRects(rects);
+        }
         LauncherConfig cfg = LauncherConfig.get(this);
         java.util.List<View> plates = new java.util.ArrayList<>();
         for (int i = 0; i < panes.getChildCount(); i++) {

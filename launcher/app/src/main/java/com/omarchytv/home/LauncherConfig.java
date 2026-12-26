@@ -518,6 +518,8 @@ final class LauncherConfig {
     final boolean lightMode;
     /** v2.26 opt-in fast Omarchy-style boot animation (<2 s, skipped in light mode / weak TVs). */
     final boolean fastBootAnim;
+    /** v2.26 opt-in blurred wallpaper behind tiled panels (blurred once on theme change; off in light mode). */
+    final boolean blurPanels;
     /** Opt-in OLED panel protection (default false): periodic pixel shift + earlier screensaver. */
     final boolean oledPanel;
     /** Opt-in "On air" banner when paired PC mic/webcam is active (default false). */
@@ -909,6 +911,7 @@ final class LauncherConfig {
         themeLoops = j != null && j.optBoolean("themeLoops", false);
         lightMode = LightMode.enabled(j);
         fastBootAnim = j != null && j.optBoolean("fastBootAnim", false);
+        blurPanels = j != null && j.optBoolean("blurPanels", false);
         oledPanel = j != null && j.optBoolean("oledPanel", false);
         onAir = j != null && j.optBoolean("onAir", false);
         onAirHue = j != null && j.optBoolean("onAirHue", false);

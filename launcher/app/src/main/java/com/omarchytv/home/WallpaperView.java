@@ -23,6 +23,9 @@ import android.view.View;
 public class WallpaperView extends View {
 
     private Bitmap cache;
+    private Bitmap blurredCache;
+    private java.util.List<android.graphics.Rect> panelRects;
+    private final android.graphics.Rect blurSrc = new android.graphics.Rect();
     private final Paint blit = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     public WallpaperView(Context context, AttributeSet attrs) {
@@ -34,8 +37,10 @@ public class WallpaperView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         if (cache != null) cache.recycle();
+        if (blurredCache != null) blurredCache.recycle();
         cache = null;
-        if (w > 0 && h > 0) cache = make(w, h);
+        blurredCache = null;
+        if (w > 0 && h > 0) { cache = make(w, h); rebuildBlurIfNeeded(); }
     }
 
     /** Wallpaper file + mtime the cache was built from, so a re-pushed image at the same path is picked up. */
@@ -47,7 +52,7 @@ public class WallpaperView extends View {
     private long scrimKey() {
         LauncherConfig cfg = LauncherConfig.get(getContext());
         return ((long) cfg.transparency << 40) ^ ((long) cfg.wallpaperDim.hashCode() << 20) ^ (cfg.accent & 0xFFFFFFFFL)
-                ^ ((long) Theme.cur().name.hashCode() << 8) ^ ((long) cfg.wallpaperBg << 52) ^ (cfg.syncPcWallpaper ? (1L << 58) : 0L);
+                ^ ((long) Theme.cur().name.hashCode() << 8) ^ ((long) cfg.wallpaperBg << 52) ^ (cfg.syncPcWallpaper ? (1L << 58) : 0L) ^ (cfg.blurPanels ? (1L << 59) : 0L) ^ (cfg.lightMode ? (1L << 60) : 0L);
     }
 
     /** Rebuilds when the wallpaper image changed on disk (e.g. pushed again by adb or Omarchy Link). */
@@ -59,6 +64,7 @@ public class WallpaperView extends View {
             Bitmap old = cache;
             cache = make(getWidth(), getHeight());
             if (old != null) old.recycle();
+            rebuildBlurIfNeeded();
             invalidate();
         }
     }
@@ -84,6 +90,22 @@ public class WallpaperView extends View {
         int sample = 1;
         while (regionW / (sample * 2) >= w && regionH / (sample * 2) >= h) sample *= 2;
         return sample;
+    }
+
+    void setPanelRects(java.util.List<android.graphics.Rect> rects) {
+        this.panelRects = rects;
+        if (blurredCache != null) invalidate();
+    }
+
+    private void rebuildBlurIfNeeded() {
+        if (blurredCache != null) {
+            blurredCache.recycle();
+            blurredCache = null;
+        }
+        LauncherConfig cfg = LauncherConfig.get(getContext());
+        if (cache != null && WallpaperBlur.shouldBlur(cfg.blurPanels, cfg.lightMode)) {
+            blurredCache = WallpaperBlur.blurOnce(cache);
+        }
     }
 
     private Bitmap make(int w, int h) {
@@ -250,6 +272,22 @@ public class WallpaperView extends View {
                 canvas.restore();
             } else {
                 canvas.drawBitmap(cache, 0, 0, blit);
+            }
+        }
+        // v2.26: optional pre-blurred wallpaper behind tiled panels (blurred once on theme change, never per frame).
+        if (blurredCache != null && !blurredCache.isRecycled() && panelRects != null && !panelRects.isEmpty()
+                && getWidth() > 0 && getHeight() > 0) {
+            int bw = blurredCache.getWidth(), bh = blurredCache.getHeight();
+            int vw = getWidth(), vh = getHeight();
+            for (android.graphics.Rect dst : panelRects) {
+                if (dst == null || dst.isEmpty()) continue;
+                blurSrc.set(
+                        Math.max(0, dst.left * bw / vw),
+                        Math.max(0, dst.top * bh / vh),
+                        Math.min(bw, Math.max(1, dst.right * bw / vw)),
+                        Math.min(bh, Math.max(1, dst.bottom * bh / vh))
+                );
+                canvas.drawBitmap(blurredCache, blurSrc, dst, blit);
             }
         }
         // Omarchy look: the theme wallpaper untouched. Optional uniform dimming (Layout → Wallpaper dimming).
