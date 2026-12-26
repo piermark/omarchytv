@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.26.0] — Unreleased
+
+### Fixed
+- **Android 7.0/7.1 toast crash (`BadTokenException` in `Toast$TN.handleShow`)**: added `SafeToast`, routing Android 7 notices to a non-focusable in-app themed banner and catching `BadTokenException` on all versions without proxying the global `WindowManager`.
+- **Cumulus animated wallpapers on 1–2 GB TVs**: added 540p/15fps `-light.mp4` copies for all four Cumulus clips so weak TVs animate them instead of falling back to a still image.
+- **Mobile companion web launcher sync**: `mobile-companion/sync-webtv.py` now generates `mobile-companion/app/src/main/assets/webtv/` at build time from `webos/app/` (injecting `vidaa-shim.js` like `vidaa/build-tar.py`), with a drift test (`mobile-companion/test_webtv_sync.py`) that fails if they diverge.
+
+### Experimental
+- **Fire TV support (EXPERIMENTAL, #187 / #58 — Matt Barr / @GrendelRTG)**: `HomeOverride` now moves OmarchyTV's existing task to the front (~1 s Home return on Fire OS without the 5 s background-start hold), keeps `android.settings.*` open, adds opt-in `READ_LOGS` detection for Home from inside Fire TV Settings, and adds `"fireButtons"` remapping for partner remote buttons. Marked experimental until validated by Fire TV owners.
+
+### Added (all opt-in, off by default)
+- **Open clipboard URL on TV (`omarchy-link tv open [URL]`)**: sends a copied YouTube, video or web URL from the PC clipboard to the paired TV over encrypted Link.
+- **PC keyboard to TV text fields (`omarchy-link tv type`, `POST /v1/remote/text`)**: types text from the PC into the currently focused TV text field (OmarchyTV dialogs or other apps via the opt-in AccessibilityService).
+- **Screenshot to TV (`omarchy-link tv screenshot [--region]`)**: captures the PC screen or selected Wayland region (`grim`/`slurp`), displays it fullscreen on the TV over encrypted Link, and removes the temporary file.
+- **TV and PC lock together (`omarchy-link tv lock-sync`)**: on hyprlock/suspend puts the TV into the screensaver and restores the previous TV state on unlock.
+- **Read-only PC terminal on the TV (`omarchy-link tv term`)**: streams a manually started PC command's text output in large theme-coloured monospace type to the paired TV with a visible PC indicator (Waybar JSON + desktop notification); strictly read-only and stops automatically when the command exits.
+- **The TV as a dotfile (`omarchy-link tv config edit`)**: opens the TV's settings in `$EDITOR` with pairing tokens, API keys and secrets stripped out and preserved automatically on save; validates JSON/types with exact line numbers and keeps the previous config on error.
+- **Omarchy release night (`omarchy-link tv release`)**: politely checks `basecamp/omarchy` GitHub releases with ETag/TTL caching (completely skipped in offline mode), shows a launch card with release notes on the TV, offers `omarchy-update` manually (never automatic), and celebrates or alarms on the TV after the update.
+- **Omarchy-style fast boot animation (`"fastBootAnim": true`)**: terminal lines scroll and the unified pointed-V logo builds in under 2 seconds; skipped in light mode and on weak TVs (Android).
+- **Blurred wallpaper behind tiled panels (`"blurPanels": true`)**: pre-blurs a downscaled wallpaper copy once on theme/wallpaper change (never per frame); off in light mode (Android).
+
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
 Unofficial, built on [Omarchy](https://omarchy.org) by DHH. Nine community PRs merged, six open issues resolved,
