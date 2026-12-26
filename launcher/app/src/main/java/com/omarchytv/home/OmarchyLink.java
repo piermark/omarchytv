@@ -1249,6 +1249,10 @@ public final class OmarchyLink implements LinkServer.Host {
     }
 
     @Override
+    public JSONObject typeText(String text, boolean submit, boolean append) {
+        return TextInject.inject(text, submit, append);
+    }
+
     public int key(String key) {
         AudioManager am = app.getSystemService(AudioManager.class);
         switch (key) {

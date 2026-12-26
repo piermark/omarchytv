@@ -9,7 +9,10 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.ViewConfiguration;
+import android.os.Bundle;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import java.lang.ref.WeakReference;
 import android.widget.Toast;
 
 /**
@@ -25,6 +28,7 @@ import android.widget.Toast;
 public class KeyMapService extends AccessibilityService {
 
     private static final String TAG = "OmarchyTV";
+    private static volatile WeakReference<KeyMapService> live = new WeakReference<>(null);
     /** After a key goes up: how long to wait for the next press of a multi-press. Real remotes repeat 200-300 ms apart. */
     private static final long MULTI_PRESS_MS = 350;
 
@@ -137,7 +141,42 @@ public class KeyMapService extends AccessibilityService {
     }
 
     @Override
+    protected void onServiceConnected() {
+        super.onServiceConnected();
+        live = new WeakReference<>(this);
+    }
+
+    /** v2.26: injects text into the currently focused input field across TV apps (opt-in AccessibilityService). */
+    static boolean injectText(String text, boolean submit, boolean append) {
+        KeyMapService svc = live.get();
+        if (svc == null || text == null) return false;
+        AccessibilityNodeInfo node = null;
+        try {
+            node = svc.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            if (node == null) return false;
+            CharSequence existing = append ? node.getText() : null;
+            String value = (existing != null && existing.length() > 0) ? (existing.toString() + text) : text;
+            Bundle args = new Bundle();
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value);
+            boolean ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+            if (ok && submit) {
+                // AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER (API 30+) or click/enter fallback
+                node.performAction(0x01020054);
+            }
+            return ok;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "injectText failed: " + e);
+            return false;
+        } finally {
+            if (node != null) {
+                try { node.recycle(); } catch (RuntimeException ignored) {}
+            }
+        }
+    }
+
+    @Override
     public boolean onUnbind(Intent intent) {
+        if (live.get() == this) live = new WeakReference<>(null);
         reset();
         return super.onUnbind(intent);
     }
