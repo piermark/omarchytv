@@ -236,6 +236,7 @@
     <string name="link_service">Служба Link</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Показывать раздел &gt; tv</string>
+    <string name="set_tv_input">Плитка ТВ открывает</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Эфирное ТВ · продолжает с последнего канала</string>
     <string name="search_prompt">Назовите приложение</string>

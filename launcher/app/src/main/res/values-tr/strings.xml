@@ -236,6 +236,7 @@
     <string name="link_service">Link hizmeti</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">&gt; tv bölümünü göster</string>
+    <string name="set_tv_input">TV kutucuğu şunu açar</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Canlı TV · son kanaldan devam eder</string>
     <string name="search_prompt">Bir uygulama adı söyleyin</string>

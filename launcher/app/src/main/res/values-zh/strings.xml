@@ -236,6 +236,7 @@
     <string name="link_service">Link 服务</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">显示 &gt; tv 部分</string>
+    <string name="set_tv_input">TV 磁贴打开</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">电视直播 · 继续上次的频道</string>
     <string name="search_prompt">说出应用名称</string>

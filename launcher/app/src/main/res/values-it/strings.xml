@@ -235,6 +235,7 @@
     <string name="link_service">Servizio Link</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Mostra la sezione &gt; tv</string>
+    <string name="set_tv_input">Il riquadro TV apre</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">TV in diretta · riprende l\'ultimo canale</string>
     <string name="search_prompt">Di\' il nome di un\'app</string>

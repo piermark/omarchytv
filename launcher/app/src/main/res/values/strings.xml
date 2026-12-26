@@ -267,6 +267,7 @@
     <string name="link_service">Link service</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Show the &gt; tv section</string>
+    <string name="set_tv_input">TV tile opens</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Live TV · resumes the last channel</string>
     <string name="search_prompt">Say an app name</string>

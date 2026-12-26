@@ -342,6 +342,8 @@ final class LauncherConfig {
 
     /** "> tv" section with the single Live TV tile (omarchytv.json "tv": {"enabled": true}). */
     final boolean tvEnabled;
+    /** #204: TvInputInfo id the "> tv" tile opens; "" (default) = Live TV as before. omarchytv.json "tv": {"input": "..."}. */
+    final String tvInput;
 
     /** Workspace names for "workspaces": {"order"}, index + 1 = the workspace (1 home · 2 tv · 3 apps · 4 pc · 5 system). */
     static final String[] WORKSPACE_IDS = {"home", "tv", "apps", "pc", "system"};
@@ -835,6 +837,7 @@ final class LauncherConfig {
                 n -> android.view.KeyEvent.keyCodeFromString("KEYCODE_" + n)));
         JSONObject tv = j != null ? j.optJSONObject("tv") : null;
         tvEnabled = tv == null || tv.optBoolean("enabled", true);
+        tvInput = tv == null ? "" : tv.optString("input", "").trim();
         JSONObject workspaces = j != null ? j.optJSONObject("workspaces") : null;
         workspaceOrder = Collections.unmodifiableList(workspaceOrder(workspaces));
         workspaceNamesInBar = workspaces != null && "names".equals(workspaces.optString("labels"));

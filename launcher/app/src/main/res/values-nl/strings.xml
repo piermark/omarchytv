@@ -236,6 +236,7 @@
     <string name="link_service">Link-service</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Toon het &gt; tv-gedeelte</string>
+    <string name="set_tv_input">TV-tegel opent</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Live-tv · gaat verder op het laatste kanaal</string>
     <string name="search_prompt">Zeg een appnaam</string>

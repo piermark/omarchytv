@@ -236,6 +236,7 @@
     <string name="link_service">Serviciul Link</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Afișează secțiunea &gt; tv</string>
+    <string name="set_tv_input">Dală TV deschide</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">TV în direct · reia ultimul canal</string>
     <string name="search_prompt">Spune numele unei aplicații</string>

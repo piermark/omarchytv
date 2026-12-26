@@ -236,6 +236,7 @@
     <string name="link_service">Link-tjeneste</string>
     <string name="set_tv">TV</string>
     <string name="set_tv_show">Vis delen &gt; tv</string>
+    <string name="set_tv_input">TV-flisen åpner</string>
     <string name="tv_tile">TV</string>
     <string name="tv_tile_hint">Direkte-TV · fortsetter på siste kanal</string>
     <string name="search_prompt">Si et appnavn</string>
