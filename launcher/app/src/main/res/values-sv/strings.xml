@@ -291,6 +291,7 @@
     <string name="widgets_none">anslut Omarchy Linux för paneler och genvägar</string>
     <string name="sc_sent">skickat till Omarchy Linux</string>
     <string name="set_wallpaper_dim">Dämpa bakgrunden</string>
+    <string name="set_night_dim">Nattdämpning (22:00-07:00)</string>
     <string name="dim_off">av</string>
     <string name="dim_light">lätt</string>
     <string name="dim_medium">mellan</string>

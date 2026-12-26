@@ -291,6 +291,7 @@
     <string name="widgets_none">συνδέστε το Omarchy Linux για πλαίσια και συντομεύσεις</string>
     <string name="sc_sent">στάλθηκε στο Omarchy Linux</string>
     <string name="set_wallpaper_dim">Σκίαση ταπετσαρίας</string>
+    <string name="set_night_dim">Νυχτερινή μείωση φωτεινότητας (22:00-07:00)</string>
     <string name="dim_off">ανενεργή</string>
     <string name="dim_light">ελαφριά</string>
     <string name="dim_medium">μεσαία</string>

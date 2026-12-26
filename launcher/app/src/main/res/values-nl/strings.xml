@@ -291,6 +291,7 @@
     <string name="widgets_none">verbind Omarchy Linux voor panelen en snelkoppelingen</string>
     <string name="sc_sent">verstuurd naar Omarchy Linux</string>
     <string name="set_wallpaper_dim">Achtergrond dimmen</string>
+    <string name="set_night_dim">Nachtdimming (22:00-07:00)</string>
     <string name="dim_off">uit</string>
     <string name="dim_light">licht</string>
     <string name="dim_medium">middel</string>

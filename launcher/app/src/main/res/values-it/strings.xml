@@ -291,6 +291,7 @@
     <string name="widgets_none">collega Omarchy Linux per pannelli e scorciatoie</string>
     <string name="sc_sent">inviato a Omarchy Linux</string>
     <string name="set_wallpaper_dim">Oscuramento sfondo</string>
+    <string name="set_night_dim">Attenuazione notturna (22:00-07:00)</string>
     <string name="dim_off">no</string>
     <string name="dim_light">leggero</string>
     <string name="dim_medium">medio</string>

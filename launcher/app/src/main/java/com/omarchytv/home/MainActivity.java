@@ -123,6 +123,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
                 if (c.wRacing || c.barRacing) Racing.refreshIfStale(MainActivity.this, c.racingSeries, home::refresh);
                 RemotePanes.refreshIfStale(MainActivity.this, c.remotePanesUrl, c.remotePanesRefreshSec, home::refresh);
             }
+            NightDim.apply(MainActivity.this);   // opt-in night dim, follows the clock
             handler.postDelayed(this, untilNextMinute());
         }
     };
@@ -1088,6 +1089,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         Theme.apply(getWindow().getDecorView());
         ((WallpaperView) findViewById(R.id.wallpaper)).refreshIfChanged();
         playWallpaperIntro(cfg);
+        NightDim.apply(this);
         platesSig = "";
         resetIdle();
         glassShown = false;
@@ -2642,6 +2644,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         p.add(lDim, dimLabel(cfg.wallpaperDim), r -> {
             String n = next(Surfaces.DIM, cfg.wallpaperDim);
             applyLive("layout", lDim, j -> geometry(j).put("wallpaperDim", n));
+            return true;
+        });
+        String lNight = str(R.string.set_night_dim);
+        p.add(lNight, str(cfg.nightDim ? R.string.on : R.string.off), r -> {
+            boolean n = !cfg.nightDim;
+            applyLive("layout", lNight, j -> {
+                org.json.JSONObject nd = j.optJSONObject("nightDim");
+                try {
+                    if (nd == null) j.put("nightDim", nd = new org.json.JSONObject());
+                    nd.put("enabled", n);
+                } catch (org.json.JSONException ignored) {
+                }
+            });
             return true;
         });
         String lBurn = "OLED anti-burn-in drift";

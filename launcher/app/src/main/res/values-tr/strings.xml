@@ -291,6 +291,7 @@
     <string name="widgets_none">paneller ve kısayollar için Omarchy Linux\'u bağlayın</string>
     <string name="sc_sent">Omarchy Linux\'a gönderildi</string>
     <string name="set_wallpaper_dim">Duvar kâğıdını karart</string>
+    <string name="set_night_dim">Gece karartma (22:00-07:00)</string>
     <string name="dim_off">kapalı</string>
     <string name="dim_light">hafif</string>
     <string name="dim_medium">orta</string>

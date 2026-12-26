@@ -291,6 +291,7 @@
     <string name="widgets_none">连接 Omarchy Linux 以使用面板和快捷方式</string>
     <string name="sc_sent">已发送到 Omarchy Linux</string>
     <string name="set_wallpaper_dim">壁纸变暗</string>
+    <string name="set_night_dim">夜间调暗 (22:00-07:00)</string>
     <string name="dim_off">关</string>
     <string name="dim_light">轻度</string>
     <string name="dim_medium">中度</string>

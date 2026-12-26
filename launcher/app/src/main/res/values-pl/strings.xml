@@ -291,6 +291,7 @@
     <string name="widgets_none">połącz Omarchy Linux, aby zobaczyć panele i skróty</string>
     <string name="sc_sent">wysłano do Omarchy Linux</string>
     <string name="set_wallpaper_dim">Przyciemnienie tapety</string>
+    <string name="set_night_dim">Nocne przyciemnienie (22:00-07:00)</string>
     <string name="dim_off">wył.</string>
     <string name="dim_light">lekkie</string>
     <string name="dim_medium">średnie</string>

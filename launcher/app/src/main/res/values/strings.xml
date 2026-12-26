@@ -326,6 +326,7 @@
     <string name="widgets_none">connect Omarchy Linux for panes and shortcuts</string>
     <string name="sc_sent">sent to Omarchy Linux</string>
     <string name="set_wallpaper_dim">Wallpaper dimming</string>
+    <string name="set_night_dim">Night dim (22:00-07:00)</string>
     <string name="dim_off">off</string>
     <string name="dim_light">light</string>
     <string name="dim_medium">medium</string>

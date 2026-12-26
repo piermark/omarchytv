@@ -291,6 +291,7 @@
     <string name="widgets_none">csatlakoztassa az Omarchy Linuxot a panelekhez és parancsikonokhoz</string>
     <string name="sc_sent">elküldve az Omarchy Linuxnak</string>
     <string name="set_wallpaper_dim">Háttérkép sötétítése</string>
+    <string name="set_night_dim">Éjszakai sötétítés (22:00-07:00)</string>
     <string name="dim_off">ki</string>
     <string name="dim_light">enyhe</string>
     <string name="dim_medium">közepes</string>

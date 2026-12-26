@@ -291,6 +291,7 @@
     <string name="widgets_none">Omarchy Linux verbinden für Bereiche und Verknüpfungen</string>
     <string name="sc_sent">an Omarchy Linux gesendet</string>
     <string name="set_wallpaper_dim">Hintergrund abdunkeln</string>
+    <string name="set_night_dim">Nachtabdunkelung (22:00-07:00)</string>
     <string name="dim_off">aus</string>
     <string name="dim_light">leicht</string>
     <string name="dim_medium">mittel</string>
