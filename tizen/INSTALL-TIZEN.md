@@ -127,6 +127,53 @@ The PC dashboard uses the same LAN status bridge as the webOS build. See
 and configuration. Android-specific PC mirroring and command features are not
 part of the Samsung widget integration.
 
+## Tizen 4.0 sideloading — key lessons (verified 2026-12-07)
+
+When sideloading on an older Samsung TV (Tizen 4.0, e.g. The Frame / KANT-M2, sdbd 2.2.31) from a macOS host via SDB, five points matter. They are not in Samsung's official docs and cost days to discover.
+
+### 1. Hardware DUID — always read it dynamically
+
+The distributor certificate's X.509 SAN must contain `URN:tizen:deviceid=<DUID>` matching the TV's **hardware DUID** from `0 getduid`. Replace `<DUID>` with the exact value that command prints for your TV — never reuse a device ID from another TV or an example. Never use a UPnP or SmartThings UUID instead — the TV rejects every signature with `<-4>` "Invalid signature. Signed with wrong key" regardless of how valid the certificate chain is.
+
+```bash
+sdb shell '0 getduid'   # -> the real hardware DUID
+```
+
+The same DUID must appear in `<TestDevice>` inside `device-profile.xml`.
+
+### 2. Single key pair + SHA-512
+
+Author and distributor certificates must come from the **same** RSA-2048 key pair (one `single-key.pem`). Use the unpatched SHA-512 signing JAR (`org.tizen.common.sign_*.jar` from the SDK — not the SHA-256 variant). Register the profile **only** via the CLI (never write `.pwd` files manually — the CLI uses its own encrypted password format):
+
+```bash
+./tizen security-profiles add -n <profile-name> \
+  -a <author.p12> -p <password> \
+  -d <distributor.p12> -dp <password>
+```
+
+### 3. Manifest rules for Tizen 4.0
+
+- `package="..."` in `config.xml` must be **exactly 10 alphanumeric characters** (e.g. `OmarchyTV0`, `HelloW0000`). Shorter IDs cause `Parsing error [-19]` / `[118019]` with an empty `pkgid[]`.
+- `required_version` must be at most `4.0` for a Tizen 4.0 target.
+
+### 4. Install verb: `vd_appinstall`, not `appinstall`
+
+On sdbd 2.2.31, always use `vd_appinstall` with the app ID and the remote path:
+
+```bash
+# push device-profile.xml and the .wgt to /home/owner/share/tmp/sdk_tools/, then:
+sdb shell '0 vd_appinstall <AppID> /home/owner/share/tmp/sdk_tools/<file>.wgt'
+# e.g.: 0 vd_appinstall OmarchyTV0.OmarchyTV /home/owner/share/tmp/sdk_tools/OmarchyTV0.wgt
+```
+
+Success shows as `installing[...]` progressing to `100` followed by `install completed`.
+
+### 5. Certificate expiry
+
+Samsung developer certificates expire after **1 year**. If OmarchyTV stops launching or an update fails after that period, regenerate the certificate set with a fresh Samsung login (browser-based OAuth, then automatic certificate generation with the correct DUID). Keep certificate files and passwords outside this repository.
+
+---
+
 ## Verify a change
 
 Run the shared UI and Samsung adapter checks from the repository root:
