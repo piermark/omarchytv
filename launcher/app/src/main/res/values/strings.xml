@@ -790,4 +790,7 @@
     <string name="countdown_bad_time">Enter a duration (e.g. 5m, 90s) or YYYY-MM-DD HH:MM</string>
     <string name="countdown_done">Time!</string>
     <string name="oled_panel_row">OLED panel care</string>
+    <string name="widget_gallery_row">Community widget gallery</string>
+    <string name="widget_gallery_added">Added widget: %1$s</string>
+    <string name="widget_gallery_bad_hash">Refused: widget fingerprint mismatch</string>
 </resources>

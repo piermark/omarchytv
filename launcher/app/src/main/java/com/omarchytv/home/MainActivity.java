@@ -4067,6 +4067,37 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
     }
 
     /** Omarchy widgets: PC panes (all / each), what happens when they do not fit, the "> omarchy" shortcuts row. */
+
+    private AsciiMenu.Page widgetGalleryPage() {
+        AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.widget_gallery_row));
+        for (WidgetGallery.Pack pack : WidgetGallery.loadBundled(this)) {
+            p.add(pack.name, pack.author + " ›", r -> {
+                if (!WidgetGallery.verify(pack)) {
+                    ThemedUi.toast(this, str(R.string.widget_gallery_bad_hash), android.widget.Toast.LENGTH_LONG);
+                    return true;
+                }
+                final boolean[] ok = {false};
+                final String[] err = {null};
+                builtWith = LauncherConfig.update(this, j -> {
+                    try {
+                        WidgetGallery.install(j, pack, 1, System.currentTimeMillis() / 1000L);
+                        ok[0] = true;
+                    } catch (Exception e) {
+                        err[0] = e.getMessage();
+                    }
+                });
+                if (ok[0]) {
+                    if (home != null) home.bind(LauncherConfig.get(this), adapter);
+                    ThemedUi.toast(this, getString(R.string.widget_gallery_added, pack.name), android.widget.Toast.LENGTH_SHORT);
+                } else {
+                    ThemedUi.toast(this, err[0] != null ? err[0] : str(R.string.widget_gallery_bad_hash), android.widget.Toast.LENGTH_SHORT);
+                }
+                return true;
+            });
+        }
+        return p;
+    }
+
     private AsciiMenu.Page widgetsPage() {
         LauncherConfig cfg = LauncherConfig.get(this);
         AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.set_widgets));
@@ -4135,6 +4166,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             return true;
         });
         if (cfg.pcPanes.isEmpty() && cfg.shortcuts.isEmpty()) p.hint(str(R.string.widgets_none));
+                p.add(str(R.string.widget_gallery_row), "›", r -> push(widgetGalleryPage()));
         return p;
     }
 
