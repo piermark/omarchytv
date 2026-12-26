@@ -497,7 +497,7 @@
     <string name="keys_default">Не призначено: %1$s</string>
     <string name="wp_loop">Завжди анімований фон</string>
     <string name="wp_theme_loops">Рухомі шпалери теми (цикли Omarchy 4.6)</string>
-    <string name="set_light_mode">Легкий режим для телевізорів з 1 ГБ</string>
+    <string name="set_light_mode">Легкий режим для телевізорів з 1 ГБ (auto)</string>
     <string name="set_boot_screen">Екран завантаження</string>
     <string name="boot_mode_boot">під час запуску</string>
     <string name="boot_mode_wake">запуск і пробудження</string>

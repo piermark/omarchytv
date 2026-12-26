@@ -501,7 +501,7 @@
     <string name="keys_default">Senza assegnazione: %1$s</string>
     <string name="wp_loop">Sfondo sempre animato</string>
     <string name="wp_theme_loops">Sfondo del tema in movimento (loop di Omarchy 4.6)</string>
-    <string name="set_light_mode">Modalità leggera per TV da 1 GB</string>
+    <string name="set_light_mode">Modalità leggera per TV da 1 GB (automatica)</string>
     <string name="set_boot_screen">Schermata di avvio</string>
     <string name="boot_mode_boot">all\'avvio</string>
     <string name="boot_mode_wake">avvio e risveglio</string>

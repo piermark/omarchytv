@@ -4,7 +4,8 @@ import android.app.ActivityManager;
 import android.content.Context;
 
 /**
- * Opt-in light mode for 1 GB TVs (omarchytv.json "lightMode": true, default off). When on and this TV is small
+ * Light mode for 1 GB TVs, on by default and automatic (omarchytv.json "lightMode" absent or true). Only an explicit
+ * "lightMode": false turns it off. When on and this TV is small
  * (ActivityManager.isLowRamDevice() or at most about 1.2 GB of RAM), the heavy animations stay off: the Radiomarchy
  * fractal wallpaper and OmaFire show the still underneath, fireworks are skipped, and the existing weak-TV plan
  * (FractalView.preferPlain) is used for intros, theme loops and radio fractals. Off, or on a bigger TV, nothing changes.
@@ -17,6 +18,11 @@ final class LightMode {
 
     static boolean smallTv(boolean lowRamDevice, long totalMem) {
         return lowRamDevice || (totalMem > 0 && totalMem <= MAX_RAM);
+    }
+
+    /** The setting: on unless omarchytv.json has an explicit "lightMode": false (absent key = automatic, on). */
+    static boolean enabled(org.json.JSONObject j) {
+        return j == null || j.optBoolean("lightMode", true);
     }
 
     static boolean active(boolean enabled, boolean lowRamDevice, long totalMem) {

@@ -497,7 +497,7 @@
     <string name="keys_default">Niet toegewezen: %1$s</string>
     <string name="wp_loop">Altijd geanimeerde achtergrond</string>
     <string name="wp_theme_loops">Bewegende thema-achtergrond (Omarchy 4.6-loops)</string>
-    <string name="set_light_mode">Lichte modus voor tv\'s met 1 GB</string>
+    <string name="set_light_mode">Lichte modus voor tv\'s met 1 GB (auto)</string>
     <string name="set_boot_screen">Opstartscherm</string>
     <string name="boot_mode_boot">bij het starten</string>
     <string name="boot_mode_wake">starten en ontwaken</string>

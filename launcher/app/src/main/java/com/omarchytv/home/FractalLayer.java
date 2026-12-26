@@ -46,7 +46,7 @@ final class FractalLayer {
 
     /** From onResume: show the slideshow when the wallpaper is the Radiomarchy fractals. */
     static void onResume(Activity a, View wall) {
-        if (LightMode.active(a)) {   // opt-in light mode on a 1 GB TV: the still underneath stays
+        if (LightMode.active(a)) {   // automatic light mode on a 1 GB TV: the still underneath stays
             onPause();
             drop();
             if (a instanceof MainActivity) ((MainActivity) a).clearFractalAccent();
