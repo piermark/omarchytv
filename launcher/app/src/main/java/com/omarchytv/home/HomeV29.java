@@ -186,7 +186,11 @@ final class HomeV29 extends FrameLayout {
         LinearLayout left = hbox();
         left.setPadding(px(32), 0, 0, 0);
         bar.addView(left, new LayoutParams(-2, -1, Gravity.START));
-        menuBtn = iconButton(R.drawable.ln_menu, 44, 24);
+        menuBtn = iconButton(R.drawable.omarchy_icon, 44, 24);   // Omarchy's small logo, as on Omarchy's Waybar
+        // Native pixel size of the 27x26-cell icon (viewport 54x52): one cell = 1 px at 1080p, so it stays crisp.
+        ImageView menuIcon = (ImageView) ((ViewGroup) menuBtn).getChildAt(0);
+        menuIcon.setScaleType(ImageView.ScaleType.FIT_XY);   // drawable is declared 18x18dp (square); keep the 54:52 shape
+        menuIcon.setLayoutParams(new LayoutParams(px(27), px(26), Gravity.CENTER));
         left.addView(menuBtn);
         menuBtn.setOnClickListener(v -> host.openSettings(v));
         for (int i = 0; i < 5; i++) {
