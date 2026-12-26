@@ -202,6 +202,7 @@ final class PulseSaver {
     // ---- the TV's own numbers, for Pulse's system and network panels ----
     private static long lastRx = -1, lastTx = -1, lastAt;
     private static long[] lastCpu;
+    private static long lastSelfTicks = -1, lastSelfAt;
     private static String tvStatsCached;
     private static long tvStatsAt;
 
@@ -248,39 +249,81 @@ final class PulseSaver {
     }
 
     /**
-     * The whole CPU's load from /proc/stat where the TV still lets an app read it (Android 7 and some TVs); else, from
-     * Android 8 on, how fast the cores run against their top speed: not the load, but it rises and falls with it.
+     * Whole-CPU load from /proc/stat where readable (Android 7 and some TVs). On Android 8+ where SELinux blocks
+     * /proc/stat, falls back to /proc/loadavg (if readable) or this process's CPU ticks from /proc/self/stat (#195):
+     * cpufreq clock ratios stay pegged at 100% on TVs whose governor holds top clock.
      */
     private static double cpuLoad(JSONArray cores) {
         try {
-            String l = read(new File("/proc/stat")).split("\n")[0];
-            String[] p = l.trim().split("\\s+");
-            long[] v = new long[p.length - 1];
-            for (int i = 1; i < p.length; i++) v[i - 1] = Long.parseLong(p[i]);
-            long idle = v[3] + (v.length > 4 ? v[4] : 0), total = 0;
-            for (long x : v) total += x;
-            long[] prev = lastCpu;
-            lastCpu = new long[]{idle, total};
-            if (prev != null && total > prev[1]) return 100.0 * (1 - (double) (idle - prev[0]) / (total - prev[1]));
-            return 0;
+            long[] cur = parseProcStatLine(read(new File("/proc/stat")).split("\n")[0]);
+            if (cur != null) {
+                long[] prev = lastCpu;
+                lastCpu = cur;
+                return procStatDeltaPercent(prev, cur);
+            }
         } catch (Exception ignored) {
         }
-        double sum = 0;
-        int n = 0;
-        for (int i = 0; i < 16; i++) {
-            try {
-                long cur = Long.parseLong(read(new File("/sys/devices/system/cpu/cpu" + i + "/cpufreq/scaling_cur_freq")).trim());
-                long max = Long.parseLong(read(new File("/sys/devices/system/cpu/cpu" + i + "/cpufreq/cpuinfo_max_freq")).trim());
-                if (max <= 0) continue;
-                double pc = Math.min(100, 100.0 * cur / max);
-                cores.put(Math.round(pc));
-                sum += pc;
-                n++;
-            } catch (Exception e) {
-                break;
-            }
+        try {
+            double load = parseLoadAvgPercent(read(new File("/proc/loadavg")), Runtime.getRuntime().availableProcessors());
+            if (load >= 0) return load;
+        } catch (Exception ignored) {
         }
-        return n > 0 ? sum / n : -1;
+        try {
+            long ticks = parseProcSelfTicks(read(new File("/proc/self/stat")));
+            if (ticks >= 0) {
+                long now = SystemClock.elapsedRealtime();
+                long clk = 100;
+                try { clk = android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK); } catch (Throwable ignored) {}
+                double pct = selfCpuPercent(lastSelfTicks, lastSelfAt, ticks, now, clk);
+                lastSelfTicks = ticks;
+                lastSelfAt = now;
+                return pct;
+            }
+        } catch (Exception ignored) {
+        }
+        return -1;
+    }
+
+    static long[] parseProcStatLine(String line) {
+        if (line == null) return null;
+        String[] p = line.trim().split("\\s+");
+        if (p.length < 5 || !p[0].startsWith("cpu")) return null;
+        long[] v = new long[p.length - 1];
+        for (int i = 1; i < p.length; i++) v[i - 1] = Long.parseLong(p[i]);
+        long idle = v[3] + (v.length > 4 ? v[4] : 0), total = 0;
+        for (long x : v) total += x;
+        return new long[]{idle, total};
+    }
+
+    static double procStatDeltaPercent(long[] prev, long[] cur) {
+        if (prev == null || cur == null || cur[1] <= prev[1]) return 0;
+        double pct = 100.0 * (1.0 - (double) (cur[0] - prev[0]) / (cur[1] - prev[1]));
+        return Math.max(0.0, Math.min(100.0, pct));
+    }
+
+    static double parseLoadAvgPercent(String content, int numCores) {
+        if (content == null || numCores <= 0) return -1;
+        String[] p = content.trim().split("\\s+");
+        if (p.length == 0 || p[0].isEmpty()) return -1;
+        double load1 = Double.parseDouble(p[0]);
+        if (load1 < 0 || Double.isNaN(load1)) return -1;
+        return Math.max(0.0, Math.min(100.0, 100.0 * load1 / numCores));
+    }
+
+    static long parseProcSelfTicks(String line) {
+        if (line == null) return -1;
+        int r = line.lastIndexOf(')');
+        if (r < 0 || r + 1 >= line.length()) return -1;
+        String[] p = line.substring(r + 1).trim().split("\\s+");
+        if (p.length <= 14) return -1;
+        return Long.parseLong(p[11]) + Long.parseLong(p[12]) + Long.parseLong(p[13]) + Long.parseLong(p[14]);
+    }
+
+    static double selfCpuPercent(long prevTicks, long prevAtMs, long curTicks, long curAtMs, long clkTck) {
+        if (prevAtMs <= 0 || prevTicks < 0 || curTicks < prevTicks || curAtMs <= prevAtMs) return 0;
+        long clk = clkTck > 0 ? clkTck : 100;
+        double pct = 100.0 * (curTicks - prevTicks) / (clk * ((curAtMs - prevAtMs) / 1000.0));
+        return Math.max(0.0, Math.min(100.0, pct));
     }
 
     private static double temperature() {
