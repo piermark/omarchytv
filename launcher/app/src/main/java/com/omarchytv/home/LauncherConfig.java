@@ -496,7 +496,7 @@ final class LauncherConfig {
     final boolean wallpaperLoop;
     /** Opt-in Omarchy 4.6-style moving wallpaper (default false): the current still's loop plays in its place while Home is on screen. */
     final boolean themeLoops;
-    /** Opt-in light mode for 1 GB TVs (default false): "lightMode". */
+    /** Light mode for 1 GB TVs, on by default and automatic: "lightMode" (absent = true; only an explicit false turns it off). */
     final boolean lightMode;
     /** Opt-in OLED panel protection (default false): periodic pixel shift + earlier screensaver. */
     final boolean oledPanel;
@@ -886,7 +886,7 @@ final class LauncherConfig {
         wallpaperIntro = j == null || j.optBoolean("wallpaper_intro", j.optBoolean("wallpaperIntro", true));
         wallpaperLoop = j != null && j.optBoolean("wallpaperLoop", false);
         themeLoops = j != null && j.optBoolean("themeLoops", false);
-        lightMode = j != null && j.optBoolean("lightMode", false);
+        lightMode = LightMode.enabled(j);
         oledPanel = j != null && j.optBoolean("oledPanel", false);
         onAir = j != null && j.optBoolean("onAir", false);
         onAirHue = j != null && j.optBoolean("onAirHue", false);

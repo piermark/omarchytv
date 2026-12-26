@@ -132,7 +132,7 @@ public final class NewYearActivity extends Activity {
         celebrated = true;
         front.celebrate();
         fx.rate = 2.5f;
-        if (!LightMode.active(this)) fx.start();   // opt-in light mode on a 1 GB TV
+        if (!LightMode.active(this)) fx.start();   // automatic light mode on a 1 GB TV
         if (ttsReady) tts.speak(customTitle != null ? customTitle : getString(R.string.newyear_happy, year), TextToSpeech.QUEUE_FLUSH, null, "ny0");
         NewYear.flashLights(this);
         h.postDelayed(() -> fx.rate = 1.2f, 30_000);

@@ -497,7 +497,7 @@
     <string name="keys_default">Ei määritetty: %1$s</string>
     <string name="wp_loop">Aina animoitu taustakuva</string>
     <string name="wp_theme_loops">Liikkuva teeman taustakuva (Omarchy 4.6 -silmukat)</string>
-    <string name="set_light_mode">Kevyt tila 1 Gt:n televisioille</string>
+    <string name="set_light_mode">Kevyt tila 1 Gt:n televisioille (auto)</string>
     <string name="set_boot_screen">Käynnistysnäyttö</string>
     <string name="boot_mode_boot">käynnistyksessä</string>
     <string name="boot_mode_wake">käynnistys ja herätys</string>

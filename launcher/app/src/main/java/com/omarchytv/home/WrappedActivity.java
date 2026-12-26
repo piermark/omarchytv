@@ -119,7 +119,7 @@ public final class WrappedActivity extends Activity {
         view.show(i);
         boolean last = view.at == view.slides.size() - 1;
         fx.rate = last ? 1.0f : 0;
-        if (last && !LightMode.active(this)) fx.start();   // opt-in light mode on a 1 GB TV
+        if (last && !LightMode.active(this)) fx.start();   // automatic light mode on a 1 GB TV
         h.removeCallbacksAndMessages(null);
         if (!last) h.postDelayed(() -> show(view.at + 1), WrappedView.SLIDE_MS);
     }

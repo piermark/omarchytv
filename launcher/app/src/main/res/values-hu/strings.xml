@@ -497,7 +497,7 @@
     <string name="keys_default">Nincs hozzárendelve: %1$s</string>
     <string name="wp_loop">Mindig animált háttérkép</string>
     <string name="wp_theme_loops">Mozgó témaháttér (Omarchy 4.6 hurkok)</string>
-    <string name="set_light_mode">Könnyű mód 1 GB-os tévékhez</string>
+    <string name="set_light_mode">Könnyű mód 1 GB-os tévékhez (auto)</string>
     <string name="set_boot_screen">Indítóképernyő</string>
     <string name="boot_mode_boot">indításkor</string>
     <string name="boot_mode_wake">indításkor és ébredéskor</string>
