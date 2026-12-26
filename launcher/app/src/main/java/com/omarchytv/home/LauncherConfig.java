@@ -496,6 +496,8 @@ final class LauncherConfig {
     final boolean wallpaperLoop;
     /** Opt-in Omarchy 4.6-style moving wallpaper (default false): the current still's loop plays in its place while Home is on screen. */
     final boolean themeLoops;
+    /** Opt-in light mode for 1 GB TVs (default false): "lightMode". */
+    final boolean lightMode;
     /** v2.14 boot screen (BootScreenView): "boot" (default, once per TV boot), "wake" (also when the screen turns on), "off". */
     final String bootScreen;
     /** v2.14 boot screen scanlines and text glow (default true). */
@@ -878,6 +880,7 @@ final class LauncherConfig {
         wallpaperIntro = j == null || j.optBoolean("wallpaper_intro", j.optBoolean("wallpaperIntro", true));
         wallpaperLoop = j != null && j.optBoolean("wallpaperLoop", false);
         themeLoops = j != null && j.optBoolean("themeLoops", false);
+        lightMode = j != null && j.optBoolean("lightMode", false);
         bootScreen = bootScreenMode(j != null ? j.optString("bootScreen", "boot") : "boot");
         bootFx = j == null || j.optBoolean("bootFx", true);
         bootSound = j == null || j.optBoolean("bootSound", true);

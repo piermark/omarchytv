@@ -497,6 +497,7 @@
     <string name="keys_default">Sin asignar: %1$s</string>
     <string name="wp_loop">Fondo siempre animado</string>
     <string name="wp_theme_loops">Fondo del tema en movimiento (bucles de Omarchy 4.6)</string>
+    <string name="set_light_mode">Modo ligero para televisores de 1 GB</string>
     <string name="set_boot_screen">Pantalla de arranque</string>
     <string name="boot_mode_boot">al iniciar</string>
     <string name="boot_mode_wake">inicio y reactivación</string>

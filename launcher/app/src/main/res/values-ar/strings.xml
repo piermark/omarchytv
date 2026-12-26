@@ -497,6 +497,7 @@
     <string name="keys_default">غير معيّن: %1$s</string>
     <string name="wp_loop">خلفية متحركة دائمًا</string>
     <string name="wp_theme_loops">خلفية السمة المتحركة (حلقات Omarchy 4.6)</string>
+    <string name="set_light_mode">الوضع الخفيف لأجهزة التلفاز بسعة 1 غيغابايت</string>
     <string name="set_boot_screen">شاشة الإقلاع</string>
     <string name="boot_mode_boot">عند التشغيل</string>
     <string name="boot_mode_wake">التشغيل والاستيقاظ</string>

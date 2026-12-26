@@ -497,6 +497,7 @@
     <string name="keys_default">未分配：%1$s</string>
     <string name="wp_loop">壁纸始终动态</string>
     <string name="wp_theme_loops">动态主题壁纸 (Omarchy 4.6 循环)</string>
+    <string name="set_light_mode">1 GB 电视的轻量模式</string>
     <string name="set_boot_screen">开机画面</string>
     <string name="boot_mode_boot">启动时</string>
     <string name="boot_mode_wake">启动和唤醒</string>
