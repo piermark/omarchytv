@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open, tv_type, tv_screenshot, lock_sync
+from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term
 import os
 import re
 import shutil
@@ -677,6 +677,20 @@ def cmd_pages(a, cfg):
 
 def cmd_tv(a, cfg):
     """v2.21 tv logs | tv diagnostics: what a bug report needs (no tokens, no keys)."""
+    if a.what == "term":
+        parts = ([a.file] if a.file is not None else []) + list(getattr(a, "extra", None) or [])
+        if parts == ["--bar"]:
+            print(json.dumps(tv_term.waybar_status()))
+            return 0
+        if parts and parts[0] == "--":
+            parts = parts[1:]
+        try:
+            p = config.Pairing.load()
+            tv_name = (p.tv or {}).get("name", "TV") if p.paired else "TV"
+            return tv_term.run_mirrored(_client(cfg), parts, tv_name=tv_name)
+        except ValueError as e:
+            print(f"omarchy-link tv term: {e}", file=sys.stderr)
+            return 2
     if a.what == "lock-sync":
         sub = (a.file or "status").lower()
         if sub == "on":
@@ -1958,7 +1972,7 @@ def main(argv=None) -> int:
     s.set_defaults(fn=cmd_mcp)
     s = sub.add_parser("tv", help="tv logs | diagnostics | backup [FILE] | restore FILE | "
                                   "keepalive [auto|on|off] | home | open [URL]")
-    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot", "lock-sync"],
+    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot", "lock-sync", "term"],
                    default="logs")
     s.add_argument("file", nargs="?")
     s.add_argument("extra", nargs="*")
