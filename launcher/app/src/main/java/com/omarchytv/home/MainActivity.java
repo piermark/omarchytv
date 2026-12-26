@@ -3590,6 +3590,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             return true;
         });
         String lThemeLoops = str(R.string.wp_theme_loops);
+        String lLight = str(R.string.set_light_mode);
+        p.add(lLight, str(cfg.lightMode ? R.string.on : R.string.off), r -> {
+            boolean n = !cfg.lightMode;
+            applyLive("wallpaper", lLight, j -> j.put("lightMode", n));
+            return true;
+        });
         p.add(lThemeLoops, str(cfg.themeLoops ? R.string.on : R.string.off), r -> {
             boolean n = !cfg.themeLoops;
             WallpaperLoopGuard.forget(this);
