@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open
+from . import tv_open, tv_type
 import os
 import re
 import shutil
@@ -677,6 +677,22 @@ def cmd_pages(a, cfg):
 
 def cmd_tv(a, cfg):
     """v2.21 tv logs | tv diagnostics: what a bug report needs (no tokens, no keys)."""
+    if a.what == "type":
+        parts = ([a.file] if a.file is not None else []) + list(getattr(a, "extra", None) or [])
+        submit = "--submit" in parts or "--enter" in parts
+        append = "--append" in parts
+        words = [p for p in parts if p not in ("--submit", "--enter", "--append")]
+        raw = tv_type.read_stdin_line() if words == ["-"] else " ".join(words)
+        try:
+            res = tv_type.send_text(_client(cfg), raw, submit=submit, append=append)
+            if a.json:
+                print(json.dumps(res))
+            else:
+                print(f"typed into TV field ({res.get('via', 'ok')})")
+            return 0
+        except ValueError as e:
+            print(f"omarchy-link tv type: {e}", file=sys.stderr)
+            return 2
     if a.what == "open":
         try:
             url_arg = a.file or (a.extra[0] if getattr(a, "extra", None) else None)
@@ -1904,7 +1920,7 @@ def main(argv=None) -> int:
     s.set_defaults(fn=cmd_mcp)
     s = sub.add_parser("tv", help="tv logs | diagnostics | backup [FILE] | restore FILE | "
                                   "keepalive [auto|on|off] | home | open [URL]")
-    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open"],
+    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type"],
                    default="logs")
     s.add_argument("file", nargs="?")
     s.add_argument("extra", nargs="*")

@@ -137,6 +137,11 @@ final class SafeToast {
         else MAIN.post(r);
     }
 
+    static Activity currentActivity() {
+        Activity top = topActivity.get();
+        return (top != null && !top.isFinishing() && !top.isDestroyed()) ? top : null;
+    }
+
     private static Activity resolveActivity(Context c) {
         Context cur = c;
         while (cur instanceof ContextWrapper) {
