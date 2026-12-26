@@ -247,7 +247,7 @@ public class YoutubeEmbedActivity extends Activity {
     private void fallback(int code) {
         if (fellBack || isFinishing()) return;
         fellBack = true;
-        if (code != 0) Toast.makeText(this, "Can't play here (" + code + "): opening the YouTube app", Toast.LENGTH_SHORT).show();
+        if (code != 0) SafeToast.show(this, "Can't play here (" + code + "): opening the YouTube app", Toast.LENGTH_SHORT);
         if (noApp) WebAppActivity.openUrl(this, title == null ? "YouTube" : title, DhhFeed.watchUrl(videoId));
         else openInYoutubeApp(this, videoId, title, false);
         finish();

@@ -131,7 +131,7 @@ public class KeyMapService extends AccessibilityService {
             }
         } catch (Exception ex) {
             Log.w(TAG, "key binding " + kb.type + " " + kb.value + " failed: " + ex);
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            SafeToast.show(this, R.string.not_available, Toast.LENGTH_SHORT);
         }
     }
 

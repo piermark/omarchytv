@@ -21,7 +21,7 @@ final class Offline {
     /** Says so once on a screen that lives on the internet (a web app, YouTube) while offline. */
     static boolean note(Context c) {
         if (!NetPolicy.offline) return false;
-        android.widget.Toast.makeText(c, R.string.offline_toast, android.widget.Toast.LENGTH_LONG).show();
+        SafeToast.show(c, R.string.offline_toast, android.widget.Toast.LENGTH_LONG);
         return true;
     }
 }

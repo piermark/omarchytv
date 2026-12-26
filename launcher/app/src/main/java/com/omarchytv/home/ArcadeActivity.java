@@ -180,14 +180,14 @@ public final class ArcadeActivity extends Activity {
         } catch (Throwable ignored) {
         }
         if (rendererCrashes++ > 0) {
-            Toast.makeText(this, R.string.arcade_crashed, Toast.LENGTH_LONG).show();
+            SafeToast.show(this, R.string.arcade_crashed, Toast.LENGTH_LONG);
             finish();
             return;
         }
         root.post(() -> {
             if (isFinishing() || isDestroyed()) return;   // left the arcade meanwhile
             if (!attachWeb()) {   // no WebView left to try: say so and go back to the launcher
-                Toast.makeText(ArcadeActivity.this, R.string.arcade_crashed, Toast.LENGTH_LONG).show();
+                SafeToast.show(ArcadeActivity.this, R.string.arcade_crashed, Toast.LENGTH_LONG);
                 finish();
             }
         });

@@ -441,7 +441,7 @@ final class WidgetGrid extends FrameLayout {
             ey = w.optInt("y");
             ew = w.optInt("w", 1);
             eh = w.optInt("h", 1);
-            Toast.makeText(act, item.getItemId() == 1 ? R.string.move_hint : R.string.widget_resize_hint, Toast.LENGTH_SHORT).show();
+            SafeToast.show(act, item.getItemId() == 1 ? R.string.move_hint : R.string.widget_resize_hint, Toast.LENGTH_SHORT);
             rebuild();
             return true;
         });
@@ -507,7 +507,7 @@ final class WidgetGrid extends FrameLayout {
                 c.apply(a);
             });
         } catch (Exception e) {
-            Toast.makeText(act, R.string.not_available, Toast.LENGTH_SHORT).show();
+            SafeToast.show(act, R.string.not_available, Toast.LENGTH_SHORT);
         }
         host.changed();
     }

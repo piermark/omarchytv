@@ -1488,7 +1488,7 @@ public final class OmarchyLink implements LinkServer.Host {
             }
             return "deferred";
         }
-        main.post(() -> android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show());
+        main.post(() -> SafeToast.show(app, msg, android.widget.Toast.LENGTH_LONG));
         if (!"info".equals(level) && LauncherConfig.get(app).notifySound) chime("alert".equals(level));
         return "shown";
     }
@@ -1553,7 +1553,7 @@ public final class OmarchyLink implements LinkServer.Host {
         }
         if (n == 0) return;
         if (n > 3) b.insert(0, "+" + (n - 3) + "\n");
-        android.widget.Toast.makeText(c.getApplicationContext(), b.toString(), android.widget.Toast.LENGTH_LONG).show();
+        SafeToast.show(c.getApplicationContext(), b.toString(), android.widget.Toast.LENGTH_LONG);
     }
 
     @Override
@@ -1621,7 +1621,7 @@ public final class OmarchyLink implements LinkServer.Host {
             } catch (RuntimeException e) {
                 Log.w(TAG, "ask: " + e);
             }
-            android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show();   // seen even if the dialog waits for Home
+            SafeToast.show(app, msg, android.widget.Toast.LENGTH_LONG);   // seen even if the dialog waits for Home
         });
         log("question from " + from);
         return null;
@@ -2004,7 +2004,7 @@ public final class OmarchyLink implements LinkServer.Host {
             if (!LauncherConfig.get(app).agentAlert) return;
             String name = data.optString("name", "agent"), what = data.optString("text", "");
             String msg = app.getString(R.string.agent_alert, name.length() > 40 ? name.substring(0, 40) : name, what.length() > 80 ? what.substring(0, 80) : what);
-            main.post(() -> android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show());
+            main.post(() -> SafeToast.show(app, msg, android.widget.Toast.LENGTH_LONG));
             emit(type, data);
             return;
         }

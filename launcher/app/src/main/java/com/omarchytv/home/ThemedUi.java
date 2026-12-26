@@ -101,6 +101,6 @@ final class ThemedUi {
         Toast toast = new Toast(c.getApplicationContext());
         toast.setDuration(duration);
         toast.setView(tv);
-        toast.show();
+        SafeToast.showCustom(c, toast, msg, duration);
     }
 }
