@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config
+from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night
 import os
 import re
 import shutil
@@ -677,6 +677,38 @@ def cmd_pages(a, cfg):
 
 def cmd_tv(a, cfg):
     """v2.21 tv logs | tv diagnostics: what a bug report needs (no tokens, no keys)."""
+    if a.what == "release":
+        sub = (a.file or "status").lower()
+        if sub == "on":
+            config.save(release_night.set_enabled(cfg, True))
+            print("release night: on (checks basecamp/omarchy releases politely when online)")
+            return 0
+        if sub == "off":
+            config.save(release_night.set_enabled(cfg, False))
+            print("release night: off")
+            return 0
+        if sub == "check":
+            res = release_night.check_release(_client(cfg) if config.Pairing.load().paired else None, cfg, force=True)
+            if a.json:
+                print(json.dumps(res))
+            elif res.get("skipped"):
+                print(f"release night: skipped ({res['skipped']})")
+            elif res.get("new_release"):
+                print(f"New Omarchy release {res['tag']}!\n{res['notes']}\nRun 'omarchy-link tv release update' or 'omarchy-update' when ready.")
+            else:
+                print(f"Omarchy {res.get('tag', '?')} (already seen)")
+            return 0
+        if sub == "update":
+            ans = input("Run 'omarchy-update' now? [y/N] ").strip().lower()
+            if ans not in ("y", "yes"):
+                print("cancelled (no automatic updates)")
+                return 0
+            res = release_night.run_update(_client(cfg) if config.Pairing.load().paired else None, confirm=True)
+            print(json.dumps(res) if a.json else f"update: {res['tv_state']} (exit {res['returncode']})")
+            return 0 if res.get("ok") else 1
+        st = {"enabled": release_night.is_enabled(cfg), "offline": release_night.is_offline(cfg)}
+        print(json.dumps(st) if a.json else f"release night: {'on' if st['enabled'] else 'off'} (offline={'on' if st['offline'] else 'off'})")
+        return 0
     if a.what == "config":
         sub = (a.file or "edit").lower()
         if sub != "edit":
@@ -1989,7 +2021,7 @@ def main(argv=None) -> int:
     s.set_defaults(fn=cmd_mcp)
     s = sub.add_parser("tv", help="tv logs | diagnostics | backup [FILE] | restore FILE | "
                                   "keepalive [auto|on|off] | home | open [URL]")
-    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot", "lock-sync", "term", "config"],
+    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot", "lock-sync", "term", "config", "release"],
                    default="logs")
     s.add_argument("file", nargs="?")
     s.add_argument("extra", nargs="*")
