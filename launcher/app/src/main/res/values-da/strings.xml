@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Gendan standarder</string>
     <string name="cast_sub_keys">OK  Gem  ·  Tilbage  Annuller</string>
     <string name="cast_sub_preview">Eksempel på undertekster</string>
+    <string name="pc_pair_home_hint">Scan QR eller tryk OK for at parre</string>
 </resources>

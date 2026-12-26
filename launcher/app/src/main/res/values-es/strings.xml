@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Restablecer valores</string>
     <string name="cast_sub_keys">OK  Guardar  ·  Atrás  Cancelar</string>
     <string name="cast_sub_preview">Vista previa de subtítulos</string>
+    <string name="pc_pair_home_hint">Escanea el QR o pulsa OK para vincular</string>
 </resources>

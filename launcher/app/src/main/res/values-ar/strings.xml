@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">استعادة الإعدادات الافتراضية</string>
     <string name="cast_sub_keys">موافق  حفظ  ·  رجوع  إلغاء</string>
     <string name="cast_sub_preview">معاينة الترجمة</string>
+    <string name="pc_pair_home_hint">امسح رمز QR أو اضغط OK للإقران</string>
 </resources>

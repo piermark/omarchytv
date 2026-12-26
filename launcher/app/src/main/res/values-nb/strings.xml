@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Gjenopprett standarder</string>
     <string name="cast_sub_keys">OK  Lagre  ·  Tilbake  Avbryt</string>
     <string name="cast_sub_preview">Forhåndsvisning av undertekster</string>
+    <string name="pc_pair_home_hint">Skann QR eller trykk OK for å pare</string>
 </resources>

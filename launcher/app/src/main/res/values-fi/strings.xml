@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Palauta oletukset</string>
     <string name="cast_sub_keys">OK  Tallenna  ·  Takaisin  Peruuta</string>
     <string name="cast_sub_preview">Tekstityksen esikatselu</string>
+    <string name="pc_pair_home_hint">Skannaa QR tai paina OK yhdistääksesi</string>
 </resources>

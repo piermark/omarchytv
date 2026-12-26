@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Återställ standardvärden</string>
     <string name="cast_sub_keys">OK  Spara  ·  Tillbaka  Avbryt</string>
     <string name="cast_sub_preview">Förhandsvisning av undertexter</string>
+    <string name="pc_pair_home_hint">Skanna QR eller tryck OK för att para</string>
 </resources>

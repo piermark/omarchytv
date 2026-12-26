@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Obnovit výchozí</string>
     <string name="cast_sub_keys">OK  Uložit  ·  Zpět  Zrušit</string>
     <string name="cast_sub_preview">Náhled titulků</string>
+    <string name="pc_pair_home_hint">Naskenujte QR nebo stiskněte OK pro spárování</string>
 </resources>

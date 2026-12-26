@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Przywróć domyślne</string>
     <string name="cast_sub_keys">OK  Zapisz  ·  Wstecz  Anuluj</string>
     <string name="cast_sub_preview">Podgląd napisów</string>
+    <string name="pc_pair_home_hint">Zeskanuj QR lub naciśnij OK, aby sparować</string>
 </resources>
