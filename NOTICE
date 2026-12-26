@@ -23,6 +23,7 @@ This product includes third-party software, fonts and artwork:
 - Cascadia Code / CaskaydiaMono - (c) Microsoft Corporation, SIL OFL 1.1 (RFN "Cascadia Code"); Nerd Fonts, MIT
 - AndroidX / Media3 ExoPlayer - The Android Open Source Project, Apache License 2.0
 - Inspired by tv-vibehack by Gathin (MIT)
+- Omarchy 4.6.0-4.6.1 menu search tie-breaking (#21612 by @omarchybot) & local/tailnet open-model design - basecamp/omarchy contributors, MIT
 Full details and licence texts: THIRD-PARTY.md and launcher/app/src/main/assets/licenses/.
 "Omarchy" is the Omarchy project's branding; this is an unofficial fan project.
 All other trademarks (Netflix, Google, Sony, Sharp, X, ...) belong to their owners; no endorsement implied.

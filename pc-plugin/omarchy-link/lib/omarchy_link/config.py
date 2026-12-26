@@ -86,6 +86,8 @@ DEFAULTS = {
     "allowOtherSubnets": False,
     "tailscale": False,   # v2.21: also talk to TVs on this PC's tailnet (100.64.0.0/10), see docs/TAILSCALE.md
     "actions": {},              # id -> {"label", "exec": [argv], "confirm": true}
+    "localModelUrl": None,      # opt-in (Omarchy 4.6): local/LAN/tailnet OpenAI-compatible base URL
+    "localModelName": None,     # opt-in model name for localModelUrl
 }
 
 
@@ -247,27 +249,3 @@ class Pairing:
             if t and t.get("token") and t.get("id") not in seen:
                 seen.add(t.get("id")); out.append(t)
         return out
-
-    def set_tv(self, tv: dict) -> None:
-        old = self.data.get("tv")
-        extras = [t for t in (self.data.get("tvs") or []) if t.get("id") != tv.get("id")]
-        if old and old.get("token") and old.get("id") != tv.get("id"):
-            extras = [t for t in extras if t.get("id") != old.get("id")] + [old]  # keep the previous TV paired
-        if extras:
-            self.data["tvs"] = extras
-        else:
-            self.data.pop("tvs", None)
-        self.data["tv"] = tv
-        self.save()
-
-    def forget(self) -> None:
-        """Forget the primary TV; the next extra TV (if any) becomes primary."""
-        self.data.pop("tv", None)
-        extras = list(self.data.get("tvs") or [])
-        if extras:
-            self.data["tv"] = extras.pop(0)
-            if extras:
-                self.data["tvs"] = extras
-            else:
-                self.data.pop("tvs", None)
-        self.save()
