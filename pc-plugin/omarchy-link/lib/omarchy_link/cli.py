@@ -332,7 +332,7 @@ def cmd_tv_keys(a, cfg):
     """v2.23 SUPER+ALT+T: the keyboard as the TV remote (a Hyprland submap)."""
     from . import hyprkeys
     if a.action == "show":
-        print(hyprkeys.conf(os.environ.get("OMARCHY_LINK_BIN") or str(ROOT / "bin" / "omarchy-link")), end="")
+        print(hyprkeys.render(os.environ.get("OMARCHY_LINK_BIN") or str(ROOT / "bin" / "omarchy-link")), end="")
         return 0
     done = hyprkeys.remove() if a.action == "remove" else hyprkeys.install(
         os.environ.get("OMARCHY_LINK_BIN") or str(ROOT / "bin" / "omarchy-link"), apply=a.apply)
