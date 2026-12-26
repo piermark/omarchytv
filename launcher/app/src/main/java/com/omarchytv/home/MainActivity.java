@@ -3160,6 +3160,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
     private String lastIntroKey;
 
     private void stopWallpaperIntro() {
+        WallpaperView wpv = root != null ? root.findViewById(R.id.wallpaper) : null;
+        if (wpv != null) wpv.setAmbientMotion(false);
         if (introPlayer != null) {
             try { introPlayer.stop(); } catch (Throwable ignored) {}
             try { introPlayer.release(); } catch (Throwable ignored) {}
@@ -3180,16 +3182,40 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
      * guard. Paused by onPause (Home hidden, apps, screensaver). Still on battery, when hot, or on any error.
      * Returns false when nothing was started, so the normal intro/still path runs unchanged.
      */
+    private boolean isLowRamTv() {
+        try {
+            android.app.ActivityManager am = getSystemService(android.app.ActivityManager.class);
+            if (am == null) return false;
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return LightMode.smallTv(am.isLowRamDevice(), mi.totalMem);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private boolean playThemeLoop(LauncherConfig cfg) {
         try {
-            boolean plain = FractalView.preferPlain(this);
-            String mp4 = WallpaperView.loopAssetFor(this, cfg.wallpaper, cfg.wallpaperBg, false);
-            if (mp4 == null) return false;
-            if (plain) {
-                mp4 = WallpaperView.loopAssetFor(this, cfg.wallpaper, cfg.wallpaperBg, true);
-                if (mp4 == null) return false;
+            WallpaperView wpv = root != null ? root.findViewById(R.id.wallpaper) : null;
+            if (!ThemeLoop.allowed(cfg.themeLoops, LightMode.active(this), isLowRamTv())
+                    || WallpaperLoopGuard.stuttered(this) || onBatteryPower() || tooHotForLoop()) {
+                if (wpv != null) wpv.setAmbientMotion(false);
+                return false;
             }
-            if (WallpaperLoopGuard.stuttered(this) || onBatteryPower() || tooHotForLoop()) return false;
+            boolean plain = FractalView.preferPlain(this);
+            String mp4 = WallpaperView.loopAssetFor(this, cfg.wallpaper, cfg.wallpaperBg, plain);
+            if (mp4 == null && !plain) {
+                mp4 = WallpaperView.loopAssetFor(this, cfg.wallpaper, cfg.wallpaperBg, false);
+            }
+            if (mp4 == null) {
+                stopWallpaperIntro();
+                if (wpv != null) {
+                    wpv.setAmbientMotion(true);
+                    return true;
+                }
+                return false;
+            }
+            if (wpv != null) wpv.setAmbientMotion(false);
             String key = "loop:" + Theme.cur().name + ":" + mp4;
             if (key.equals(lastIntroKey) && introView != null) return true;
             lastIntroKey = key;
