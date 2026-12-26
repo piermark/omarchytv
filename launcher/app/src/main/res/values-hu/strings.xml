@@ -718,4 +718,6 @@
     <string name="cast_sub_keys">OK  Mentés  ·  Vissza  Mégse</string>
     <string name="cast_sub_preview">Felirat előnézete</string>
     <string name="pc_pair_home_hint">Olvasd be a QR-kódot vagy nyomj OK-t a párosításhoz</string>
+    <string name="diag_send_pc">Send diagnostics to PC</string>
+    <string name="diag_sent_pc">Diagnostics sent to PC (redacted)</string>
 </resources>

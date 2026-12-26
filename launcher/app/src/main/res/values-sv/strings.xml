@@ -718,4 +718,6 @@
     <string name="cast_sub_keys">OK  Spara  ·  Tillbaka  Avbryt</string>
     <string name="cast_sub_preview">Förhandsvisning av undertexter</string>
     <string name="pc_pair_home_hint">Skanna QR eller tryck OK för att para</string>
+    <string name="diag_send_pc">Send diagnostics to PC</string>
+    <string name="diag_sent_pc">Diagnostics sent to PC (redacted)</string>
 </resources>

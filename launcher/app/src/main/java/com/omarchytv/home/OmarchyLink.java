@@ -424,6 +424,20 @@ public final class OmarchyLink implements LinkServer.Host {
                 .putExtra(AgentQuestionActivity.EXTRA_DETAIL, q[4]).putExtra(AgentQuestionActivity.EXTRA_RISK, q[5]));
     }
 
+    /** Send redacted diagnostics to the connected PC over Link. Returns null when sent, else "not_connected" or "busy". */
+    static String sendDiagnostics(Context c) {
+        OmarchyLink r = runtime;
+        if (r == null || !r.live()) return "not_connected";
+        JSONObject raw = systemInfo(c);
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (LinkStore.Pc pc : pcs()) if (pc.name != null && !pc.name.isEmpty()) names.add(pc.name);
+        LauncherConfig cfg = LauncherConfig.get(c);
+        if (cfg.promptUser != null && !"user".equalsIgnoreCase(cfg.promptUser)) names.add(cfg.promptUser);
+        if (cfg.promptHost != null && !"omarchytv".equalsIgnoreCase(cfg.promptHost)) names.add(cfg.promptHost);
+        JSONObject safe = DiagnosticsRedactor.redact(raw, names);
+        return r.server.sendDiagnostics(safe);
+    }
+
     /** v2.21 Settings › System info: the same as /v1/diagnostics, with whole-server numbers when Link runs. */
     static JSONObject systemInfo(Context c) {
         OmarchyLink r = runtime;

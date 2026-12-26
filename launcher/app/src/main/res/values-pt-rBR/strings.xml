@@ -718,4 +718,6 @@
     <string name="cast_sub_keys">OK  Salvar  ·  Voltar  Cancelar</string>
     <string name="cast_sub_preview">Prévia das legendas</string>
     <string name="pc_pair_home_hint">Escaneie o QR ou pressione OK para parear</string>
+    <string name="diag_send_pc">Send diagnostics to PC</string>
+    <string name="diag_sent_pc">Diagnostics sent to PC (redacted)</string>
 </resources>

@@ -3817,6 +3817,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         org.json.JSONObject dev = d.optJSONObject("device"), net = d.optJSONObject("network"), set = d.optJSONObject("settings"),
                 lk = d.optJSONObject("link");
         p.add("OmarchyTV", d.optString("launcherVersion", "?"), r -> true);
+        p.add(str(R.string.diag_send_pc), "›", r -> {
+            String err = OmarchyLink.sendDiagnostics(this);
+            int msg = err == null ? R.string.diag_sent_pc : "busy".equals(err) ? R.string.ask_busy : R.string.ask_not_connected;
+            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+            return true;
+        });
         if (dev != null) {
             p.add("TV", dev.optString("manufacturer") + " " + dev.optString("model"), r -> true);
             p.add("Android", dev.optString("android") + " (API " + dev.optInt("sdk") + ")", r -> true);

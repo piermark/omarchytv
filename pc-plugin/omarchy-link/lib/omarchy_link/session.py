@@ -33,7 +33,7 @@ import sys
 import threading
 import time
 
-from . import ai, assistant, bar, client as link, config, grokbot, mdns, netcheck, panes, stats, sync, theme
+from . import diagnostics, ai, assistant, bar, client as link, config, grokbot, mdns, netcheck, panes, stats, sync, theme
 from . import liftoff, living, media, omastorm, power
 
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause",
@@ -231,6 +231,8 @@ class Session:
             self.run_action(str(data.get("command", "")), confirmed=False)
         elif kind == "theme_set":
             self.handle_theme_set(data)
+        elif kind == "tv_diagnostics":
+            self.handle_tv_diagnostics(data)
         elif kind == "omastorm":   # v2.14 Omastorm radar window from this PC to the TV
             self.handle_omastorm(data)
         elif kind == "media_list":   # Cinemarchy browses this PC's media folders (read-only)
@@ -814,6 +816,13 @@ class Session:
         self.liftoff_sig = sig
         if pub is not None:
             self.stream.send("liftoff", pub)
+
+    def handle_tv_diagnostics(self, data: dict) -> None:
+        try:
+            path = diagnostics.save_diagnostics(data)
+            self.log(f"saved TV diagnostics to {path}")
+        except Exception as e:
+            self.log(f"TV diagnostics ignored: {e}")
 
     def handle_theme_set(self, data: dict) -> None:
         """Reverse theme sync: the TV changed theme; follow it on the PC (themeFromTv, default on)."""
