@@ -781,11 +781,11 @@ final class HomeV29 extends FrameLayout {
             }
         }
         for (BoxView b : new BoxView[]{term, wxBox, pcBox, macBox, aiBoxRef, depBox, raceBox, appWin, tvWin, appsWin, pcWin, sysWin, grokbotBox}) {
-            if (b != null) b.setColors(winBg, t.muted, acc, t.cyan);
+            if (b != null) b.setColors(winBg, t.muted, acc, t.readableText(t.cyan));
         }
         if (barSpacex != null) barSpacex.setTextColor(acc2);
         if (grokbotEyes != null) grokbotEyes.setTextColor(acc);
-        if (remoteBox != null) for (BoxView b : remoteBox) if (b != null) b.setColors(winBg, t.muted, acc, t.cyan);
+        if (remoteBox != null) for (BoxView b : remoteBox) if (b != null) b.setColors(winBg, t.muted, acc, t.readableText(t.cyan));
         if (gridName != null) gridName.setTextColor(acc);
         if (termLogo != null) termLogo.setTextColor(acc);
         if (appName != null) appName.setTextColor(acc);
@@ -828,7 +828,7 @@ final class HomeV29 extends FrameLayout {
         for (View b : barIcons) tint(b, t.fgBright);
         tip.setBackgroundColor(Theme.withAlpha(t.bg, 0.98f));
         tip.setTextColor(t.fgBright);
-        for (BoxView b : new BoxView[]{term, wxBox, pcBox, macBox, aiBoxRef, depBox, raceBox, appWin, tvWin, appsWin, pcWin, sysWin, grokbotBox}) b.setColors(winBg, t.muted, accent(), t.cyan);
+        for (BoxView b : new BoxView[]{term, wxBox, pcBox, macBox, aiBoxRef, depBox, raceBox, appWin, tvWin, appsWin, pcWin, sysWin, grokbotBox}) b.setColors(winBg, t.muted, accent(), t.readableText(t.cyan));
         barSpacex.setTextColor(accent2());
         barSpacex.setVisibility(c.pluginSpacexTv ? VISIBLE : GONE);
         grokbotEyes.setTextColor(accent());
@@ -842,7 +842,7 @@ final class HomeV29 extends FrameLayout {
                 : gbMsg != null ? " " + gbMsg : " companion · ask");
         // The floating face is the one companion: this "companion · ask" tile only stands in when it is off.
         grokbotBox.setVisibility(activeWs == 1 && c.wGrokbot && CompanionPlacement.homeTile(c.pluginGrokbot, c.companionOverlay) ? VISIBLE : GONE);
-        for (BoxView b : remoteBox) b.setColors(winBg, t.muted, accent(), t.cyan);
+        for (BoxView b : remoteBox) b.setColors(winBg, t.muted, accent(), t.readableText(t.cyan));
         // v2.10: every home widget can be switched off (Settings → Widgets); the clock lives only in the bar.
         wxBox.setVisibility(c.wWeather ? VISIBLE : GONE);
         pcBox.setVisibility(c.wPc ? VISIBLE : GONE);
@@ -868,7 +868,7 @@ final class HomeV29 extends FrameLayout {
         appWin.setLegend(null, px(20), px(28));
         // fastfetch
         SpannableStringBuilder p = new SpannableStringBuilder();
-        span(p, c.promptUser + "@" + c.promptHost, t.green);
+        span(p, c.promptUser + "@" + c.promptHost, t.readableText(t.green));
         span(p, ":", t.fg);
         span(p, "~", t.accent);
         span(p, "$ ", t.fg);
@@ -1384,7 +1384,7 @@ final class HomeV29 extends FrameLayout {
             if (cfg != null && cfg.pluginRadio) {   // v2.22 #162: the plugin keeps the pill, ready to play
                 if (!"♪ Radio".equals(barRadio.getText().toString())) {
                     SpannableStringBuilder idle = new SpannableStringBuilder();
-                    span(idle, "♪ Radio", t.magenta);
+                    span(idle, "♪ Radio", t.readableText(t.magenta));
                     barRadio.setText(idle);
                 }
                 layoutRadioBar();
@@ -1395,7 +1395,7 @@ final class HomeV29 extends FrameLayout {
             return;
         }
         SpannableStringBuilder b = new SpannableStringBuilder();
-        span(b, rp.playing() ? "♫ " : "‖ ", t.magenta);
+        span(b, rp.playing() ? "♫ " : "‖ ", t.readableText(t.magenta));
         span(b, tr.title, t.fgBright);
         String second = rp.stationId() != null ? rp.icyTitle() : tr.artist;   // a station: its ICY title
         if (!second.isEmpty()) span(b, " — " + second, t.fg);
@@ -1995,7 +1995,7 @@ final class HomeV29 extends FrameLayout {
         pcPaneBody.addView(r, new LinearLayout.LayoutParams(-1, -2));
         BoxView pc = widget(r, "omarchy · pc", 0), ai = widget(r, "ai credits · pc", 24), dep = widget(r, "deploys · pc", 24);
         int winBg = Theme.withAlpha(t.bg, Math.min(0.98f, opacity(cfg) + noBlur()));
-        for (BoxView b : new BoxView[]{pc, ai, dep}) b.setColors(winBg, t.muted, t.accent, t.cyan);
+        for (BoxView b : new BoxView[]{pc, ai, dep}) b.setColors(winBg, t.muted, t.accent, t.readableText(t.cyan));
         LinearLayout pb = vbox(), ab = vbox(), db = vbox();
         pc.addView(pb, new LinearLayout.LayoutParams(-1, -2));
         ai.addView(ab, new LinearLayout.LayoutParams(-1, -2));

@@ -96,10 +96,11 @@ final class InitialTileDrawable extends Drawable {
         canvas.drawRoundRect(box, radius, radius, fillPaint);
 
         strokePaint.setStrokeWidth(Math.max(1.5f, s * 0.045f));
-        strokePaint.setColor(Theme.withAlpha(accent, 0.85f));
+        int ink = t.readableText(accent);
+        strokePaint.setColor(Theme.withAlpha(ink, 0.85f));
         canvas.drawRoundRect(box, radius, radius, strokePaint);
 
-        textPaint.setColor(accent);
+        textPaint.setColor(ink);
         textPaint.setTextSize(s * 0.56f);
         Paint.FontMetrics fm = textPaint.getFontMetrics();
         float cy = box.centerY() - (fm.ascent + fm.descent) * 0.5f;
