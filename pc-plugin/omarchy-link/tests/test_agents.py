@@ -86,6 +86,7 @@ class Redaction(unittest.TestCase):
 class Base(unittest.TestCase):
     def setUp(self):
         helpers.reset_pc_state()
+        agents.clear_caches()
         for d in (BIN, helpers.HOME / ".grokbot", helpers.HOME / ".hermes"):
             shutil.rmtree(d, ignore_errors=True)
         PROJ.mkdir(parents=True, exist_ok=True)
@@ -95,6 +96,7 @@ class Base(unittest.TestCase):
 
     def tearDown(self):
         os.environ["PATH"] = self.old_path
+        agents.clear_caches()
         for d in (BIN, helpers.HOME / ".grokbot", helpers.HOME / ".hermes"):
             shutil.rmtree(d, ignore_errors=True)
         helpers.reset_pc_state()
@@ -104,6 +106,93 @@ class Base(unittest.TestCase):
         self.assertEqual(len(rows), 1, rows)
         return rows[0]
 
+
+
+class Perf(Base):
+    def test_t3_query_uses_partial_index_and_works_without_it(self):
+        from pathlib import Path
+        from omarchy_link.agents import t3
+        schema = """
+            CREATE TABLE projection_projects(project_id TEXT PRIMARY KEY, workspace_root TEXT);
+            CREATE TABLE orchestration_v2_projection_threads(thread_id TEXT PRIMARY KEY, project_id TEXT,
+                title TEXT, archived_at TEXT, deleted_at TEXT);
+            CREATE TABLE orchestration_v2_projection_runs(thread_id TEXT, status TEXT, requested_at TEXT);
+            CREATE TABLE orchestration_v2_projection_runtime_requests(thread_id TEXT, created_at TEXT,
+                status TEXT, resolved_at TEXT, kind TEXT);
+        """
+        index = ("CREATE INDEX orchestration_v2_projection_runs_recovery_idx ON orchestration_v2_projection_runs"
+                 "(status) WHERE status IN ('queued', 'preparing', 'starting', 'running', 'waiting')")
+        seen, plans = [], []
+        original = sqlite3.connect
+        for with_index in (True, False):
+            with tempfile.TemporaryDirectory(dir=helpers.TMP) as root:
+                path = Path(root) / "userdata" / "statev2.sqlite"
+                path.parent.mkdir()
+                db = sqlite3.connect(path)
+                db.executescript(schema + (index if with_index else ""))
+                db.execute("INSERT INTO projection_projects VALUES('p',?)", (str(PROJ),))
+                db.execute("INSERT INTO orchestration_v2_projection_threads VALUES('t','p','Work',NULL,NULL)")
+                db.executemany("INSERT INTO orchestration_v2_projection_runs VALUES('t',?,?)",
+                               [("running", now()), ("completed", now())])
+                db.commit()
+                db.close()
+
+                def spy(*args, **kwargs):
+                    con = original(*args, **kwargs)
+                    real = con.execute
+
+                    class Wrap:
+                        def __getattr__(self, name):
+                            return getattr(con, name)
+
+                        def execute(self, sql, *a):
+                            if "orchestration_v2_projection_runs r" in sql:
+                                plans.append((with_index, " ".join(r[3] for r in real("EXPLAIN QUERY PLAN " + sql, *a))))
+                            return real(sql, *a)
+                    return Wrap()
+                with patch.dict(os.environ, T3CODE_HOME=root), patch.object(t3.sqlite3, "connect", side_effect=spy):
+                    t3._cache = None
+                    seen.append(self.one(on(agents=["t3-code"]))["status"])
+        self.assertEqual(seen, ["running", "running"])
+        indexed = [p for w, p in plans if w][0]
+        plain = [p for w, p in plans if not w][0]
+        self.assertIn("orchestration_v2_projection_runs_recovery_idx", indexed)
+        self.assertNotIn("recovery_idx", plain)
+
+    def test_discovery_and_parse_caching(self):
+        claude_session(finished=False)
+        f = claude_file()
+        self.assertEqual(self.one(cfg=on(agents=["claude-code"]))["status"], "running")
+        # unchanged file: parsed tail is served from the memo, not re-read
+        with patch.object(agents, "_parse_tail", side_effect=AssertionError("re-parsed")):
+            self.one(cfg=on(agents=["claude-code"]))
+        # modified file: re-parsed, new state seen
+        claude_session(finished=True, pending=False)
+        os.utime(f, ns=(time.time_ns() + 10**9, time.time_ns() + 10**9))
+        self.assertEqual(self.one(cfg=on(agents=["claude-code"]))["status"], "done")
+        # new file in a watched directory shows up without waiting for the TTL
+        other = f.with_name("aaaaaaaa-0000-4000-8000-000000000000.jsonl")
+        other.write_text(f.read_text())
+        os.utime(f.parent, ns=(time.time_ns() + 2 * 10**9,) * 2)
+        rows = agents.snapshot(on(agents=["claude-code"]))["agents"]
+        self.assertEqual(len(rows), 2)
+        # expired file (older than the active window) drops out
+        old = time.time() - 3 * 3600
+        os.utime(other, (old, old))
+        self.assertEqual(len(agents.snapshot(on(agents=["claude-code"]))["agents"]), 1)
+        # deleted file is evicted
+        f.unlink()
+        other.unlink()
+        self.assertEqual(agents.snapshot(on(agents=["claude-code"]))["agents"], [])
+        self.assertEqual(agents.tail_json(f), [])
+        self.assertFalse(any(k[0] == str(f) for k in agents._TAIL_MEMO))
+
+    def test_elapsed_keeps_ticking_while_file_is_cached(self):
+        claude_session(finished=False)
+        a = self.one(cfg=on(agents=["claude-code"]))
+        with patch.object(agents.time, "time", return_value=time.time() + 30):
+            b = self.one(cfg=on(agents=["claude-code"]))
+        self.assertGreaterEqual(b["elapsed"], a["elapsed"] + 29)
 
 
 class Monitor(Base):
