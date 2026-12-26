@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Відновити типові налаштування</string>
     <string name="cast_sub_keys">OK  Зберегти  ·  Назад  Скасувати</string>
     <string name="cast_sub_preview">Зразок субтитрів</string>
+    <string name="pc_pair_home_hint">Відскануйте QR або натисніть OK для сполучення</string>
 </resources>

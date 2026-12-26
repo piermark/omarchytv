@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Επαναφορά προεπιλογών</string>
     <string name="cast_sub_keys">OK  Αποθήκευση  ·  Πίσω  Ακύρωση</string>
     <string name="cast_sub_preview">Προεπισκόπηση υποτίτλων</string>
+    <string name="pc_pair_home_hint">Σαρώστε το QR ή πατήστε OK για σύζευξη</string>
 </resources>

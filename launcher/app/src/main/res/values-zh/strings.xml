@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">恢复默认设置</string>
     <string name="cast_sub_keys">确定  保存  ·  返回  取消</string>
     <string name="cast_sub_preview">字幕预览</string>
+    <string name="pc_pair_home_hint">扫描二维码或按 OK 配对</string>
 </resources>

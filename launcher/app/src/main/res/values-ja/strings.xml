@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">初期設定に戻す</string>
     <string name="cast_sub_keys">OK  保存  ·  戻る  キャンセル</string>
     <string name="cast_sub_preview">字幕のプレビュー</string>
+    <string name="pc_pair_home_hint">QRをスキャンするかOKでペアリング</string>
 </resources>

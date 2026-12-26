@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Restabilire valori implicite</string>
     <string name="cast_sub_keys">OK  Salvează  ·  Înapoi  Anulează</string>
     <string name="cast_sub_preview">Previzualizare subtitrări</string>
+    <string name="pc_pair_home_hint">Scanează QR sau apasă OK pentru asociere</string>
 </resources>

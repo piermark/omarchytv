@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Сбросить настройки</string>
     <string name="cast_sub_keys">OK  Сохранить  ·  Назад  Отмена</string>
     <string name="cast_sub_preview">Пример субтитров</string>
+    <string name="pc_pair_home_hint">Отсканируйте QR или нажмите OK для сопряжения</string>
 </resources>

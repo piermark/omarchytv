@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Alapértékek visszaállítása</string>
     <string name="cast_sub_keys">OK  Mentés  ·  Vissza  Mégse</string>
     <string name="cast_sub_preview">Felirat előnézete</string>
+    <string name="pc_pair_home_hint">Olvasd be a QR-kódot vagy nyomj OK-t a párosításhoz</string>
 </resources>

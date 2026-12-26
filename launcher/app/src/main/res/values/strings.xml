@@ -439,6 +439,7 @@
     <string name="v210_pc_link">Connect Omarchy Linux</string>
     <string name="v210_pc_link_hint">Pair the PC to see its status, AI credits and deploys here.</string>
     <string name="v210_pc_pair">pair</string>
+    <string name="pc_pair_home_hint">Scan QR or press OK to pair</string>
     <string name="v210_sys_android">Android settings</string>
     <string name="v210_sys_themes">Themes</string>
     <string name="v210_sys_transparency">Transparency</string>

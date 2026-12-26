@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Standaardwaarden herstellen</string>
     <string name="cast_sub_keys">OK  Opslaan  ·  Terug  Annuleren</string>
     <string name="cast_sub_preview">Voorbeeld van ondertiteling</string>
+    <string name="pc_pair_home_hint">Scan QR of druk op OK om te koppelen</string>
 </resources>

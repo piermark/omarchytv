@@ -717,4 +717,5 @@
     <string name="cast_sub_reset">Rétablir les réglages par défaut</string>
     <string name="cast_sub_keys">OK  Enregistrer  ·  Retour  Annuler</string>
     <string name="cast_sub_preview">Aperçu des sous-titres</string>
+    <string name="pc_pair_home_hint">Scannez le QR ou appuyez sur OK pour associer</string>
 </resources>

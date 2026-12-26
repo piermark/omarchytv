@@ -846,7 +846,7 @@ final class HomeV29 extends FrameLayout {
         // v2.10: every home widget can be switched off (Settings → Widgets); the clock lives only in the bar.
         wxBox.setVisibility(c.wWeather ? VISIBLE : GONE);
         pcBox.setVisibility(c.wPc ? VISIBLE : GONE);
-        aiBoxRef.setVisibility(classicPanel(activeWs, widgetPage, c.wAi) ? VISIBLE : GONE);   // #192
+        aiBoxRef.setVisibility(showAiNow(activeWs, c) ? VISIBLE : GONE);   // #192 + unpaired hiding
         raceBox.setVisibility(c.wRacing ? VISIBLE : GONE);
         // weather is the row's first panel when racing is off: no gap in front of it then
         LinearLayout.LayoutParams wxl = (LinearLayout.LayoutParams) wxBox.getLayoutParams();
@@ -938,6 +938,7 @@ final class HomeV29 extends FrameLayout {
         macBody.removeAllViews();
         nativeMac(mac);
         if (mac != null && macBody.getChildCount() == 0) macBody.addView(line(act.getString(R.string.native_unavailable)));
+        aiBoxRef.setVisibility(showAiNow(activeWs, cfg) ? VISIBLE : GONE);
         updateAi(aiBody);
         post(this::positionLeftWidgets);
         updateRacing();
@@ -1217,6 +1218,27 @@ final class HomeV29 extends FrameLayout {
      * #192: the classic Home panels (the terminal and "ai credits · pc") show on workspace 1 only on its classic page.
      * A widget page hides them; bind() used to show them again because it checked the workspace only.
      */
+    /** Hide PC-dependent AI credits while no PC is paired (unless a native-ai pane or cached credits exist). */
+    static boolean showAiPanel(int ws, int page, boolean wAi, boolean pcPaired, boolean hasNativeAi, boolean hasAiData) {
+        if (!classicPanel(ws, page, wAi)) return false;
+        return pcPaired || hasNativeAi || hasAiData;
+    }
+
+    /** Public pairing QR payload for this TV (repository skill page + optional LAN fragment, never a token). */
+    static String pairingQrPayload(String baseUrl, String lanIp, int port) {
+        String base = baseUrl == null || baseUrl.isEmpty() ? SkillQr.BASE : baseUrl;
+        return SkillQr.thisTv(base, lanIp, port);
+    }
+
+    private boolean showAiNow(int ws, LauncherConfig c) {
+        return c != null && showAiPanel(ws, widgetPage, c.wAi, host.pcPaired(),
+                nativePane("native-ai") != null, !c.ai.isEmpty());
+    }
+
+    private String pairingQrUrl() {
+        return pairingQrPayload(SkillQr.url(act), OmarchyLink.lanIp(), MainActivity.LINK_PORT);
+    }
+
     static boolean classicPanel(int activeWs, int widgetPage, boolean enabled) {
         return enabled && activeWs == 1 && widgetPage == 0;
     }
@@ -1572,7 +1594,28 @@ final class HomeV29 extends FrameLayout {
         pcBody.removeAllViews();
         depBody.removeAllViews();
         JSONObject st = OmarchyLink.connected() ? com.omarchytv.home.link.LinkServer.stats() : null;
-        if (!OmarchyLink.connected()) {
+        if (pcBody == this.pcBody) pcBox.setOnClickListener(host.pcPaired() ? null : v -> host.pairPc());
+        if (!host.pcPaired()) {
+            LinearLayout row = hbox();
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            QrView qr = new QrView(act, pairingQrUrl());
+            LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(px(84), px(84));
+            ql.rightMargin = px(14);
+            row.addView(qr, ql);
+            LinearLayout col = vbox();
+            TextView title = text(act.getString(R.string.v210_pc_link), 18, true);
+            title.setTextColor(t.fgBright);
+            title.setSingleLine(false);
+            col.addView(title);
+            TextView hint = text(act.getString(R.string.pc_pair_home_hint), 16, false);
+            hint.setTextColor(t.fg);
+            hint.setSingleLine(false);
+            LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+            hl.topMargin = px(4);
+            col.addView(hint, hl);
+            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+            pcBody.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        } else if (!OmarchyLink.connected()) {
             pcBody.addView(offline());
         } else if (st == null) {
             pcBody.addView(line("…"));
@@ -1741,7 +1784,7 @@ final class HomeV29 extends FrameLayout {
             post(this::fitGrid);
         }
         term.setVisibility(classicPanel(n, widgetPage, cfg == null || cfg.wTerm) ? VISIBLE : GONE);
-        aiBoxRef.setVisibility(classicPanel(n, widgetPage, cfg != null && cfg.wAi) ? VISIBLE : GONE);
+        aiBoxRef.setVisibility(showAiNow(n, cfg) ? VISIBLE : GONE);
         rightScroll.setVisibility(classic ? VISIBLE : GONE);
         appWin.setVisibility(home && (cfg == null || cfg.wApps) ? VISIBLE : GONE);
         grokbotBox.setVisibility(home && cfg != null && cfg.wGrokbot && CompanionPlacement.homeTile(cfg.pluginGrokbot, cfg.companionOverlay) ? VISIBLE : GONE);
@@ -1907,15 +1950,26 @@ final class HomeV29 extends FrameLayout {
         boolean keep = pcWin.hasFocus();
         pcPaneBody.removeAllViews();
         if (!host.pcPaired()) {
+            LinearLayout hero = hbox();
+            hero.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams herol = new LinearLayout.LayoutParams(-1, -2);
+            herol.topMargin = px(20);
+            QrView qr = new QrView(act, pairingQrUrl());
+            LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(px(148), px(148));
+            ql.rightMargin = px(28);
+            hero.addView(qr, ql);
+            LinearLayout textCol = vbox();
             TextView m = text(act.getString(R.string.v210_pc_link), 34, true);
             m.setTextColor(t.fgBright);
-            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-2, -2);
-            ml.topMargin = px(24);
-            pcPaneBody.addView(m, ml);
+            textCol.addView(m);
             TextView h = line(act.getString(R.string.v210_pc_link_hint));
             h.setTextColor(t.fg);
             h.setSingleLine(false);
-            pcPaneBody.addView(h);
+            LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+            hl.topMargin = px(8);
+            textCol.addView(h, hl);
+            hero.addView(textCol, new LinearLayout.LayoutParams(0, -2, 1f));
+            pcPaneBody.addView(hero, herol);
             LinearLayout actions = hbox();
             LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-2, -2);
             al.topMargin = px(28);
