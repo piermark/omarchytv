@@ -58,13 +58,6 @@ final class TteSaver {
         ctx = c;
         root = new FrameLayout(c);
         root.setBackgroundColor(Color.BLACK);
-        try {
-            web = makeWeb(c);
-            root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        } catch (Throwable e) {   // no WebView provider / disabled WebView package
-            Log.w(TAG, "salvaschermo: WebView non disponibile (" + e + "), modalita nativo");
-            web = null;
-        }
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -261,10 +254,6 @@ final class TteSaver {
         startedAt = android.os.SystemClock.elapsedRealtime();   // v2.24 Wrapped: screensaver and Pulse time
         startedPulse = "pulse".equals(LauncherConfig.get(ctx).screensaverArt);
         logEnv();
-        if (web == null) {
-            toNative("nessuna WebView");
-            return;
-        }
         drawn = false;
         LauncherConfig cfg = LauncherConfig.get(ctx);
         if (!cfg.living && WinterView.isWinter(cfg.screensaverArt)) {   // v2.24 the winter pack: native, no WebView
@@ -275,6 +264,19 @@ final class TteSaver {
         if (!pulse && !cfg.living && ("native".equals(forceMode) || AsciiSaverView.isAquarium(cfg))) {   // v2.14 Live needs the page
             toNative("aquarium/nativo");
             return;
+        }
+        // The WebView is built only now that a web saver (Pulse or tte.js) is really chosen: the native arts above never
+        // initialise Chromium in this process (on Android 11 the dream stays in the launcher's main process).
+        if (web == null) {
+            try {
+                web = makeWeb(ctx);
+                root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            } catch (Throwable e) {   // no WebView provider / disabled WebView package
+                Log.w(TAG, "salvaschermo: WebView non disponibile (" + e + "), modalita nativo");
+                web = null;
+                toNative("nessuna WebView");
+                return;
+            }
         }
         // v2.10 "never black": the native logo animates at once; the WebView renders invisibly on top and is revealed
         // only when tte.js reports its first frame (cold WebView start can take seconds on a TV).
@@ -462,6 +464,7 @@ final class TteSaver {
         stopped = true;
         h.removeCallbacksAndMessages(null);
         if (web != null) {
+            root.removeView(web);   // detach before destroy (WebView.destroy contract)
             web.loadUrl("about:blank");
             web.destroy();
             web = null;

@@ -68,7 +68,8 @@ DEFAULTS = {
     "xPollMinutes": 3,          # only while the TV screensaver runs, only new mentions
     "xMonthlyUsd": 1.0,         # estimated X API spend per month; polling stops at this
     "omastormFromTv": True,     # the TV's Omastorm plugin may show this PC's Omastorm window (stream of that window only)
-    "liftoffToTv": True,        # show `omarchy-link liftoff -- <build>` and TV updates as a countdown on the TV        # the TV may switch the PC's theme ("theme_set"; the TV asks only when its own setting is on)
+    "liftoffToTv": True,        # show `omarchy-link liftoff -- <build>` and TV updates as a countdown on the TV
+    "onAirToTv": False,         # opt-in: push PipeWire mic/cam IN CALL state to TV        # the TV may switch the PC's theme ("theme_set"; the TV asks only when its own setting is on)
     "pcPane": True,             # push the "this PC" info pane every minute while connected
     "aiCredits": True,          # push ai.json providers (if the file exists)
     "aiRefreshMinutes": 15,
@@ -85,6 +86,8 @@ DEFAULTS = {
     "allowOtherSubnets": False,
     "tailscale": False,   # v2.21: also talk to TVs on this PC's tailnet (100.64.0.0/10), see docs/TAILSCALE.md
     "actions": {},              # id -> {"label", "exec": [argv], "confirm": true}
+    "localModelUrl": None,      # opt-in (Omarchy 4.6): local/LAN/tailnet OpenAI-compatible base URL
+    "localModelName": None,     # opt-in model name for localModelUrl
 }
 
 

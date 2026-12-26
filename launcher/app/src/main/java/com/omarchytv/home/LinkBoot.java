@@ -108,14 +108,16 @@ final class LinkBoot {
         synchronized (LinkBoot.class) {
             if (main == null) main = new Handler(Looper.getMainLooper());
         }
-        main.post(() -> {
-            if (wanted(app)) {
-                startService(app);
-                return;
-            }
-            OmarchyLink.KeepAlive s = promoted;
-            if (s != null) s.retire();
-        });
+        main.post(() -> reconcileOnMain(app, wanted(app)));
+    }
+
+    static void reconcileOnMain(Context app, boolean wanted) {
+        if (wanted) {
+            // Another start would make onStartCommand post the foreground notification again.
+            if (promoted == null) startService(app);
+        } else if (promoted != null) {
+            promoted.retire();
+        }
     }
 
     /** startForegroundService on API 26+, startService below. Never throws. */

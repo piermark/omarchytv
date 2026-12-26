@@ -49,7 +49,7 @@ final class OmaFireLayer {
     /** From onResume: show it when the wallpaper is an OmaFire one (wall = the still WallpaperView). */
     @SuppressLint("SetJavaScriptEnabled")
     static void onResume(Activity a, View wall) {
-        String m = mode(LauncherConfig.get(a));
+        String m = LightMode.active(a) ? null : mode(LauncherConfig.get(a));   // automatic light mode: the still stays
         if (m == null || wall == null || !(wall.getParent() instanceof ViewGroup)) {
             onPause();
             return;

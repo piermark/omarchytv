@@ -133,6 +133,37 @@ class TvMode(unittest.TestCase):
             self.assertNotIn("omarchy-tv-keys", (h / "hyprland.conf").read_text())
             self.assertFalse((h / "omarchy-tv-keys.conf").exists())
 
+    def test_the_lua_submap(self):
+        c = hyprkeys.lua_conf("/opt/omarchy link/bin/omarchy-link")
+        self.assertIn('hl.bind("SUPER + ALT + T", function()', c)
+        self.assertIn('hl.define_submap("omarchytv", "ESCAPE", function()', c)
+        self.assertIn('hl.bind("up", hl.dsp.exec_cmd("\'/opt/omarchy link/bin/omarchy-link\' key up --quiet"), { repeating = true })', c)
+        self.assertIn('hl.bind("SUPER + ALT + T", hl.dsp.submap("reset"))', c)
+        self.assertNotIn("power", c)
+
+    def test_install_apply_remove_lua(self):
+        h = helpers.TMP / "hypr-lua"
+        h.mkdir(exist_ok=True)
+        for p in h.iterdir():
+            p.unlink()
+        (h / "hyprland.lua").write_text("-- Omarchy 4.6 Hyprland Lua entrypoint\n")
+        with mock.patch.object(hyprkeys, "HYPR", h), mock.patch.object(hyprkeys, "FILE", h / "omarchy-tv-keys.conf"), \
+                mock.patch.object(hyprkeys, "MAIN", h / "hyprland.conf"), \
+                mock.patch.object(hyprkeys, "LUA_FILE", h / "omarchy-tv-keys.lua"), \
+                mock.patch.object(hyprkeys, "LUA_MAIN", h / "hyprland.lua"), mock.patch.object(hyprkeys, "_reload"):
+            hyprkeys.install("omarchy-link", apply=True)
+            hyprkeys.install("omarchy-link", apply=True)   # once only
+            self.assertTrue((h / "omarchy-tv-keys.lua").exists())
+            self.assertFalse((h / "omarchy-tv-keys.conf").exists())
+            self.assertFalse((h / "hyprland.conf").exists())
+            main = (h / "hyprland.lua").read_text()
+            self.assertEqual(main.count('require("hypr.omarchy-tv-keys")'), 1)
+            self.assertTrue(main.startswith("-- Omarchy 4.6"))
+            self.assertIn('hl.define_submap("omarchytv"', hyprkeys.render("omarchy-link"))
+            hyprkeys.remove()
+            self.assertNotIn("omarchy-tv-keys", (h / "hyprland.lua").read_text())
+            self.assertFalse((h / "omarchy-tv-keys.lua").exists())
+
 
 class EndToEnd(unittest.TestCase):
     def setUp(self):

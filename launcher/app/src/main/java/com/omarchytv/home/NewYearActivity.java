@@ -22,6 +22,9 @@ import java.util.Locale;
  */
 public final class NewYearActivity extends Activity {
     static final String EXTRA_IN_MS = "in_ms";
+    static final String EXTRA_TITLE = "event_title";
+    private String customTitle;
+    private float totalSec = 60f;
     private final Handler h = new Handler(Looper.getMainLooper());
     private long targetAt;   // SystemClock.elapsedRealtime() of midnight
     private FireworksView fx;
@@ -33,6 +36,11 @@ public final class NewYearActivity extends Activity {
     static Intent intent(Context c, long inMs) {
         return new Intent(c, NewYearActivity.class).putExtra(EXTRA_IN_MS, inMs)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    /** Custom event countdown reusing the New Year sky, ring and fireworks. */
+    static Intent eventIntent(Context c, String title, long inMs) {
+        return intent(c, inMs).putExtra(EXTRA_TITLE, title == null ? "" : title.trim());
     }
 
     private NewYearView skyView, front;
@@ -67,10 +75,15 @@ public final class NewYearActivity extends Activity {
     }
 
     private void setTarget(Intent i) {
+        String t = i.getStringExtra(EXTRA_TITLE);
+        customTitle = t != null && !t.trim().isEmpty() ? t.trim() : null;
         long in = i.getLongExtra(EXTRA_IN_MS, -1);
         if (in < 0) in = NewYear.msToMidnight(System.currentTimeMillis());
-        targetAt = SystemClock.elapsedRealtime() + Math.max(0, Math.min(in, 3_600_000L));
-        year = yearAt(System.currentTimeMillis() + in);
+        long cap = customTitle != null ? EventCountdown.MAX_MS : 3_600_000L;
+        long clamped = Math.max(0, Math.min(in, cap));
+        targetAt = SystemClock.elapsedRealtime() + clamped;
+        totalSec = Math.max(60f, clamped / 1000f);
+        year = yearAt(System.currentTimeMillis() + clamped);
     }
 
     /** The year that starts at this midnight: on 1 January it is that year; before (a test), the next one. */
@@ -90,8 +103,16 @@ public final class NewYearActivity extends Activity {
             skyView.left = left;
             front.left = left;
             front.year = year;
-            front.to = getString(R.string.newyear_to, year);
-            front.happy = getString(R.string.newyear_happy, year);
+            front.totalSec = totalSec;
+            if (customTitle != null) {
+                front.bigLabel = customTitle;
+                front.to = customTitle;
+                front.happy = getString(R.string.countdown_done);
+            } else {
+                front.bigLabel = "";
+                front.to = getString(R.string.newyear_to, year);
+                front.happy = getString(R.string.newyear_happy, year);
+            }
             if (leftMs > 0) {
                 int s = (int) Math.ceil(leftMs / 1000.0);
                 if (s <= 10 && s != lastSpoken && ttsReady) {
@@ -111,8 +132,8 @@ public final class NewYearActivity extends Activity {
         celebrated = true;
         front.celebrate();
         fx.rate = 2.5f;
-        fx.start();
-        if (ttsReady) tts.speak(getString(R.string.newyear_happy, year), TextToSpeech.QUEUE_FLUSH, null, "ny0");
+        if (!LightMode.active(this)) fx.start();   // automatic light mode on a 1 GB TV
+        if (ttsReady) tts.speak(customTitle != null ? customTitle : getString(R.string.newyear_happy, year), TextToSpeech.QUEUE_FLUSH, null, "ny0");
         NewYear.flashLights(this);
         h.postDelayed(() -> fx.rate = 1.2f, 30_000);
     }

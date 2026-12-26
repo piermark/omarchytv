@@ -61,8 +61,18 @@ def epoch(t) -> float | None:
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp() if s else None
 
 
-def tail_json(path: Path, limit: int = TAIL) -> list:
-    """Last `limit` bytes of a JSONL file as objects (first partial line dropped)."""
+_TAIL_MEMO: dict = {}      # (path, limit) -> ((mtime_ns, size), parsed objects)
+_GLOBS: dict = {}          # pattern -> (monotonic, matches, {dir: mtime_ns})
+GLOB_TTL = 10.0
+
+
+def clear_caches() -> None:
+    """Forget cached discovery and parsed tails (tests, or after HOME / config dirs change)."""
+    _TAIL_MEMO.clear()
+    _GLOBS.clear()
+
+
+def _parse_tail(path: Path, limit: int) -> list:
     try:
         with open(path, "rb") as f:
             f.seek(0, 2)
@@ -88,10 +98,61 @@ def tail_json(path: Path, limit: int = TAIL) -> list:
     return out
 
 
+def tail_json(path: Path, limit: int = TAIL) -> list:
+    """Last `limit` bytes of a JSONL file as objects (first partial line dropped). Memoized per
+    (path, mtime_ns, size): an unchanged file is not re-read or re-parsed. Callers must not mutate."""
+    key = (str(path), limit)
+    try:
+        stt = os.stat(path)
+    except OSError:
+        _TAIL_MEMO.pop(key, None)
+        return []
+    ver = (stt.st_mtime_ns, stt.st_size)
+    hit = _TAIL_MEMO.get(key)
+    if hit and hit[0] == ver:
+        return hit[1]
+    out = _parse_tail(path, limit)
+    if len(_TAIL_MEMO) >= 64:
+        _TAIL_MEMO.pop(next(iter(_TAIL_MEMO)))
+    _TAIL_MEMO[key] = (ver, out)
+    return out
+
+
+def _mtimes(dirs) -> dict | None:
+    out = {}
+    for d in dirs:
+        try:
+            out[d] = os.stat(d).st_mtime_ns
+        except OSError:
+            return None
+    return out
+
+
+def _discover(pattern: str) -> list[str]:
+    """glob() cached for GLOB_TTL s; dropped early when a watched directory changed or a match vanished."""
+    hit = _GLOBS.get(pattern)
+    if hit and time.monotonic() - hit[0] < GLOB_TTL and _mtimes(hit[2]) == hit[2] \
+            and all(os.path.exists(f) for f in hit[1]):
+        return hit[1]
+    found = glob.glob(pattern, recursive=True)
+    root = pattern
+    for i, ch in enumerate(pattern):
+        if ch in "*?[":
+            root = pattern[:i]
+            break
+    dirs = {os.path.dirname(f) for f in found} | {root.rstrip("/") or "/"}
+    watched = _mtimes(dirs)
+    if found and watched is not None:
+        _GLOBS[pattern] = (time.monotonic(), found, watched)
+    else:
+        _GLOBS.pop(pattern, None)
+    return found
+
+
 def recent_files(pattern: str, minutes: float) -> list[Path]:
     cut = time.time() - minutes * 60
     files = []
-    for f in glob.glob(pattern, recursive=True):
+    for f in _discover(pattern):
         try:
             m = os.stat(f).st_mtime
         except OSError:

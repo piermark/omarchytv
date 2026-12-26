@@ -1235,7 +1235,8 @@ public final class LinkServer {
         a.pcId = pc.id;
         a.token = pc.token;
         a.nonce = f.get("nonce");
-        if (store.seen(pc.id, req.peer)) host.onPcsChanged(null);
+        boolean moved = store.seen(pc.id, req.peer);
+        if (moved) host.onPcsChanged(null);
         return a;
     }
 
@@ -3613,6 +3614,26 @@ public final class LinkServer {
     /** v2.14 what the Living screensaver wants from the PC ({notes, github, x}). */
     public void livingPrefs(JSONObject prefs) {
         broadcast("living_prefs", prefs);
+    }
+
+    private volatile long lastDiagSentAt;
+
+    /** Send a redacted diagnostics bundle to connected PCs (rate-limited to 1 per 5 s). */
+    public String sendDiagnostics(JSONObject payload) {
+        if (payload == null) return "bad_request";
+        long now = System.currentTimeMillis();
+        if (now - lastDiagSentAt < 5000L) return "busy";
+        boolean any = false;
+        for (WsClient c : clients) {
+            try {
+                c.send("tv_diagnostics", payload);
+                any = true;
+            } catch (IOException ignored) {
+            }
+        }
+        if (!any) return "not_connected";
+        lastDiagSentAt = now;
+        return null;
     }
 
     public void themeSet(String name) throws JSONException {

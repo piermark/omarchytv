@@ -369,6 +369,7 @@ final class FractalView extends GLSurfaceView {
             if (am != null) low = am.isLowRamDevice();
         } catch (Throwable ignored) {
         }
+        if (LightMode.active(c)) return true;   // automatic light mode on a 1 GB TV
         return preferPlain(cachedGpu(c), totalRam(c), prefer, low);
     }
 

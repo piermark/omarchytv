@@ -31,6 +31,7 @@ public class LinkServerTest {
     File dir;
     FakeHost host;
     LinkServer server;
+    volatile long storeOffsetMs;
     int port;
     String pcId = "abcdef0123456789";
     byte[] token;
@@ -40,7 +41,7 @@ public class LinkServerTest {
     public void setUp() throws Exception {
         dir = Files.createTempDirectory("otv-link-test").toFile();
         host = new FakeHost(dir);
-        server = new LinkServer(host, new LinkStore(new File(dir, "link.json")));
+        server = new LinkServer(host, new LinkStore(new File(dir, "link.json"), () -> System.currentTimeMillis() + storeOffsetMs));
         host.server = server;
         port = server.start(InetAddress.getLoopbackAddress(), 0);
     }
@@ -235,6 +236,25 @@ public class LinkServerTest {
         assertEquals(1, host.codes);
         host.pairingOpen = false;
         assertEquals("pairing_closed", post("/v1/pair/start", "{}").json().getString("error"));
+    }
+
+    @Test
+    public void heartbeatDoesNotRepublishThePairedPcList() throws Exception {
+        pair(host.code);
+        long paired = host.readConfig().getJSONObject("link").getJSONArray("pcs").getJSONObject(0).getLong("lastSeen");
+        storeOffsetMs = 15 * 60_000L;
+        assertEquals(200, signed("GET", "/v1/status", "").status);
+        assertTrue(server.store().get(pcId).lastSeen > paired);
+        assertEquals(paired, host.readConfig().getJSONObject("link").getJSONArray("pcs").getJSONObject(0).getLong("lastSeen"));
+
+        // The next request arrives from a different address than the one in the store.
+        server.store().seen(pcId, "");
+        assertEquals(200, signed("GET", "/v1/status", "").status);
+        JSONObject pc = host.readConfig().getJSONObject("link").getJSONArray("pcs").getJSONObject(0);
+        assertEquals(InetAddress.getLoopbackAddress().getHostAddress(), pc.getString("address"));
+        assertTrue(pc.getLong("lastSeen") > paired);
+        assertEquals(200, signed("POST", "/v1/unpair", "{}").status);
+        assertEquals(0, host.readConfig().getJSONObject("link").getJSONArray("pcs").length());
     }
 
     @Test

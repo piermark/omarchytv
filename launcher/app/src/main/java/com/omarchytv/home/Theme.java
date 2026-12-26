@@ -192,6 +192,11 @@ final class Theme {
         }
     }
 
+    /** On light themes, mix an accent/status text colour towards fg only as far as needed for >=4.5:1 on bg. */
+    int readableText(int color) {
+        return light ? readable(color, fg, bg) : color;
+    }
+
     /** dark_foreground, mixed towards foreground only as far as needed for 4.5:1 on background. */
     static int readable(int dim, int fg, int bg) {
         for (int i = 0; i <= 20; i++) {

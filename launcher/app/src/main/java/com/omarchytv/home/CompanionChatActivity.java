@@ -181,6 +181,12 @@ public class CompanionChatActivity extends Activity implements OmarchyLink.Liste
         input.setText("");
         line("You", q, true);
         if (launchByName(CompanionCommands.launchQuery(q))) return;
+        EventCountdown.Request cd = EventCountdown.parse(q, System.currentTimeMillis());
+        if (cd != null) {
+            line("OmarchyTV", cd.title + " · " + EventCountdown.formatRemaining((int) Math.ceil(cd.inMs / 1000.0)), false, false);
+            startActivity(NewYearActivity.eventIntent(this, cd.title, cd.inMs));
+            return;
+        }
         if ("companion".equals(route())) {
             pendingId = UUID.randomUUID().toString();
             line(botName, "…", false, false);

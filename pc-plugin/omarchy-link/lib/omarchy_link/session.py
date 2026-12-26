@@ -33,7 +33,7 @@ import sys
 import threading
 import time
 
-from . import ai, assistant, bar, client as link, config, grokbot, mdns, netcheck, panes, stats, sync, theme
+from . import diagnostics, on_air, ai, assistant, bar, client as link, config, grokbot, mdns, netcheck, panes, stats, sync, theme
 from . import liftoff, living, media, omastorm, power
 
 KEYS = {"home", "back", "up", "down", "left", "right", "select", "play_pause", "play", "pause",
@@ -89,6 +89,7 @@ class Session:
         self.last_fp = None
         self.agent_snap: dict | None = None    # internal (has session ids / cwd), never sent as is
         self.agent_sig = None
+        self.agent_snap_at = 0.0
         self.agent_sent = 0.0
         self.agent_put = 0.0
         self.agent_was_on = False
@@ -214,6 +215,7 @@ class Session:
             self.push_grokbot(c)
             self.liftoff_sig = None
             self.living_sig = None
+            self.on_air_sig = None
             self.send_wol_info()
         except (link.LinkError, OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
             self.log(f"initial push: {e}")
@@ -230,6 +232,8 @@ class Session:
             self.run_action(str(data.get("command", "")), confirmed=False)
         elif kind == "theme_set":
             self.handle_theme_set(data)
+        elif kind == "tv_diagnostics":
+            self.handle_tv_diagnostics(data)
         elif kind == "omastorm":   # v2.14 Omastorm radar window from this PC to the TV
             self.handle_omastorm(data)
         elif kind == "media_list":   # Cinemarchy browses this PC's media folders (read-only)
@@ -404,12 +408,16 @@ class Session:
                     self.widget_agent_sig = None
                     self.publish(agents={"enabled": False, "preview": False, "agents": [], "at": None})
                 continue
+            quiet = (not watching and self.agent_sig is not None and self.agent_snap is not None
+                     and not any(a["status"] in ("waiting", "running", "thinking") for a in self.agent_snap["agents"]))
+            if quiet and time.monotonic() - self.agent_snap_at < 3:
+                continue   # nothing active and nobody watching: look every 3 s, not every second
             try:
                 snap = agents.snapshot(self.cfg)
             except Exception as e:  # noqa: BLE001
                 self.log(f"agent monitor: {e}")
                 continue
-            self.agent_snap = snap
+            self.agent_snap, self.agent_snap_at = snap, time.monotonic()
             pub = agents.public(snap)
             sig = json.dumps([{k: v for k, v in a.items() if k != "elapsed"} for a in pub["agents"]] + [on],
                              sort_keys=True)
@@ -762,6 +770,16 @@ class Session:
             self.living_sig = sig
             self.stream.send("living", pub)
 
+    def push_on_air(self) -> None:
+        """Opt-in On air status (onAirToTv, default off): notify TV when PC mic/webcam is active."""
+        if not self.stream or not self.cfg.get("onAirToTv", False):
+            return
+        st = on_air.detect()
+        sig = json.dumps(st, sort_keys=True)
+        if sig != getattr(self, "on_air_sig", None):
+            self.on_air_sig = sig
+            self.stream.send("on_air", st)
+
     def push_pulse(self) -> None:
         """2.15 Pulse on the TV: while the TV's screensaver is on, this PC's Pulse state (private parts removed), every 2 s."""
         if not self.stream or self.cfg.get("pulseToTv", True) is False or not self.state.get("screensaver"):
@@ -809,6 +827,13 @@ class Session:
         self.liftoff_sig = sig
         if pub is not None:
             self.stream.send("liftoff", pub)
+
+    def handle_tv_diagnostics(self, data: dict) -> None:
+        try:
+            path = diagnostics.save_diagnostics(data)
+            self.log(f"saved TV diagnostics to {path}")
+        except Exception as e:
+            self.log(f"TV diagnostics ignored: {e}")
 
     def handle_theme_set(self, data: dict) -> None:
         """Reverse theme sync: the TV changed theme; follow it on the PC (themeFromTv, default on)."""
@@ -894,6 +919,7 @@ class Session:
             try:
                 self.push_liftoff()
                 self.push_living()
+                self.push_on_air()
                 self.push_pulse()
                 self.push_agents()
             except (OSError, ValueError) as e:

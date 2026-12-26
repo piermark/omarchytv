@@ -166,7 +166,7 @@ final class ShortcutAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 } catch (PackageManager.NameNotFoundException ignored) {
                 }
             }
-            if (art == null && ic == null) ic = ctx.getDrawable("pc".equals(s.type) ? R.drawable.omarchy_icon : R.drawable.ic_web);
+            if (art == null && ic == null) ic = "pc".equals(s.type) ? ctx.getDrawable(R.drawable.omarchy_icon) : new InitialTileDrawable(s.label);
             boolean focused = card.isFocused();
             if (art != null) {
                 banner.setImageDrawable(art);

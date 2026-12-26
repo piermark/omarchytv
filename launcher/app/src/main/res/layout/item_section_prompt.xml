@@ -42,7 +42,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
             android:textColor="@color/tn_fg_dim"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:fontFamily="@font/caskaydia"
             android:singleLine="true" />
 

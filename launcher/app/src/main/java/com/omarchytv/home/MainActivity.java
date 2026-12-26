@@ -123,6 +123,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
                 if (c.wRacing || c.barRacing) Racing.refreshIfStale(MainActivity.this, c.racingSeries, home::refresh);
                 RemotePanes.refreshIfStale(MainActivity.this, c.remotePanesUrl, c.remotePanesRefreshSec, home::refresh);
             }
+            NightDim.apply(MainActivity.this);   // opt-in night dim, follows the clock
             handler.postDelayed(this, untilNextMinute());
         }
     };
@@ -1042,11 +1043,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         if (ShiftWake.dueOnHome(this)) startActivity(ShiftActivity.intent(this, false));   // v2.22 the night shift's morning
         if (ShiftWake.briefingDue(this)) startActivity(LiveActivity.intent(this, LiveActivity.BRIEFING));   // on top: the briefing first
         // migrations first, then the wallpaper layers: a first launch must not attach OmaFire/fractals to the old default
-        LauncherConfig.update(this, j -> {
-            LauncherConfig.pulseDefault(j);
-            LauncherConfig.eyesWallpaperDefault(j);     // v2.21 first: it marks the 2.20 fractals migration as done
-            LauncherConfig.fractalWallpaperDefault(j);
-        });
+        LauncherConfig cfg = LauncherConfig.get(this).migrateOnResume(this);
         OmaFireLayer.onResume(this, findViewById(R.id.wallpaper));   // v2.14 OmaFire animated wallpaper   // "wake" mode: replay after the screen came on
         FractalLayer.onResume(this, findViewById(R.id.wallpaper));  // v2.20 Radiomarchy fractals wallpaper
         RadioPlayer rp = RadioPlayer.peek();
@@ -1055,7 +1052,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         OmarchyLink.sweepCasts(this);   // 24 h cleanup of cast uploads (no-op when nothing was ever cast)
         OmarchyLink.showPendingAsk(this);   // v2.21: a question from an agent that waited for Home
         OmarchyLink.flushHeldNotes(this);   // v2.21: notifications that waited while a film was on
-        LauncherConfig cfg = LauncherConfig.get(this);
         if (cfg.pulseNotice) {
             Toast.makeText(this, R.string.pulse_notice, Toast.LENGTH_LONG).show();
             LauncherConfig.update(this, j -> j.remove("pulseNotice"));
@@ -1093,6 +1089,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         Theme.apply(getWindow().getDecorView());
         ((WallpaperView) findViewById(R.id.wallpaper)).refreshIfChanged();
         playWallpaperIntro(cfg);
+        NightDim.apply(this);
         platesSig = "";
         resetIdle();
         glassShown = false;
@@ -1561,7 +1558,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
                 CharSequence l = info.loadLabel(this);
                 String label = l == null ? info.getId() : l.toString();
                 boolean hdmi = info.getType() == TvInputInfo.TYPE_HDMI;
-                if (hdmi && !label.toUpperCase().contains("HDMI")) label = "HDMI " + label;
+                if (hdmi && !label.toUpperCase(java.util.Locale.ROOT).contains("HDMI")) label = "HDMI " + label;
                 final String id = info.getId();
                 int state = hdmi && hdmiStateBogus ? -1 : tim.getInputState(id);
                 if (!hdmi && rows.getChildCount() > 0 && !sawNonHdmi) addSeparator(rows);
@@ -2649,6 +2646,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             applyLive("layout", lDim, j -> geometry(j).put("wallpaperDim", n));
             return true;
         });
+        String lNight = str(R.string.set_night_dim);
+        p.add(lNight, str(cfg.nightDim ? R.string.on : R.string.off), r -> {
+            boolean n = !cfg.nightDim;
+            applyLive("layout", lNight, j -> {
+                org.json.JSONObject nd = j.optJSONObject("nightDim");
+                try {
+                    if (nd == null) j.put("nightDim", nd = new org.json.JSONObject());
+                    nd.put("enabled", n);
+                } catch (org.json.JSONException ignored) {
+                }
+            });
+            return true;
+        });
         String lBurn = "OLED anti-burn-in drift";
         p.add(lBurn, str(cfg.antiBurnIn ? R.string.on : R.string.off), r -> {
             boolean n = !cfg.antiBurnIn;
@@ -3150,6 +3160,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
     private String lastIntroKey;
 
     private void stopWallpaperIntro() {
+        WallpaperView wpv = root != null ? root.findViewById(R.id.wallpaper) : null;
+        if (wpv != null) wpv.setAmbientMotion(false);
         if (introPlayer != null) {
             try { introPlayer.stop(); } catch (Throwable ignored) {}
             try { introPlayer.release(); } catch (Throwable ignored) {}
@@ -3163,7 +3175,135 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         }
     }
 
+
+    /**
+     * Omarchy 4.6 "themes that move": with "themeLoops" on, the current still's loop (assets/wallpaper-loops/) plays in
+     * its place on the same TextureView/MediaPlayer path as the Eyes Wide intro, with the same weak-TV plan and stutter
+     * guard. Paused by onPause (Home hidden, apps, screensaver). Still on battery, when hot, or on any error.
+     * Returns false when nothing was started, so the normal intro/still path runs unchanged.
+     */
+    private boolean isLowRamTv() {
+        try {
+            android.app.ActivityManager am = getSystemService(android.app.ActivityManager.class);
+            if (am == null) return false;
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return LightMode.smallTv(am.isLowRamDevice(), mi.totalMem);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private boolean playThemeLoop(LauncherConfig cfg) {
+        try {
+            WallpaperView wpv = root != null ? root.findViewById(R.id.wallpaper) : null;
+            if (!ThemeLoop.allowed(cfg.themeLoops, LightMode.active(this), isLowRamTv())
+                    || WallpaperLoopGuard.stuttered(this) || onBatteryPower() || tooHotForLoop()) {
+                if (wpv != null) wpv.setAmbientMotion(false);
+                return false;
+            }
+            boolean plain = FractalView.preferPlain(this);
+            String mp4 = WallpaperView.loopAssetFor(this, cfg.wallpaper, cfg.wallpaperBg, plain);
+            if (mp4 == null && !plain) {
+                mp4 = WallpaperView.loopAssetFor(this, cfg.wallpaper, cfg.wallpaperBg, false);
+            }
+            if (mp4 == null) {
+                stopWallpaperIntro();
+                if (wpv != null) {
+                    wpv.setAmbientMotion(true);
+                    return true;
+                }
+                return false;
+            }
+            if (wpv != null) wpv.setAmbientMotion(false);
+            String key = "loop:" + Theme.cur().name + ":" + mp4;
+            if (key.equals(lastIntroKey) && introView != null) return true;
+            lastIntroKey = key;
+            stopWallpaperIntro();
+            java.io.File tmp = new java.io.File(getCacheDir(), "wp_loop.mp4");
+            try (java.io.InputStream in = getAssets().open(mp4);
+                 java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            }
+            android.view.TextureView tv = new android.view.TextureView(this);
+            WallpaperLoopGuard guard = new WallpaperLoopGuard(plain ? 15 : 24);
+            tv.setFocusable(false);
+            tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            introView = tv;
+            root.addView(tv, 1, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            tv.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
+                @Override
+                public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture surface, int width, int height) {
+                    try {
+                        android.media.MediaPlayer mp = new android.media.MediaPlayer();
+                        introPlayer = mp;
+                        mp.setSurface(new android.view.Surface(surface));
+                        mp.setDataSource(tmp.getAbsolutePath());
+                        mp.setVolume(0f, 0f);
+                        mp.setLooping(true);
+                        mp.setOnCompletionListener(m -> {   // only after the stutter guard turned looping off
+                            if (introView != null) {
+                                introView.animate().alpha(0f).setDuration(300).withEndAction(MainActivity.this::stopWallpaperIntro).start();
+                            } else {
+                                stopWallpaperIntro();
+                            }
+                        });
+                        mp.setOnErrorListener((m, what, extra) -> {
+                            stopWallpaperIntro();
+                            return true;
+                        });
+                        mp.setOnPreparedListener(android.media.MediaPlayer::start);
+                        mp.prepareAsync();
+                    } catch (Throwable e) {
+                        stopWallpaperIntro();
+                    }
+                }
+                @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture st, int w, int h) {}
+                @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) { stopWallpaperIntro(); return true; }
+                @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) {
+                    if (guard.frame(android.os.SystemClock.elapsedRealtime())) {
+                        // Same as the v2.21 loop: never remove the TextureView from inside its own draw callback
+                        // (that crashed with a TextureView NPE on the emulator). Stop looping; the end fades to the still.
+                        WallpaperLoopGuard.remember(MainActivity.this);
+                        android.media.MediaPlayer mp = introPlayer;
+                        if (mp != null) try { mp.setLooping(false); } catch (Throwable ignored) {}
+                    }
+                }
+            });
+            return true;
+        } catch (Throwable t) {
+            stopWallpaperIntro();
+            return false;
+        }
+    }
+
+    /** Like Omarchy 4.6 on battery: a device running on its battery shows the still. TVs (no battery) are never "on battery". */
+    private boolean onBatteryPower() {
+        try {
+            android.content.Intent b = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (b == null || !b.getBooleanExtra(android.os.BatteryManager.EXTRA_PRESENT, false)) return false;
+            int plugged = b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, -1);
+            return plugged == 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private boolean tooHotForLoop() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 29) return false;
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            return pm != null && pm.getCurrentThermalStatus() >= android.os.PowerManager.THERMAL_STATUS_SEVERE;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private void playWallpaperIntro(LauncherConfig cfg) {
+        if (cfg.themeLoops && root != null && playThemeLoop(cfg)) return;   // opt-in; otherwise exactly as before
         if (!cfg.wallpaperIntro || root == null) {
             stopWallpaperIntro();
             return;
@@ -3251,6 +3391,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         String lBg = str(R.string.menu_wallpaper), lSync = str(R.string.wp_sync_pc);
         String lRandTheme = str(R.string.set_random_theme), lRandWp = str(R.string.set_random_wallpaper);
         p.add(lBg, "›", r -> push(wallpaperPage()));
+        p.add(str(R.string.qr_share_theme), "QR ›", r -> {
+            Theme cur = Theme.cur();
+            String uri = QrPayloads.themeShareUri(cur);
+            handler.post(() -> startActivity(QrActivity.intent(this, str(R.string.qr_share_theme) + " · " + cur.name, uri, str(R.string.qr_share_theme_hint), false)));
+            return false;
+        });
         p.add(lRandTheme, str(cfg.randomTheme ? R.string.on : R.string.off), r -> {
             boolean n = !cfg.randomTheme;
             applyLive("themes", lRandTheme, j -> j.put("random_theme", n));
@@ -3475,6 +3621,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             applyLive("wallpaper", lLoop, j -> j.put("wallpaperLoop", n));   // recreate() replays it with the new mode
             return true;
         });
+        String lThemeLoops = str(R.string.wp_theme_loops);
+        String lLight = str(R.string.set_light_mode);
+        p.add(lLight, str(cfg.lightMode ? R.string.on : R.string.off), r -> {
+            boolean n = !cfg.lightMode;
+            applyLive("wallpaper", lLight, j -> j.put("lightMode", n));
+            return true;
+        });
+        p.add(lThemeLoops, str(cfg.themeLoops ? R.string.on : R.string.off), r -> {
+            boolean n = !cfg.themeLoops;
+            WallpaperLoopGuard.forget(this);
+            applyLive("wallpaper", lThemeLoops, j -> j.put("themeLoops", n));
+            return true;
+        });
         return p;
     }
 
@@ -3644,6 +3803,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             r.setValue(str(n ? R.string.on : R.string.off));
             return true;
         });
+        p.add(str(R.string.countdown_row), "›", r -> {
+            handler.post(() -> EventCountdown.showDialog(this));
+            return false;
+        });
         String lSound = "Aquarium ST3 Synth Audio";
         p.add(lSound, str(cfg.saverSound ? R.string.on : R.string.off), r -> {
             boolean n = !cfg.saverSound;
@@ -3656,6 +3819,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         p.add(lIdle, idleLabel(cfg.screensaverIdleSec), r -> {
             int n = next(idles, cfg.screensaverIdleSec);
             applyLive("screensaver", lIdle, j -> screensaver(j).put("idleSec", n));
+            return true;
+        });
+        String lOled = str(R.string.oled_panel_row);
+        p.add(lOled, str(cfg.oledPanel ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).oledPanel;
+            applyLive("screensaver", lOled, j -> j.put("oledPanel", n));
             return true;
         });
         p.add(lSys, str(cfg.screensaverSystem ? R.string.on : R.string.off), r -> {
@@ -3690,6 +3859,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         org.json.JSONObject dev = d.optJSONObject("device"), net = d.optJSONObject("network"), set = d.optJSONObject("settings"),
                 lk = d.optJSONObject("link");
         p.add("OmarchyTV", d.optString("launcherVersion", "?"), r -> true);
+        p.add(str(R.string.qr_guest_wifi), "QR ›", r -> {
+            handler.post(() -> QrPayloads.showGuestWifiDialog(this));
+            return false;
+        });
+        p.add(str(R.string.qr_github_issue), "QR ›", r -> {
+            String url = QrPayloads.githubIssueUrl(d.optString("launcherVersion", Updater.currentVersion(this)), android.os.Build.VERSION.RELEASE, android.os.Build.VERSION.SDK_INT);
+            handler.post(() -> startActivity(QrActivity.intent(this, str(R.string.qr_github_issue), url, str(R.string.qr_github_issue_hint), false)));
+            return false;
+        });
+        p.add(str(R.string.diag_send_pc), "›", r -> {
+            String err = OmarchyLink.sendDiagnostics(this);
+            int msg = err == null ? R.string.diag_sent_pc : "busy".equals(err) ? R.string.ask_busy : R.string.ask_not_connected;
+            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+            return true;
+        });
         if (dev != null) {
             p.add("TV", dev.optString("manufacturer") + " " + dev.optString("model"), r -> true);
             p.add("Android", dev.optString("android") + " (API " + dev.optInt("sdk") + ")", r -> true);
@@ -3731,6 +3915,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         };
         p.add(str(R.string.link_tv_ip), ip == null ? str(R.string.offline) : ip + ":" + LINK_PORT, r -> true);
         p.add(str(R.string.link_code), code.substring(0, 3) + " " + code.substring(3), r -> true);
+        final String pairCode = code;
+        p.add(str(R.string.qr_phone_pair), "QR ›", r -> {
+            String url = QrPayloads.phonePairUrl(ip, LINK_PORT, pairCode, SkillQr.url(this));
+            handler.post(() -> startActivity(QrActivity.intent(this, str(R.string.qr_phone_pair), url, str(R.string.qr_phone_pair_hint), false)));
+            return false;
+        });
         p.add(str(R.string.link_status), !pcs.isEmpty() ? getString(R.string.link_paired_n, pcs.size()) : str(R.string.link_waiting), r -> true);
         for (com.omarchytv.home.link.LinkStore.Pc pc : pcs) {
             final String id = pc.id;
@@ -3743,7 +3933,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             });
         }
         // v2.10: Send to TV (cast) is off by default.
-        String lCast = str(R.string.v210_cast);
+        p.add(str(R.string.on_air_row), str(LauncherConfig.get(this).onAir ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).onAir;
+            builtWith = LauncherConfig.update(this, j -> j.put("onAir", n));
+            if (!n) OnAir.clear();
+            if (home != null) home.data(LauncherConfig.get(this));
+            r.setValue(str(n ? R.string.on : R.string.off));
+            return true;
+        });
+        p.add(str(R.string.on_air_hue_row), str(LauncherConfig.get(this).onAirHue ? R.string.on : R.string.off), r -> {
+            boolean n = !LauncherConfig.get(this).onAirHue;
+            builtWith = LauncherConfig.update(this, j -> j.put("onAirHue", n));
+            r.setValue(str(n ? R.string.on : R.string.off));
+            return true;
+        });
+                String lCast = str(R.string.v210_cast);
         p.add(lCast, str(LauncherConfig.get(this).castEnabled ? R.string.on : R.string.off), r -> {
             boolean n = !LauncherConfig.get(this).castEnabled;
             builtWith = LauncherConfig.update(this, j -> {
@@ -3903,6 +4107,37 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
     }
 
     /** Omarchy widgets: PC panes (all / each), what happens when they do not fit, the "> omarchy" shortcuts row. */
+
+    private AsciiMenu.Page widgetGalleryPage() {
+        AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.widget_gallery_row));
+        for (WidgetGallery.Pack pack : WidgetGallery.loadBundled(this)) {
+            p.add(pack.name, pack.author + " ›", r -> {
+                if (!WidgetGallery.verify(pack)) {
+                    ThemedUi.toast(this, str(R.string.widget_gallery_bad_hash), android.widget.Toast.LENGTH_LONG);
+                    return true;
+                }
+                final boolean[] ok = {false};
+                final String[] err = {null};
+                builtWith = LauncherConfig.update(this, j -> {
+                    try {
+                        WidgetGallery.install(j, pack, 1, System.currentTimeMillis() / 1000L);
+                        ok[0] = true;
+                    } catch (Exception e) {
+                        err[0] = e.getMessage();
+                    }
+                });
+                if (ok[0]) {
+                    if (home != null) home.bind(LauncherConfig.get(this), adapter);
+                    ThemedUi.toast(this, getString(R.string.widget_gallery_added, pack.name), android.widget.Toast.LENGTH_SHORT);
+                } else {
+                    ThemedUi.toast(this, err[0] != null ? err[0] : str(R.string.widget_gallery_bad_hash), android.widget.Toast.LENGTH_SHORT);
+                }
+                return true;
+            });
+        }
+        return p;
+    }
+
     private AsciiMenu.Page widgetsPage() {
         LauncherConfig cfg = LauncherConfig.get(this);
         AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.set_widgets));
@@ -3971,6 +4206,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             return true;
         });
         if (cfg.pcPanes.isEmpty() && cfg.shortcuts.isEmpty()) p.hint(str(R.string.widgets_none));
+                p.add(str(R.string.widget_gallery_row), "›", r -> push(widgetGalleryPage()));
         return p;
     }
 
@@ -4242,6 +4478,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         p.add(str(R.string.office_open), "OK ›", r -> {
             handler.post(() -> OfficeActivity.open(this));
             return false;
+        });
+        String lNotice = str(R.string.agent_notice_row);
+        p.add(lNotice, str(gc.agentNotice ? R.string.on : R.string.off), r -> {
+            boolean n = !gc.agentNotice;
+            applyLive("grok-bot", lNotice, j -> j.put("agentNotice", n));
+            return true;
         });
         String lAgentAlert = str(R.string.agent_alert_row);   // v2.15: off by default
         p.add(lAgentAlert, str(gc.agentAlert ? R.string.on : R.string.off), r -> {
@@ -4575,7 +4817,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
 
     private void resetIdle() {
         handler.removeCallbacks(idle);
-        int sec = LauncherConfig.get(this).screensaverIdleSec;   // 0 = never
+        LauncherConfig c = LauncherConfig.get(this);
+        int sec = OledCare.effectiveScreensaverSec(c.screensaverIdleSec, c.oledPanel);   // 0 = never
         if (resumed && sec > 0) handler.postDelayed(idle, sec * 1000L);
     }
 
@@ -4632,7 +4875,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         }
         if (home != null && walker == null && (menu == null || !menu.isShowing())) {   // HOME key: back to workspace 1
             if (workspace != 1) setWorkspace(1);
-            home.onHomeShown();
+            if (resumed) home.onHomeShown();   // Otherwise onResume posts it after binding Home.
         }
     }
 
@@ -4990,6 +5233,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
     private void updateAgentsPane() {
         View v = agentsPane();
         if (v != null) updateAgentsPane(v, LauncherConfig.get(this));
+        noteAgentChanges();
+    }
+
+    private final AgentNotice agentNotice = new AgentNotice();
+
+    /** Opt-in: toast "<agent>: <done|error|needs input>" on Home. Name and status word only, never steps or questions. */
+    private void noteAgentChanges() {
+        try {
+            if (!LauncherConfig.get(this).agentNotice) {
+                agentNotice.reset();
+                return;
+            }
+            if (!OmarchyLink.connected()) return;
+            java.util.List<AgentNotice.Event> ev = agentNotice.update(com.omarchytv.home.link.Agents.parse(OmarchyLink.agents()));
+            if (!resumed) return;
+            for (AgentNotice.Event e : ev) {
+                int word = "needs_input".equals(e.kind) ? R.string.agent_needs_input
+                        : "error".equals(e.kind) ? R.string.agent_st_error : R.string.agent_st_done;
+                Toast.makeText(this, getString(R.string.agent_notice_fmt, AgentUi.clip(e.name, 24), getString(word)), Toast.LENGTH_LONG).show();
+            }
+        } catch (RuntimeException ignored) {
+            // a notice: never break Home
+        }
     }
 
     /** Ticks the elapsed timers once a second, only while home is resumed and an agent is working. */
@@ -5433,6 +5699,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
 
     @Override
     public void onTvClick() {
+        // #204: an input chosen in Settings > TV ("tv": {"input": "<id>"}). Missing input or failed launch: Live TV as before.
+        String chosen = TvTileInput.effective(LauncherConfig.get(this).tvInput, TvTileInput.ids(TvTileInput.list(this)));
+        if (!chosen.isEmpty() && tryOpen(TvTileInput.intent(chosen))) return;
         // 1. Try dedicated OEM / Android TV Live TV app activity first (Sony, Sharp, Philips PlayTV, etc.).
         if (tryOpen(liveTvAppIntent())) return;
         // 2. If the user watches TV via an external digibox/STB on HDMI (e.g. Philips TPM171E in Issue #2),
@@ -5478,6 +5747,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             });
             return true;
         });
+        java.util.List<TvTileInput.Input> inputs = TvTileInput.list(this);   // #204: hidden where there is no TV Input Framework (e.g. Fire TV)
+        if (!inputs.isEmpty()) {
+            String lIn = str(R.string.set_tv_input);
+            String cur = TvTileInput.labelOf(cfg.tvInput, inputs);
+            p.add(lIn, cur != null ? cur : str(R.string.live_tv), r -> {
+                String n = TvTileInput.next(cfg.tvInput, TvTileInput.ids(inputs));
+                applyLive("tv", lIn, j -> {
+                    org.json.JSONObject t = j.optJSONObject("tv");
+                    if (t == null) j.put("tv", t = new org.json.JSONObject());
+                    if (n.isEmpty()) t.remove("input");
+                    else t.put("input", n);
+                });
+                return true;
+            });
+        }
         if (liveTvIntent() == null) p.hint(str(R.string.no_inputs));
         return p;
     }
