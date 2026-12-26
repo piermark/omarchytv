@@ -1782,6 +1782,7 @@ public final class OmarchyLink implements LinkServer.Host {
             case "cinemarchy": c = CinemarchyActivity.class; break;
             case "arcade": c = ArcadeActivity.class; break;
             case "office": c = OfficeActivity.class; break;
+            case "screensaver": c = ScreensaverPreviewActivity.class; break;
             case "live":   // v2.22 AI LIVE, and the night's replay
             case "replay": {
                 boolean rp = "replay".equals(target);

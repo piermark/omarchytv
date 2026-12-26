@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open, tv_type, tv_screenshot
+from . import tv_open, tv_type, tv_screenshot, lock_sync
 import os
 import re
 import shutil
@@ -677,6 +677,30 @@ def cmd_pages(a, cfg):
 
 def cmd_tv(a, cfg):
     """v2.21 tv logs | tv diagnostics: what a bug report needs (no tokens, no keys)."""
+    if a.what == "lock-sync":
+        sub = (a.file or "status").lower()
+        if sub == "on":
+            config.save(lock_sync.set_enabled(cfg, True))
+            print("lock-sync: on (TV enters screensaver when PC locks)")
+            return 0
+        if sub == "off":
+            config.save(lock_sync.set_enabled(cfg, False))
+            print("lock-sync: off")
+            return 0
+        if sub == "snippet":
+            print(lock_sync.hypridle_snippet())
+            return 0
+        if sub == "lock":
+            res = lock_sync.on_lock(_client(cfg), cfg)
+            print(json.dumps(res) if a.json else f"lock-sync: {res.get('action') or res.get('skipped')}")
+            return 0
+        if sub == "unlock":
+            res = lock_sync.on_unlock(_client(cfg), cfg)
+            print(json.dumps(res) if a.json else f"lock-sync: {res.get('restored') or res.get('skipped')}")
+            return 0
+        st = {"enabled": lock_sync.is_enabled(cfg)}
+        print(json.dumps(st) if a.json else f"lock-sync: {'on' if st['enabled'] else 'off'} (off by default)")
+        return 0
     if a.what == "screenshot":
         parts = ([a.file] if a.file is not None else []) + list(getattr(a, "extra", None) or [])
         region = "--region" in parts or "-r" in parts
@@ -1934,7 +1958,7 @@ def main(argv=None) -> int:
     s.set_defaults(fn=cmd_mcp)
     s = sub.add_parser("tv", help="tv logs | diagnostics | backup [FILE] | restore FILE | "
                                   "keepalive [auto|on|off] | home | open [URL]")
-    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot"],
+    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot", "lock-sync"],
                    default="logs")
     s.add_argument("file", nargs="?")
     s.add_argument("extra", nargs="*")
