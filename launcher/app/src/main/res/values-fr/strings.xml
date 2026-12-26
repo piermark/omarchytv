@@ -720,4 +720,14 @@
     <string name="pc_pair_home_hint">Scannez le QR ou appuyez sur OK pour associer</string>
     <string name="diag_send_pc">Envoyer le diagnostic au PC</string>
     <string name="diag_sent_pc">Diagnostic envoyé au PC (anonymisé)</string>
+    <string name="qr_phone_pair">Phone pairing QR</string>
+    <string name="qr_phone_pair_hint">Scan with your phone to pair and control this TV</string>
+    <string name="qr_share_theme">Share theme (QR)</string>
+    <string name="qr_share_theme_hint">Scan to copy this theme palette</string>
+    <string name="qr_guest_wifi">Guest Wi-Fi QR</string>
+    <string name="qr_guest_wifi_ssid">Wi-Fi network name (SSID)</string>
+    <string name="qr_guest_wifi_pass">Password (leave empty if open)</string>
+    <string name="qr_guest_wifi_hint">Scan with a phone camera to join this Wi-Fi</string>
+    <string name="qr_github_issue">Report issue on GitHub (QR)</string>
+    <string name="qr_github_issue_hint">Opens a new GitHub issue with your OmarchyTV version prefilled</string>
 </resources>

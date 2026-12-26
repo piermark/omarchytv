@@ -3365,6 +3365,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         String lBg = str(R.string.menu_wallpaper), lSync = str(R.string.wp_sync_pc);
         String lRandTheme = str(R.string.set_random_theme), lRandWp = str(R.string.set_random_wallpaper);
         p.add(lBg, "›", r -> push(wallpaperPage()));
+        p.add(str(R.string.qr_share_theme), "QR ›", r -> {
+            Theme cur = Theme.cur();
+            String uri = QrPayloads.themeShareUri(cur);
+            handler.post(() -> startActivity(QrActivity.intent(this, str(R.string.qr_share_theme) + " · " + cur.name, uri, str(R.string.qr_share_theme_hint), false)));
+            return false;
+        });
         p.add(lRandTheme, str(cfg.randomTheme ? R.string.on : R.string.off), r -> {
             boolean n = !cfg.randomTheme;
             applyLive("themes", lRandTheme, j -> j.put("random_theme", n));
@@ -3817,6 +3823,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         org.json.JSONObject dev = d.optJSONObject("device"), net = d.optJSONObject("network"), set = d.optJSONObject("settings"),
                 lk = d.optJSONObject("link");
         p.add("OmarchyTV", d.optString("launcherVersion", "?"), r -> true);
+        p.add(str(R.string.qr_guest_wifi), "QR ›", r -> {
+            handler.post(() -> QrPayloads.showGuestWifiDialog(this));
+            return false;
+        });
+        p.add(str(R.string.qr_github_issue), "QR ›", r -> {
+            String url = QrPayloads.githubIssueUrl(d.optString("launcherVersion", Updater.currentVersion(this)), android.os.Build.VERSION.RELEASE, android.os.Build.VERSION.SDK_INT);
+            handler.post(() -> startActivity(QrActivity.intent(this, str(R.string.qr_github_issue), url, str(R.string.qr_github_issue_hint), false)));
+            return false;
+        });
         p.add(str(R.string.diag_send_pc), "›", r -> {
             String err = OmarchyLink.sendDiagnostics(this);
             int msg = err == null ? R.string.diag_sent_pc : "busy".equals(err) ? R.string.ask_busy : R.string.ask_not_connected;
@@ -3864,6 +3879,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         };
         p.add(str(R.string.link_tv_ip), ip == null ? str(R.string.offline) : ip + ":" + LINK_PORT, r -> true);
         p.add(str(R.string.link_code), code.substring(0, 3) + " " + code.substring(3), r -> true);
+        final String pairCode = code;
+        p.add(str(R.string.qr_phone_pair), "QR ›", r -> {
+            String url = QrPayloads.phonePairUrl(ip, LINK_PORT, pairCode, SkillQr.url(this));
+            handler.post(() -> startActivity(QrActivity.intent(this, str(R.string.qr_phone_pair), url, str(R.string.qr_phone_pair_hint), false)));
+            return false;
+        });
         p.add(str(R.string.link_status), !pcs.isEmpty() ? getString(R.string.link_paired_n, pcs.size()) : str(R.string.link_waiting), r -> true);
         for (com.omarchytv.home.link.LinkStore.Pc pc : pcs) {
             final String id = pc.id;
