@@ -92,7 +92,7 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
                 android:textColor="@color/tn_fg"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:fontFamily="@font/caskaydia" />
         </LinearLayout>
 
@@ -102,7 +102,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:textColor="@color/text_dim"
-            android:textSize="13sp"
+            android:textSize="15sp"
             android:fontFamily="@font/caskaydia" />
     </LinearLayout>
 </FrameLayout>

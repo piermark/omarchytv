@@ -15,7 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="@color/tn_fg_dim"
-        android:textSize="11sp"
+        android:textSize="15sp"
         android:fontFamily="@font/caskaydia"
         android:lineSpacingMultiplier="1.15" />
 </ScrollView>

@@ -49,7 +49,7 @@
                 android:layout_marginTop="2dp"
                 android:text="@string/tv_tile_hint"
                 android:textColor="@color/text_dim"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:fontFamily="@font/caskaydia"
                 android:singleLine="true"
                 android:ellipsize="end" />
