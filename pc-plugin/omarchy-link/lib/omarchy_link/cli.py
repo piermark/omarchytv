@@ -328,6 +328,27 @@ def cmd_do(a, cfg):
         return 1
 
 
+def cmd_briefing(a, cfg):
+    """Prepare a morning briefing on the PC and push it to the TV's v2.22 Studio (/v1/briefing)."""
+    from . import briefing, stats
+    raw = []
+    if a.wake:
+        raw.extend(["--wake", a.wake])
+    if a.title:
+        raw.extend(["--title", a.title])
+    for n in (a.note or []):
+        raw.extend(["--note", n])
+    if a.ai:
+        raw.append("--ai")
+    if a.show:
+        raw.append("--show")
+    if a.dry_run:
+        raw.append("--dry-run")
+    def _ai(prompt):
+        return assistant.ask(prompt, cfg)[0]
+    return briefing.cmd_briefing(raw, client_fn=lambda: _client(cfg), stats_fn=lambda: stats.collect(cfg), ai_fn=_ai)
+
+
 def cmd_doctor(a, cfg):
     """Read-only diagnostics; exit 1 when something needs attention."""
     from . import doctor
@@ -2086,6 +2107,14 @@ def main(argv=None) -> int:
     s.set_defaults(fn=cmd_desktop)
     s = sub.add_parser("doctor", help="read-only check of pairing, Hyprland config style and TV mode keys")
     s.set_defaults(fn=cmd_doctor)
+    s = sub.add_parser("briefing", help="prepare a morning briefing on this PC and push it to the TV's v2.22 Studio")
+    s.add_argument("--wake", default="07:30", help="wake time HH:MM (default 07:30)")
+    s.add_argument("--title", default="Morning briefing")
+    s.add_argument("--note", action="append", default=[], help="add a line under Today (repeatable)")
+    s.add_argument("--ai", action="store_true", help="include an AI summary via the configured PC assistant")
+    s.add_argument("--show", action="store_true", help="put the briefing on AI LIVE immediately")
+    s.add_argument("--dry-run", action="store_true", help="print the JSON payload without sending")
+    s.set_defaults(fn=cmd_briefing)
     a = ap.parse_args(argv)
     if not getattr(a, "fn", None):
         ap.print_help()
