@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open, tv_type
+from . import tv_open, tv_type, tv_screenshot
 import os
 import re
 import shutil
@@ -677,6 +677,20 @@ def cmd_pages(a, cfg):
 
 def cmd_tv(a, cfg):
     """v2.21 tv logs | tv diagnostics: what a bug report needs (no tokens, no keys)."""
+    if a.what == "screenshot":
+        parts = ([a.file] if a.file is not None else []) + list(getattr(a, "extra", None) or [])
+        region = "--region" in parts or "-r" in parts
+        files = [x for x in parts if not x.startswith("-")]
+        try:
+            res = tv_screenshot.send_screenshot(_client(cfg), region=region, file_path=files[0] if files else None)
+            if a.json:
+                print(json.dumps(res))
+            else:
+                print(f"screenshot sent to TV ({res['bytes']} bytes)")
+            return 0
+        except tv_screenshot.ScreenshotError as e:
+            print(f"omarchy-link tv screenshot: {e}", file=sys.stderr)
+            return 2
     if a.what == "type":
         parts = ([a.file] if a.file is not None else []) + list(getattr(a, "extra", None) or [])
         submit = "--submit" in parts or "--enter" in parts
@@ -1920,7 +1934,7 @@ def main(argv=None) -> int:
     s.set_defaults(fn=cmd_mcp)
     s = sub.add_parser("tv", help="tv logs | diagnostics | backup [FILE] | restore FILE | "
                                   "keepalive [auto|on|off] | home | open [URL]")
-    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type"],
+    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot"],
                    default="logs")
     s.add_argument("file", nargs="?")
     s.add_argument("extra", nargs="*")
