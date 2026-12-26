@@ -107,7 +107,7 @@ public class WebViewCrashGuardTest {
         String body = src.substring(gone);
         assertTrue("the dead page must say so", body.contains("R.string.web_crashed"));
         assertTrue("and close the web app", body.contains("finish();"));
-        assertTrue(body.contains("Toast.makeText"));
+        assertTrue(body.contains("SafeToast.show"));
     }
 
     @Test

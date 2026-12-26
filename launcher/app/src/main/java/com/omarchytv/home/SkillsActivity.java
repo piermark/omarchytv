@@ -123,9 +123,9 @@ public class SkillsActivity extends Activity {
                 .setPositiveButton(R.string.skill_install, (x, w) -> {
                     try {
                         OmarchyLink.skillEdit(this, cfg -> Skills.install(cfg, sk, System.currentTimeMillis()));
-                        android.widget.Toast.makeText(this, "✓ " + sk.optString("name"), android.widget.Toast.LENGTH_SHORT).show();
+                        SafeToast.show(this, "✓ " + sk.optString("name"), android.widget.Toast.LENGTH_SHORT);
                     } catch (Exception e) {
-                        android.widget.Toast.makeText(this, "✗ " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                        SafeToast.show(this, "✗ " + e.getMessage(), android.widget.Toast.LENGTH_LONG);
                     }
                     fill();
                 }).create();

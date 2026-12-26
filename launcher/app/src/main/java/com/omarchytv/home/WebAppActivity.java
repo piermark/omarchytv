@@ -71,7 +71,7 @@ public class WebAppActivity extends Activity {
     }
 
     private void fallBackToBrowser(String url) {
-        Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+        SafeToast.show(this, R.string.not_available, Toast.LENGTH_SHORT);
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Throwable ignored) {
@@ -235,7 +235,7 @@ public class WebAppActivity extends Activity {
         status.setVisibility(View.GONE);
         dead.setText(getString(R.string.web_crashed));
         dead.setVisibility(View.VISIBLE);
-        Toast.makeText(this, R.string.web_crashed, Toast.LENGTH_LONG).show();
+        SafeToast.show(this, R.string.web_crashed, Toast.LENGTH_LONG);
         finish();   // v2.14: close the web app; the Home screen is already underneath
     }
 
@@ -261,7 +261,7 @@ public class WebAppActivity extends Activity {
         try {
             int major = Integer.parseInt(p.versionName.split("\\.")[0]);
             if (major < MIN_WEBVIEW_MAJOR) {
-                Toast.makeText(this, getString(R.string.web_old, p.versionName), Toast.LENGTH_LONG).show();
+                SafeToast.show(this, getString(R.string.web_old, p.versionName), Toast.LENGTH_LONG);
             }
         } catch (NumberFormatException ignored) {
         }

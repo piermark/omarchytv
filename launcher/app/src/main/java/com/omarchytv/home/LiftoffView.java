@@ -85,7 +85,7 @@ final class LiftoffView extends View {
             alarmedId = id;
             alarm();
             if (!resumed) {
-                Toast.makeText(a, a.getString(R.string.liftoff_failed_toast, s.optString("name")), Toast.LENGTH_LONG).show();
+                SafeToast.show(a, a.getString(R.string.liftoff_failed_toast, s.optString("name")), Toast.LENGTH_LONG);
             }
         }
         if (!resumed || root == null) return;

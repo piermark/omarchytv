@@ -387,7 +387,7 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         try {
             ctx.startActivity(i);
         } catch (Exception ex) {
-            Toast.makeText(ctx, ctx.getString(R.string.cant_open, e.label), Toast.LENGTH_SHORT).show();
+            SafeToast.show(ctx, ctx.getString(R.string.cant_open, e.label), Toast.LENGTH_SHORT);
         }
     }
 

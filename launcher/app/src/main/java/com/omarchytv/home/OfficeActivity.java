@@ -134,7 +134,7 @@ public class OfficeActivity extends Activity implements OmarchyLink.Listener {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (!enabled(this)) {   // the banner may still be in a launcher's cache: say where to turn it on
-            android.widget.Toast.makeText(this, getString(R.string.office_setting) + ": " + getString(R.string.off), android.widget.Toast.LENGTH_LONG).show();
+            SafeToast.show(this, getString(R.string.office_setting) + ": " + getString(R.string.off), android.widget.Toast.LENGTH_LONG);
             finish();
             return;
         }
