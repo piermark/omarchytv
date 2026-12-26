@@ -34,11 +34,18 @@ final class Walker extends FrameLayout {
 
     static final class Item {
         final String name, type;
+        final int priority;
         final Runnable run;
 
         Item(String name, String type, Runnable run) {
+            this(name, type, 0, run);
+        }
+
+        /** Priority tie-breaker ported from Omarchy 4.6.1 #21612 (by @omarchybot, basecamp/omarchy, MIT). */
+        Item(String name, String type, int priority, Runnable run) {
             this.name = name;
             this.type = type;
+            this.priority = priority;
             this.run = run;
         }
     }
@@ -154,17 +161,45 @@ final class Walker extends FrameLayout {
 
     private void filter(String q) {
         shown.clear();
-        String n = norm(q.trim());
-        List<Item> prefix = new ArrayList<>(), rest = new ArrayList<>();
-        for (Item i : all) {
-            String nn = norm(i.name);
-            if (n.isEmpty() || nn.startsWith(n)) prefix.add(i);
-            else if (nn.contains(n) || fuzzy(nn, n)) rest.add(i);
-        }
-        shown.addAll(prefix);
-        shown.addAll(rest);
+        shown.addAll(rank(all, q));
         sel = 0;
         render();
+    }
+
+    /**
+     * Ranks Walker entries by match tier (exact -> prefix -> contains -> fuzzy), letting important
+     * entries (higher Item.priority) win ties within the same tier while keeping original order otherwise.
+     * Ported from Omarchy 4.6.1 #21612 ("Let important menu entries win search ties", @omarchybot, MIT).
+     */
+    static List<Item> rank(List<Item> all, String q) {
+        String n = norm(q == null ? "" : q.trim());
+        List<Item> exact = new ArrayList<>(), prefix = new ArrayList<>(),
+                contains = new ArrayList<>(), fuzzyList = new ArrayList<>();
+        for (Item i : all) {
+            String nn = norm(i.name);
+            if (n.isEmpty()) {
+                prefix.add(i);
+            } else if (nn.equals(n)) {
+                exact.add(i);
+            } else if (nn.startsWith(n)) {
+                prefix.add(i);
+            } else if (nn.contains(n)) {
+                contains.add(i);
+            } else if (fuzzy(nn, n)) {
+                fuzzyList.add(i);
+            }
+        }
+        java.util.Comparator<Item> byPriority = (a, b) -> Integer.compare(b.priority, a.priority);
+        exact.sort(byPriority);
+        prefix.sort(byPriority);
+        contains.sort(byPriority);
+        fuzzyList.sort(byPriority);
+        List<Item> out = new ArrayList<>(exact.size() + prefix.size() + contains.size() + fuzzyList.size());
+        out.addAll(exact);
+        out.addAll(prefix);
+        out.addAll(contains);
+        out.addAll(fuzzyList);
+        return out;
     }
 
     private static boolean fuzzy(String hay, String needle) {
@@ -270,8 +305,8 @@ final class Walker extends FrameLayout {
     static List<Item> settingsItems(Activity a, Runnable omarchySettings, Runnable inputs) {
         List<Item> out = new ArrayList<>();
         String type = a.getString(R.string.v29_type_settings);
-        out.add(new Item(a.getString(R.string.v29_set_omarchy), type, omarchySettings));
-        out.add(new Item(a.getString(R.string.v29_set_input), type, inputs));
+        out.add(new Item(a.getString(R.string.v29_set_omarchy), type, 10, omarchySettings));
+        out.add(new Item(a.getString(R.string.v29_set_input), type, 10, inputs));
         Object[][] e = {
                 {R.string.v29_set_android, Settings.ACTION_SETTINGS}, {R.string.v29_set_network, Settings.ACTION_WIRELESS_SETTINGS},
                 {R.string.v29_set_bt, Settings.ACTION_BLUETOOTH_SETTINGS}, {R.string.v29_set_display, Settings.ACTION_DISPLAY_SETTINGS},
