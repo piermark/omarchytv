@@ -62,6 +62,10 @@
 - **Show / kiosk mode (TV `"kiosk"`)**: locks the TV to one app (`"mode": "app"`), one web page (`"page"`,
   http/https only) or a wallpaper slideshow (`"slideshow"`) until exited with the PIN when one is set (salted SHA-256
   `pinHash`) or the key combo Up Down Up Down; Back never leaves it. Off by default (Android).
+- **Phone presence on the LAN (`omarchy-link presence watch`)**: watches one configured phone on the home LAN through
+  the kernel neighbour table (ARP) and ping, with no cloud, and runs a scene from `~/.config/omarchy-tv/scenes/` when
+  the phone arrives or leaves (leaving needs a few misses in a row). Only LAN addresses are checked. Off by default
+  (`omarchy-link presence on`).
 
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
