@@ -328,6 +328,15 @@ def cmd_do(a, cfg):
         return 1
 
 
+def cmd_doctor(a, cfg):
+    """Read-only diagnostics; exit 1 when something needs attention."""
+    from . import doctor
+    lines, ok = doctor.report()
+    for line in lines:
+        print(line)
+    return 0 if ok else 1
+
+
 def cmd_tv_keys(a, cfg):
     """v2.23 SUPER+ALT+T: the keyboard as the TV remote (a Hyprland submap)."""
     from . import hyprkeys
@@ -2075,6 +2084,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("desktop", help="install \"Send to TV\" launcher / Open-with entries")
     s.add_argument("--remove", action="store_true")
     s.set_defaults(fn=cmd_desktop)
+    s = sub.add_parser("doctor", help="read-only check of pairing, Hyprland config style and TV mode keys")
+    s.set_defaults(fn=cmd_doctor)
     a = ap.parse_args(argv)
     if not getattr(a, "fn", None):
         ap.print_help()
