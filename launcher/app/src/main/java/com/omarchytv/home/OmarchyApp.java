@@ -15,6 +15,7 @@ public class OmarchyApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        SafeToast.init(this);
         if (Build.VERSION.SDK_INT >= 28) useOwnWebViewDir(getPackageName());
         // v2.24 offline mode: every HttpURLConnection of the app goes through the policy (nothing changes while online)
         java.net.ProxySelector.setDefault(new com.omarchytv.home.link.NetPolicy.Selector(java.net.ProxySelector.getDefault()));

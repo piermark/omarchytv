@@ -66,7 +66,7 @@ public class SceneActivity extends Activity {
             }
             JSONObject res = r;
             h.post(() -> {
-                if (yes && res != null) Toast.makeText(this, "saved".equals(res.optString("state")) ? "✓" : "▶ ✓", Toast.LENGTH_SHORT).show();
+                if (yes && res != null) SafeToast.show(this, "saved".equals(res.optString("state")) ? "✓" : "▶ ✓", Toast.LENGTH_SHORT);
                 finish();
             });
         }, "scene").start();

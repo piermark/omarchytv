@@ -4,7 +4,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   "use strict";
 
   // One shared app: LG webOS and the Samsung widget share one version number.
-  var APP_VERSION = "2.25.0";   // keep in step with webos/app/appinfo.json and tizen/config.xml (checked by tests)
+  var APP_VERSION = "2.26.0";   // keep in step with webos/app/appinfo.json and tizen/config.xml (checked by tests)
 
   var DATA = window.OMARCHY_DATA || { version: APP_VERSION, themes: {}, wallpapers: {}, logo: "OMARCHY TV", notice: "" };
   var START_TIME = Date.now(); // real OmarchyTV uptime, no made-up offset (issue #5, point 10)
@@ -861,11 +861,17 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       wl.style.backgroundImage = "url('" + wpFile(activeWp) + "')";
     }
     if (wv) {
+      var LIGHT_NEXT_TO_INTRO = ["wallpapers/jade-horse/02-carved-jade-horse.webp", "wallpapers/retro-82/10-the-forgotten-boat.webp", "wallpapers/catppuccin-latte/03-color-fade.webp", "wallpapers/catppuccin/05-totoro.webp", "wallpapers/ethereal/04-cosmic.webp", "wallpapers/hackerman/04-synth-scape.webp", "wallpapers/lumon/04-united-in-severance.webp", "wallpapers/lupine/07-cherry-blossom-bokeh.webp", "wallpapers/nord/05-city-view.webp", "wallpapers/ristretto/06-launch.webp", "wallpapers/vantablack/06-dot-hands.webp", "wallpapers/white/05-white.webp", "wallpapers/tokyo-night/01-liftoff-sunset.webp"];
       var intro = cfg.wallpaperIntro && activeWp && DATA.wallpaperIntros && DATA.wallpaperIntros[activeWp];
       // v2.21 a weak TV (2.5 GB or less, a Mali-T8xx-class GPU) plays the 540p / 15 fps copy where there is one
       var FXw = window.OmarchyFractals, weakWp = !!(FXw && FXw.preferPlainHere && FXw.preferPlainHere(0));
       if (intro && weakWp) {   // the 540p / 15 fps copy where there is one (Eyes Wide), else the still
         intro = (DATA.wallpaperIntrosLight && DATA.wallpaperIntrosLight[activeWp]) || null;
+        // Jade Horse "Carved Jade Horse": its 540p / 15 fps copy sits next to the full intro.
+        // Jade Horse "Carved Jade Horse" and the bundled Omarchy loops: the 540p / 15 fps copy sits next to the full clip.
+        if (!intro && LIGHT_NEXT_TO_INTRO.indexOf(activeWp) >= 0) {
+          intro = activeWp.replace(/\.webp$/, "-light.mp4");
+        }
       }
       var loopWp = !!cfg.wallpaperLoop && !cfg.wpLoopStutter;
       if (intro) {

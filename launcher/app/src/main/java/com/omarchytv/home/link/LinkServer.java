@@ -147,6 +147,11 @@ public final class LinkServer {
 
         /** 200 done, 409 capability missing right now. Only called with a key from {@link #KEYS}. */
         int key(String key);
+        default void termUpdate(String title, String text) {}
+        default void termStop() {}
+        default JSONObject typeText(String text, boolean submit, boolean append) {
+            try { return new JSONObject().put("ok", false).put("reason", "unsupported"); } catch (Exception e) { return new JSONObject(); }
+        }
 
         /** One read-modify-write of omarchytv.json (LauncherConfig.update). */
         void editConfig(ConfigEdit edit) throws Exception;
@@ -1336,6 +1341,22 @@ public final class LinkServer {
             String pkg = body.optString("package", "");
             return pkg.matches("[A-Za-z0-9_.]{1,200}") && host.launch(pkg) ? new Response(200, ok())
                     : new Response(404, err("no_such_app", "not installed or not a TV app"));
+        }
+        if ("PUT".equals(m) && "/v1/term".equals(p)) {
+            host.termUpdate(body.optString("title", "PC TERMINAL"), body.optString("text", ""));
+            return new Response(200, ok());
+        }
+        if ("DELETE".equals(m) && "/v1/term".equals(p)) {
+            host.termStop();
+            return new Response(200, ok());
+        }
+        if ("POST".equals(m) && "/v1/remote/text".equals(p)) {
+            String text = body.optString("text", "");
+            if (text.isEmpty() || text.length() > 512) return new Response(400, err("bad_text", "text must be 1..512 chars"));
+            JSONObject res = host.typeText(text, body.optBoolean("submit", false), body.optBoolean("append", false));
+            return res != null && res.optBoolean("ok", false)
+                    ? new Response(200, res)
+                    : new Response(409, err(res != null ? res.optString("reason", "no_focused_field") : "no_focused_field", "no focused text field on the TV"));
         }
         if ("POST".equals(m) && "/v1/remote/key".equals(p)) {
             String key = body.optString("key", "");

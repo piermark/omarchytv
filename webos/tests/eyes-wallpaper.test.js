@@ -65,6 +65,11 @@ test("weak TVs get the 540p / 15 fps copy, which ships next to the full one", ()
   assert.ok(data.indexOf("01-eyes-wide-light.mp4") > 0);
   const asset = path.join(__dirname, "../../launcher/app/src/main/assets/wallpapers/last-horizon/01-eyes-wide-light.mp4");
   assert.ok(fs.existsSync(asset) && fs.statSync(asset).size < 200 * 1024);
+  for (const name of ["01-cloud-town-path", "02-cottage", "03-airship", "04-lighthouse"]) {
+    assert.ok(data.indexOf(`wallpapers/cumulus/${name}-light.mp4`) > 0, `cumulus light entry in data.js: ${name}`);
+    const cAsset = path.join(__dirname, `../../launcher/app/src/main/assets/wallpapers/cumulus/${name}-light.mp4`);
+    assert.ok(fs.existsSync(cAsset) && fs.statSync(cAsset).size > 0, `cumulus light mp4 exists: ${name}`);
+  }
   assert.ok(app.indexOf("preferPlainHere(0)") > 0);
   assert.ok(app.indexOf("intro = (DATA.wallpaperIntrosLight && DATA.wallpaperIntrosLight[activeWp]) || null;") > 0,
     "a weak TV without a light copy shows the still");

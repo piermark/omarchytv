@@ -158,7 +158,7 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
             }, () -> {
                 lastMode = CineFxView.NORMAL;
                 updateMode();
-                android.widget.Toast.makeText(this, R.string.cine_ascii_blocked, android.widget.Toast.LENGTH_LONG).show();
+                SafeToast.show(this, R.string.cine_ascii_blocked, android.widget.Toast.LENGTH_LONG);
             });
             root.addView(fx, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -170,7 +170,7 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
         int p = CastUi.dp(this, 14);
         overlay.setPadding(p + CastUi.dp(this, 4), p, p + CastUi.dp(this, 4), p);
         TextView name = nameView = CastUi.label(this, title == null || title.isEmpty() ? getString(audio ? R.string.cast_audio : R.string.cast_video) : title, 20, t.fgBright);
-        if (omastorm()) android.widget.Toast.makeText(this, R.string.omastorm_keys, android.widget.Toast.LENGTH_LONG).show();
+        if (omastorm()) SafeToast.show(this, R.string.omastorm_keys, android.widget.Toast.LENGTH_LONG);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         overlay.addView(name);
@@ -481,7 +481,7 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
         if (status >= 0) {
             String act = YoutubeLaunch.onHttpError(url, status);
             if ("app".equals(act)) {
-                android.widget.Toast.makeText(this, getString(R.string.cast_yt_expired_app, status), android.widget.Toast.LENGTH_LONG).show();
+                SafeToast.show(this, getString(R.string.cast_yt_expired_app, status), android.widget.Toast.LENGTH_LONG);
                 if (!done && !replaced) OmarchyLink.castState(id, "error", -1, -1, "youtube_" + status + "_app");
                 done = true;
                 release();
@@ -639,8 +639,8 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
                     lastMode = CineFxView.next(fx.mode());
                     fx.setMode(lastMode);
                     updateMode();
-                    android.widget.Toast.makeText(this, CineFxView.VHS.equals(lastMode) ? "VHS · CRT" : CineFxView.ASCII.equals(lastMode)
-                            ? "ASCII" : getString(R.string.cine_mode_normal), android.widget.Toast.LENGTH_SHORT).show();
+                    SafeToast.show(this, CineFxView.VHS.equals(lastMode) ? "VHS · CRT" : CineFxView.ASCII.equals(lastMode)
+                            ? "ASCII" : getString(R.string.cine_mode_normal), android.widget.Toast.LENGTH_SHORT);
                 }
                 showOverlay(true);
                 return true;
@@ -656,7 +656,7 @@ public final class CastPlayerActivity extends Activity implements CastRouter.Sur
                 if (player != null) {
                     double posS = player.getCurrentPosition() / 1000.0;
                     OmarchyLink.handoffToPc(mediaTitle, mediaUrl, posS);
-                    android.widget.Toast.makeText(this, "Handoff to PC mpv @ " + CastUi.clock(posS), android.widget.Toast.LENGTH_SHORT).show();
+                    SafeToast.show(this, "Handoff to PC mpv @ " + CastUi.clock(posS), android.widget.Toast.LENGTH_SHORT);
                     stopByUser();
                 }
                 return true;

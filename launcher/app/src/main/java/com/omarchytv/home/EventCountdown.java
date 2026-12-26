@@ -137,7 +137,7 @@ final class EventCountdown {
                 .setPositiveButton(android.R.string.ok, (di, w) -> {
                     long inMs = parseDurationOrDate(when.getText().toString(), System.currentTimeMillis());
                     if (inMs <= 0) {
-                        android.widget.Toast.makeText(act, R.string.countdown_bad_time, android.widget.Toast.LENGTH_SHORT).show();
+                        SafeToast.show(act, R.string.countdown_bad_time, android.widget.Toast.LENGTH_SHORT);
                         return;
                     }
                     String t = title.getText().toString().trim();

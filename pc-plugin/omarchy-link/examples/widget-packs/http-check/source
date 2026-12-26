@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Monitoring widget pack: simple HTTP up/down checks of home servers (stdlib only).
+
+stdin:  {"args": {"targets": "nas=http://nas.example.lan:5000, router=http://192.0.2.1", "timeout": "4"}, "lang": "en"}
+stdout: {"status": "ok" | "problem", "up": 2, "down": 0, "total": 2, "summary": "nas up · router up",
+         "t1": "up", "t1_label": "nas", ...}  (up to 8 targets)
+
+A target is up when it answers with any HTTP status below 500 (a 401/403/404 still means the server is alive).
+Only http(s) URLs are checked; nothing is sent besides the request itself.
+"""
+import json
+import sys
+import urllib.error
+import urllib.request
+
+MAX_TARGETS = 8
+
+
+def parse_targets(text):
+    out = []
+    for part in [p.strip() for p in str(text or "").split(",") if p.strip()][:MAX_TARGETS]:
+        if "=" in part and "://" not in part.split("=", 1)[0]:
+            label, url = part.split("=", 1)
+        else:
+            label, url = part.split("://", 1)[-1].split("/", 1)[0], part
+        out.append((label.strip()[:24], url.strip()))
+    return out
+
+
+def check(url, timeout):
+    if not url.startswith(("http://", "https://")):
+        return "bad url"
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(url, method=method, headers={"User-Agent": "omarchytv-widget-pack"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return "up" if r.status < 500 else "down"
+        except urllib.error.HTTPError as e:
+            if e.code in (405, 501) and method == "HEAD":
+                continue
+            return "up" if e.code < 500 else "down"
+        except Exception:  # noqa: BLE001
+            return "down"
+    return "down"
+
+
+def main():
+    req = json.load(sys.stdin)
+    args = req.get("args") or {}
+    try:
+        timeout = min(10.0, max(1.0, float(args.get("timeout") or 4)))
+    except (TypeError, ValueError):
+        timeout = 4.0
+    targets = parse_targets(args.get("targets") or "")
+    out = {"up": 0, "down": 0, "total": len(targets)}
+    parts = []
+    for i, (label, url) in enumerate(targets, 1):
+        st = check(url, timeout)
+        out[f"t{i}"] = st
+        out[f"t{i}_label"] = label
+        out["up" if st == "up" else "down"] += 1
+        parts.append(f"{label} {st}")
+    out["status"] = "ok" if targets and out["down"] == 0 else ("problem" if targets else "no targets")
+    out["summary"] = " · ".join(parts) if parts else "no targets"
+    print(json.dumps(out))
+
+
+if __name__ == "__main__":
+    main()

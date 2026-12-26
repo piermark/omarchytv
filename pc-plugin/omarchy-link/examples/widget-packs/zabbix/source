@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Monitoring widget pack: generic Zabbix via its JSON-RPC API (stdlib only).
+
+stdin:  {"args": {"url": "https://zabbix.example.lan"}, "lang": "en"}
+stdout: {"status": "ok" | "problem" | "no token" | "unreachable", "problems": 3,
+         "disaster": 0, "high": 1, "average": 1, "warning": 1, "information": 0, "not_classified": 0,
+         "hosts_up": 12, "hosts_down": 1, "hosts_unknown": 0, "summary": "..."}
+
+Calls problem.get (open problems with their severity) and host.get (monitored hosts and interface availability).
+The API token is read from the owner-only secrets store ~/.config/omarchy-link/secrets.json
+({"zabbix": {"token": "..."}}), sent as "Authorization: Bearer", never taken from the recipe and never printed.
+"""
+import json
+import os
+import stat
+import sys
+import urllib.request
+
+SEVERITIES = ["not_classified", "information", "warning", "average", "high", "disaster"]
+
+
+def token():
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    p = os.path.join(base, "omarchy-link", "secrets.json")
+    try:
+        st = os.stat(p)
+        if not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077:
+            return ""
+        with open(p, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return ""
+    z = data.get("zabbix") if isinstance(data, dict) else None
+    return str(z.get("token") or "") if isinstance(z, dict) else ""
+
+
+def rpc(endpoint, method, params, tok, rid):
+    body = json.dumps({"jsonrpc": "2.0", "method": method, "params": params, "id": rid}).encode()
+    req = urllib.request.Request(endpoint, data=body, method="POST", headers={
+        "Content-Type": "application/json-rpc", "Authorization": "Bearer " + tok,
+        "User-Agent": "omarchytv-widget-pack"})
+    with urllib.request.urlopen(req, timeout=8) as r:
+        data = json.load(r)
+    if "error" in data:
+        raise RuntimeError("api error")
+    return data.get("result")
+
+
+def endpoint_of(url):
+    u = url.rstrip("/")
+    return u if u.endswith("api_jsonrpc.php") else u + "/api_jsonrpc.php"
+
+
+def summarize(problems, hosts):
+    out = {s: 0 for s in SEVERITIES}
+    for p in problems or []:
+        try:
+            out[SEVERITIES[int(p.get("severity", 0))]] += 1
+        except (ValueError, IndexError):
+            out["not_classified"] += 1
+    out["problems"] = len(problems or [])
+    up = down = unknown = 0
+    for h in hosts or []:
+        if str(h.get("status", "0")) != "0":
+            continue   # not monitored
+        av = {str(i.get("available", "0")) for i in (h.get("interfaces") or [])}
+        if "2" in av:
+            down += 1
+        elif "1" in av:
+            up += 1
+        else:
+            unknown += 1
+    out.update(hosts_up=up, hosts_down=down, hosts_unknown=unknown)
+    out["status"] = "problem" if out["problems"] or down else "ok"
+    out["summary"] = (f"{out['problems']} problem(s): {out['disaster']} disaster, {out['high']} high, "
+                      f"{out['average']} average, {out['warning']} warning · hosts {up} up, {down} down")
+    return out
+
+
+def main():
+    req = json.load(sys.stdin)
+    args = req.get("args") or {}
+    url = str(args.get("url") or "https://zabbix.example.lan")
+    if not url.startswith(("http://", "https://")):
+        print(json.dumps({"status": "bad url", "summary": "url must be http(s)"}))
+        return
+    tok = token()
+    if not tok:
+        print(json.dumps({"status": "no token", "summary": "Zabbix token not set in the secrets store"}))
+        return
+    ep = endpoint_of(url)
+    try:
+        problems = rpc(ep, "problem.get", {"output": ["eventid", "severity"], "recent": False}, tok, 1)
+        hosts = rpc(ep, "host.get", {"output": ["hostid", "status"], "selectInterfaces": ["available"],
+                                     "monitored_hosts": True}, tok, 2)
+    except Exception:  # noqa: BLE001 - never echo errors that could carry the token
+        print(json.dumps({"status": "unreachable", "summary": "Zabbix unreachable or token refused"}))
+        return
+    print(json.dumps(summarize(problems, hosts)))
+
+
+if __name__ == "__main__":
+    main()

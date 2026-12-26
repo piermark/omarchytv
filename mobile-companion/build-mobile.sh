@@ -160,6 +160,9 @@ BUILD_DIR="${SCRIPT_DIR}/build"
 rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}/compiled_res" "${BUILD_DIR}/gen" "${BUILD_DIR}/classes" "${BUILD_DIR}/dex" "${BUILD_DIR}/apk"
 
+echo "[0/6] Generating webtv assets from webos/app/..."
+python3 "${SCRIPT_DIR}/sync-webtv.py" --out "${SCRIPT_DIR}/app/src/main/assets/webtv"
+
 echo "[1/6] Compiling resources with aapt2..."
 "${BUILD_TOOLS}/aapt2" compile --dir "${SCRIPT_DIR}/app/src/main/res" -o "${BUILD_DIR}/compiled_res/res.zip"
 

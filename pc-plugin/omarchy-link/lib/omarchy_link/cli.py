@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night, scenes, monitor, pc_remote, presence
 import os
 import re
 import shutil
@@ -674,8 +675,251 @@ def cmd_pages(a, cfg):
     return 2
 
 
+
+def cmd_scenes(a, cfg):
+    """v2.26 scenes as text files in ~/.config/omarchy-tv/scenes (opt-in, off by default)."""
+    action = a.action or "status"
+    if action == "on":
+        config.save_config({"scenes": scenes.set_enabled(cfg, True)["scenes"]})
+        print("scenes: on")
+        return 0
+    if action == "off":
+        config.save_config({"scenes": scenes.set_enabled(cfg, False)["scenes"]})
+        print("scenes: off")
+        return 0
+    if action == "list":
+        names = scenes.list_scenes()
+        if a.json:
+            print(json.dumps({"enabled": scenes.is_enabled(cfg), "scenes": names, "dir": str(scenes.scenes_dir())}))
+        else:
+            print("\n".join(names) if names else f"no scenes in {scenes.scenes_dir()}")
+        return 0
+    if action == "run":
+        if not a.name:
+            print("omarchy-link scenes run NAME [--dry-run]", file=sys.stderr)
+            return 2
+        try:
+            res = scenes.run_scene(a.name, cfg, _client_or_none(cfg), dry_run=a.dry_run)
+        except scenes.SceneError as e:
+            print(f"omarchy-link scenes: {e}", file=sys.stderr)
+            return 2
+        if a.json:
+            print(json.dumps(res))
+        elif res.get("skipped"):
+            print("scenes: off (off by default; turn on with: omarchy-link scenes on)")
+        else:
+            print(f"scene {a.name}: " + (", ".join(res["done"]) or "nothing done")
+                  + ("; failed: " + "; ".join(res["failed"]) if res["failed"] else ""))
+        return 0 if res.get("ok") or res.get("skipped") else 1
+    st = {"enabled": scenes.is_enabled(cfg), "dir": str(scenes.scenes_dir()), "scenes": scenes.list_scenes()}
+    print(json.dumps(st) if a.json else f"scenes: {'on' if st['enabled'] else 'off'} (off by default), "
+          f"{len(st['scenes'])} scene(s) in {st['dir']}")
+    return 0
+
+
+def cmd_monitor(a, cfg):
+    """v2.26 monitoring wall widget packs: Prometheus, HTTP checks, Zabbix (opt-in, off by default)."""
+    action = a.action or "status"
+    if action == "on":
+        config.save_config({"monitor": monitor.set_enabled(cfg, True)["monitor"]})
+        print("monitor: on (install the packs with: omarchy-link monitor install)")
+        return 0
+    if action == "off":
+        config.save_config({"monitor": monitor.set_enabled(cfg, False)["monitor"]})
+        print("monitor: off")
+        return 0
+    if action == "install":
+        res = monitor.install(cfg)
+        if res.get("skipped"):
+            print("monitor: off (off by default; turn on with: omarchy-link monitor on)")
+            return 1
+        print("monitor: installed " + ", ".join(res["installed"]) + "; put one on the TV with: omarchy-link widgets add PACK")
+        return 0
+    if action == "remove":
+        print("monitor: removed " + (", ".join(monitor.remove(cfg)["removed"]) or "nothing"))
+        return 0
+    st = {"enabled": monitor.is_enabled(cfg), "packs": monitor.status()}
+    if a.json:
+        print(json.dumps(st))
+    else:
+        print(f"monitor: {'on' if st['enabled'] else 'off'} (off by default); " +
+              ", ".join(f"{k} {'installed' if v else 'not installed'}" for k, v in st["packs"].items()))
+    return 0
+
+
+def cmd_pc_remote(a, cfg):
+    """v2.26 TV remote controls the PC (mpv IPC, Hyprland dispatch), opt-in with an allowlist."""
+    action = a.action or "status"
+    if action in ("on", "off"):
+        config.save_config({"pc_remote": pc_remote.set_enabled(cfg, action == "on")["pc_remote"]})
+        print(f"pc-remote: {action}")
+        return 0
+    st = {"enabled": pc_remote.is_enabled(cfg), "allow": sorted(pc_remote.allowlist(cfg)),
+          "mpvSocket": pc_remote.mpv_socket(cfg) or None}
+    if a.json:
+        print(json.dumps(st))
+    else:
+        print(f"pc-remote: {'on' if st['enabled'] else 'off'} (off by default); allow: {', '.join(st['allow'])}")
+        print('TV side: "pcRemote": true in omarchytv.json, then Up Up Down on the remote enters PC control')
+    return 0
+
+
+def cmd_presence(a, cfg):
+    """v2.26 phone presence on the LAN (ARP / ping), runs scenes on arrive / leave. Opt-in, off by default."""
+    action = a.action or "status"
+    if action in ("on", "off"):
+        config.save_config({"presence": presence.set_enabled(cfg, action == "on")["presence"]})
+        print(f"presence: {action}")
+        return 0
+    if action == "check":
+        res = presence.check(cfg, _client_or_none(cfg))
+        print(json.dumps(res) if a.json else ("presence: off (off by default)" if res.get("skipped") else
+                                             f"presence: phone {'home' if res['present'] else 'away'}"
+                                             + (f", {res['event']}" if res.get("event") else "")))
+        return 0
+    if action == "watch":
+        if not presence.is_enabled(cfg):
+            print("presence: off (off by default; turn on with: omarchy-link presence on)")
+            return 1
+        presence.watch(cfg, _client_or_none(cfg))
+        return 0
+    pc = cfg.get("presence") if isinstance(cfg.get("presence"), dict) else {}
+    st = {"enabled": presence.is_enabled(cfg), "phone": pc.get("phone", ""), "arrive": pc.get("arrive", ""),
+          "leave": pc.get("leave", "")}
+    print(json.dumps(st) if a.json else f"presence: {'on' if st['enabled'] else 'off'} (off by default)")
+    return 0
+
 def cmd_tv(a, cfg):
     """v2.21 tv logs | tv diagnostics: what a bug report needs (no tokens, no keys)."""
+    if a.what == "release":
+        sub = (a.file or "status").lower()
+        if sub == "on":
+            config.save(release_night.set_enabled(cfg, True))
+            print("release night: on (checks basecamp/omarchy releases politely when online)")
+            return 0
+        if sub == "off":
+            config.save(release_night.set_enabled(cfg, False))
+            print("release night: off")
+            return 0
+        if sub == "check":
+            res = release_night.check_release(_client(cfg) if config.Pairing.load().paired else None, cfg, force=True)
+            if a.json:
+                print(json.dumps(res))
+            elif res.get("skipped"):
+                print(f"release night: skipped ({res['skipped']})")
+            elif res.get("new_release"):
+                print(f"New Omarchy release {res['tag']}!\n{res['notes']}\nRun 'omarchy-link tv release update' or 'omarchy-update' when ready.")
+            else:
+                print(f"Omarchy {res.get('tag', '?')} (already seen)")
+            return 0
+        if sub == "update":
+            ans = input("Run 'omarchy-update' now? [y/N] ").strip().lower()
+            if ans not in ("y", "yes"):
+                print("cancelled (no automatic updates)")
+                return 0
+            res = release_night.run_update(_client(cfg) if config.Pairing.load().paired else None, confirm=True)
+            print(json.dumps(res) if a.json else f"update: {res['tv_state']} (exit {res['returncode']})")
+            return 0 if res.get("ok") else 1
+        st = {"enabled": release_night.is_enabled(cfg), "offline": release_night.is_offline(cfg)}
+        print(json.dumps(st) if a.json else f"release night: {'on' if st['enabled'] else 'off'} (offline={'on' if st['offline'] else 'off'})")
+        return 0
+    if a.what == "config":
+        sub = (a.file or "edit").lower()
+        if sub != "edit":
+            print("omarchy-link tv config edit", file=sys.stderr)
+            return 2
+        try:
+            res = tv_config.edit_tv_config(_client(cfg))
+            if a.json:
+                print(json.dumps(res))
+            elif res.get("changed"):
+                print("TV config validated and reloaded live (pairing tokens and keys preserved)")
+            else:
+                print("no changes")
+            return 0
+        except tv_config.ConfigValidationError as e:
+            print(f"omarchy-link tv config edit: {e.format_error()} (previous config kept)", file=sys.stderr)
+            return 2
+    if a.what == "term":
+        parts = ([a.file] if a.file is not None else []) + list(getattr(a, "extra", None) or [])
+        if parts == ["--bar"]:
+            print(json.dumps(tv_term.waybar_status()))
+            return 0
+        if parts and parts[0] == "--":
+            parts = parts[1:]
+        try:
+            p = config.Pairing.load()
+            tv_name = (p.tv or {}).get("name", "TV") if p.paired else "TV"
+            return tv_term.run_mirrored(_client(cfg), parts, tv_name=tv_name)
+        except ValueError as e:
+            print(f"omarchy-link tv term: {e}", file=sys.stderr)
+            return 2
+    if a.what == "lock-sync":
+        sub = (a.file or "status").lower()
+        if sub == "on":
+            config.save(lock_sync.set_enabled(cfg, True))
+            print("lock-sync: on (TV enters screensaver when PC locks)")
+            return 0
+        if sub == "off":
+            config.save(lock_sync.set_enabled(cfg, False))
+            print("lock-sync: off")
+            return 0
+        if sub == "snippet":
+            print(lock_sync.hypridle_snippet())
+            return 0
+        if sub == "lock":
+            res = lock_sync.on_lock(_client(cfg), cfg)
+            print(json.dumps(res) if a.json else f"lock-sync: {res.get('action') or res.get('skipped')}")
+            return 0
+        if sub == "unlock":
+            res = lock_sync.on_unlock(_client(cfg), cfg)
+            print(json.dumps(res) if a.json else f"lock-sync: {res.get('restored') or res.get('skipped')}")
+            return 0
+        st = {"enabled": lock_sync.is_enabled(cfg)}
+        print(json.dumps(st) if a.json else f"lock-sync: {'on' if st['enabled'] else 'off'} (off by default)")
+        return 0
+    if a.what == "screenshot":
+        parts = ([a.file] if a.file is not None else []) + list(getattr(a, "extra", None) or [])
+        region = "--region" in parts or "-r" in parts
+        files = [x for x in parts if not x.startswith("-")]
+        try:
+            res = tv_screenshot.send_screenshot(_client(cfg), region=region, file_path=files[0] if files else None)
+            if a.json:
+                print(json.dumps(res))
+            else:
+                print(f"screenshot sent to TV ({res['bytes']} bytes)")
+            return 0
+        except tv_screenshot.ScreenshotError as e:
+            print(f"omarchy-link tv screenshot: {e}", file=sys.stderr)
+            return 2
+    if a.what == "type":
+        parts = ([a.file] if a.file is not None else []) + list(getattr(a, "extra", None) or [])
+        submit = "--submit" in parts or "--enter" in parts
+        append = "--append" in parts
+        words = [p for p in parts if p not in ("--submit", "--enter", "--append")]
+        raw = tv_type.read_stdin_line() if words == ["-"] else " ".join(words)
+        try:
+            res = tv_type.send_text(_client(cfg), raw, submit=submit, append=append)
+            if a.json:
+                print(json.dumps(res))
+            else:
+                print(f"typed into TV field ({res.get('via', 'ok')})")
+            return 0
+        except ValueError as e:
+            print(f"omarchy-link tv type: {e}", file=sys.stderr)
+            return 2
+    if a.what == "open":
+        try:
+            url_arg = a.file or (a.extra[0] if getattr(a, "extra", None) else None)
+            res = tv_open.open_on_tv(_client(cfg), url_arg)
+            if a.json:
+                print(json.dumps(res))
+            else:
+                print(f"opened on TV ({res['kind']}): {res['url']}")
+            return 0
+        except tv_open.OpenUrlError as e:
+            print(f"omarchy-link tv open: {e}", file=sys.stderr)
+            return 2
     if a.what == "backup":   # v2.21: the TV's omarchytv.json (settings, layout, themes chosen; no secrets)
         c = _call(cfg, "GET", "/v1/config").get("config", {})
         text = json.dumps(c, indent=2, ensure_ascii=False)
@@ -1889,13 +2133,32 @@ def main(argv=None) -> int:
     s = sub.add_parser("mcp", help="the TV's MCP tools on stdio for AI agents (claude mcp add omarchytv -- omarchy-link mcp)")
     s.add_argument("--scope", choices=["read", "notify", "control"], default="control")
     s.set_defaults(fn=cmd_mcp)
-    s = sub.add_parser("tv", help="tv logs | diagnostics (bug reports) | backup [FILE] | restore FILE | "
-                                  "keepalive [auto|on|off] | home")
-    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home"],
+    s = sub.add_parser("tv", help="tv logs | diagnostics | backup [FILE] | restore FILE | "
+                                  "keepalive [auto|on|off] | home | open [URL]")
+    s.add_argument("what", nargs="?", choices=["logs", "diagnostics", "backup", "restore", "keepalive", "home", "open", "type", "screenshot", "lock-sync", "term", "config", "release"],
                    default="logs")
     s.add_argument("file", nargs="?")
+    s.add_argument("extra", nargs="*")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_tv)
+    s = sub.add_parser("scenes", help="v2.26 scenes as text files (~/.config/omarchy-tv/scenes): on | off | status | list | run NAME (off by default)")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "list", "run"], default="status")
+    s.add_argument("name", nargs="?")
+    s.add_argument("--dry-run", action="store_true", help="show what the scene would do, send nothing")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_scenes)
+    s = sub.add_parser("monitor", help="v2.26 monitoring wall widget packs (Prometheus, HTTP checks, Zabbix): on | off | status | install | remove (off by default)")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "install", "remove"], default="status")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_monitor)
+    s = sub.add_parser("pc-remote", help="v2.26 the TV remote controls the PC (mpv, Hyprland): on | off | status (off by default)")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status"], default="status")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_pc_remote)
+    s = sub.add_parser("presence", help="v2.26 phone presence on the LAN (ARP / ping) runs scenes on arrive / leave: on | off | status | check | watch (off by default)")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status", "check", "watch"], default="status")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_presence)
     s = sub.add_parser("tailscale", help="reach the TV over Tailscale: on | off | status (off by default)")
     s.add_argument("action", nargs="?", choices=["on", "off", "status", "acl"], default="status")
     s.add_argument("--json", action="store_true")

@@ -9,7 +9,10 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.ViewConfiguration;
+import android.os.Bundle;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import java.lang.ref.WeakReference;
 import android.widget.Toast;
 
 /**
@@ -25,6 +28,7 @@ import android.widget.Toast;
 public class KeyMapService extends AccessibilityService {
 
     private static final String TAG = "OmarchyTV";
+    private static volatile WeakReference<KeyMapService> live = new WeakReference<>(null);
     /** After a key goes up: how long to wait for the next press of a multi-press. Real remotes repeat 200-300 ms apart. */
     private static final long MULTI_PRESS_MS = 350;
 
@@ -39,7 +43,7 @@ public class KeyMapService extends AccessibilityService {
         longFired = true;
         count = 0;
         LauncherConfig.KeyBinding[] b = LauncherConfig.get(this).keys.get(activeKey);
-        if (b != null) run(b[LauncherConfig.LONG_PRESS]);
+        if (b != null) run(this, b[LauncherConfig.LONG_PRESS]);
     };
 
     private final Runnable resolve = this::resolveNow;
@@ -81,7 +85,7 @@ public class KeyMapService extends AccessibilityService {
         LauncherConfig.KeyBinding[] b = LauncherConfig.get(this).keys.get(activeKey);
         int n = count;
         reset();
-        if (b != null && n > 0) run(LauncherConfig.keyPressBinding(b, n));
+        if (b != null && n > 0) run(this, LauncherConfig.keyPressBinding(b, n));
     }
 
     /**
@@ -101,29 +105,30 @@ public class KeyMapService extends AccessibilityService {
         longFired = false;
     }
 
-    private void run(LauncherConfig.KeyBinding kb) {
+    /** Runs one binding (also used by HomeOverride for Fire OS partner buttons). */
+    static void run(android.content.Context c, LauncherConfig.KeyBinding kb) {
         if (kb == null) return;
         try {
             switch (kb.type) {
                 case LauncherConfig.KeyBinding.APP: {
-                    PackageManager pm = getPackageManager();
+                    PackageManager pm = c.getPackageManager();
                     Intent i = pm.getLeanbackLaunchIntentForPackage(kb.value);
                     if (i == null) i = pm.getLaunchIntentForPackage(kb.value);
                     if (i == null) throw new ActivityNotFoundException(kb.value);
-                    startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     break;
                 }
                 case LauncherConfig.KeyBinding.INTENT: {
                     Intent i = Intent.parseUri(kb.value, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     try {
-                        startActivity(i);
+                        c.startActivity(i);
                     } catch (ActivityNotFoundException nobody) {
-                        sendBroadcast(i);   // not an activity: maybe a broadcast
+                        c.sendBroadcast(i);   // not an activity: maybe a broadcast
                     }
                     break;
                 }
                 case LauncherConfig.KeyBinding.ACTION:
-                    startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_ACTION, kb.value)
+                    c.startActivity(new Intent(c, MainActivity.class).putExtra(MainActivity.EXTRA_ACTION, kb.value)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     break;
                 default:
@@ -131,12 +136,47 @@ public class KeyMapService extends AccessibilityService {
             }
         } catch (Exception ex) {
             Log.w(TAG, "key binding " + kb.type + " " + kb.value + " failed: " + ex);
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            SafeToast.show(c, R.string.not_available, Toast.LENGTH_SHORT);
+        }
+    }
+
+    @Override
+    protected void onServiceConnected() {
+        super.onServiceConnected();
+        live = new WeakReference<>(this);
+    }
+
+    /** v2.26: injects text into the currently focused input field across TV apps (opt-in AccessibilityService). */
+    static boolean injectText(String text, boolean submit, boolean append) {
+        KeyMapService svc = live.get();
+        if (svc == null || text == null) return false;
+        AccessibilityNodeInfo node = null;
+        try {
+            node = svc.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            if (node == null) return false;
+            CharSequence existing = append ? node.getText() : null;
+            String value = (existing != null && existing.length() > 0) ? (existing.toString() + text) : text;
+            Bundle args = new Bundle();
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value);
+            boolean ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+            if (ok && submit) {
+                // AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER (API 30+) or click/enter fallback
+                node.performAction(0x01020054);
+            }
+            return ok;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "injectText failed: " + e);
+            return false;
+        } finally {
+            if (node != null) {
+                try { node.recycle(); } catch (RuntimeException ignored) {}
+            }
         }
     }
 
     @Override
     public boolean onUnbind(Intent intent) {
+        if (live.get() == this) live = new WeakReference<>(null);
         reset();
         return super.onUnbind(intent);
     }

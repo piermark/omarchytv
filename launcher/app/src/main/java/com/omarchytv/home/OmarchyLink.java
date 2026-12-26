@@ -533,6 +533,18 @@ public final class OmarchyLink implements LinkServer.Host {
         });
     }
 
+    /** v2.26 PC control mode: forward one remote key name to the paired PC(s). Fire and forget. */
+    static void pcRemoteKey(String key) {
+        OmarchyLink r = runtime;
+        if (r == null || !r.live() || key == null) return;
+        bg.execute(() -> {
+            try {
+                r.server.broadcast("pc_remote_key", new JSONObject().put("key", key));
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
     static void shortcut(String command) {
         OmarchyLink r = runtime;
         if (r == null || !r.live()) return;
@@ -1249,6 +1261,18 @@ public final class OmarchyLink implements LinkServer.Host {
     }
 
     @Override
+    public void termUpdate(String title, String text) {
+        TermMirrorActivity.updateFromLink(app, title, text);
+    }
+
+    public void termStop() {
+        TermMirrorActivity.stopFromLink();
+    }
+
+    public JSONObject typeText(String text, boolean submit, boolean append) {
+        return TextInject.inject(text, submit, append);
+    }
+
     public int key(String key) {
         AudioManager am = app.getSystemService(AudioManager.class);
         switch (key) {
@@ -1278,6 +1302,7 @@ public final class OmarchyLink implements LinkServer.Host {
                 return OmarchyRemote.lock() ? 200 : 409;
             case "settings":
                 main.post(() -> {
+                    HomeOverride.pass();
                     try {
                         app.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     } catch (RuntimeException e) {
@@ -1488,7 +1513,7 @@ public final class OmarchyLink implements LinkServer.Host {
             }
             return "deferred";
         }
-        main.post(() -> android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show());
+        main.post(() -> SafeToast.show(app, msg, android.widget.Toast.LENGTH_LONG));
         if (!"info".equals(level) && LauncherConfig.get(app).notifySound) chime("alert".equals(level));
         return "shown";
     }
@@ -1553,7 +1578,7 @@ public final class OmarchyLink implements LinkServer.Host {
         }
         if (n == 0) return;
         if (n > 3) b.insert(0, "+" + (n - 3) + "\n");
-        android.widget.Toast.makeText(c.getApplicationContext(), b.toString(), android.widget.Toast.LENGTH_LONG).show();
+        SafeToast.show(c.getApplicationContext(), b.toString(), android.widget.Toast.LENGTH_LONG);
     }
 
     @Override
@@ -1621,7 +1646,7 @@ public final class OmarchyLink implements LinkServer.Host {
             } catch (RuntimeException e) {
                 Log.w(TAG, "ask: " + e);
             }
-            android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show();   // seen even if the dialog waits for Home
+            SafeToast.show(app, msg, android.widget.Toast.LENGTH_LONG);   // seen even if the dialog waits for Home
         });
         log("question from " + from);
         return null;
@@ -1777,6 +1802,7 @@ public final class OmarchyLink implements LinkServer.Host {
             case "cinemarchy": c = CinemarchyActivity.class; break;
             case "arcade": c = ArcadeActivity.class; break;
             case "office": c = OfficeActivity.class; break;
+            case "screensaver": c = ScreensaverPreviewActivity.class; break;
             case "live":   // v2.22 AI LIVE, and the night's replay
             case "replay": {
                 boolean rp = "replay".equals(target);
@@ -2004,7 +2030,7 @@ public final class OmarchyLink implements LinkServer.Host {
             if (!LauncherConfig.get(app).agentAlert) return;
             String name = data.optString("name", "agent"), what = data.optString("text", "");
             String msg = app.getString(R.string.agent_alert, name.length() > 40 ? name.substring(0, 40) : name, what.length() > 80 ? what.substring(0, 80) : what);
-            main.post(() -> android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show());
+            main.post(() -> SafeToast.show(app, msg, android.widget.Toast.LENGTH_LONG));
             emit(type, data);
             return;
         }

@@ -216,7 +216,7 @@ final class Updater {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception ignored) {
         }
-        Toast.makeText(c, R.string.update_allow_unknown, Toast.LENGTH_LONG).show();
+        SafeToast.show(c, R.string.update_allow_unknown, Toast.LENGTH_LONG);
         return false;
     }
 
@@ -257,7 +257,7 @@ final class Updater {
                 }
             } else if (st != PackageInstaller.STATUS_SUCCESS) {
                 String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-                Toast.makeText(c, c.getString(R.string.update_failed, msg != null ? msg : String.valueOf(st)), Toast.LENGTH_LONG).show();
+                SafeToast.show(c, c.getString(R.string.update_failed, msg != null ? msg : String.valueOf(st)), Toast.LENGTH_LONG);
                 MainActivity.updateFinished(false, msg != null ? msg : String.valueOf(st));
             }
         }

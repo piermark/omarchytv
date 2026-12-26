@@ -1,3 +1,3 @@
 """OmarchyTV PC plugin: the omarchy-tv CLI, the MCP server and the LG/Samsung web bridge."""
 
-VERSION = "2.25.0"
+VERSION = "2.26.0"

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>OmarchyTV 2.11.0-testing (webOS)</title>
+<title>OmarchyTV</title>
 <style>
 @font-face {
   font-family: 'CaskaydiaMono';
@@ -64,7 +64,10 @@ html, body {
 
 #wallpaper-layer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -74,7 +77,10 @@ html, body {
 
 #wallpaper-dim {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: rgba(0, 0, 0, 0);
   pointer-events: none;
   z-index: 1;
@@ -107,7 +113,7 @@ html, body {
   align-items: center;
   justify-content: center;
   padding: 0 11px;
-  font-size: 20px;
+  font-size: calc(20px * var(--ts, 1));
   color: var(--t-fg-dim);
   cursor: pointer;
   position: relative;
@@ -129,11 +135,29 @@ html, body {
   margin-right: 10px;
 }
 
+/* Center a modestly inset underline on the logo without changing its hit area. */
+.bar-btn.logo-btn.focused {
+  border-bottom-color: transparent;
+}
+
+.bar-btn.logo-btn.focused::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 8px;
+  bottom: -3px;
+  height: 3px;
+  color: var(--t-accent);
+  background: var(--t-focus, currentColor);
+  pointer-events: none;
+}
+
 #bar-clock {
   position: absolute;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
-  font-size: 22px;
+  transform: translate(-50%, -50%);
+  font-size: calc(22px * var(--ts, 1));
   color: var(--t-fg-bright);
   letter-spacing: 0.3px;
   white-space: nowrap;
@@ -185,7 +209,7 @@ html, body {
   top: 58px;
   right: 32px;
   padding: 6px 14px;
-  font-size: 17px;
+  font-size: calc(17px * var(--ts, 1));
   color: var(--t-fg-bright);
   background: var(--popup-bg);
   border: 2px solid var(--t-accent);
@@ -235,7 +259,7 @@ html, body {
 
 .box-legend {
   padding: 0 8px;
-  font-size: 19px;
+  font-size: calc(19px * var(--ts, 1));
   line-height: 1;
   color: var(--t-cyan);
   white-space: nowrap;
@@ -260,7 +284,7 @@ html, body {
 }
 
 #term-prompt {
-  font-size: 20px;
+  font-size: calc(20px * var(--ts, 1));
   line-height: 1.3;
   white-space: pre;
 }
@@ -278,7 +302,7 @@ html, body {
 
 #term-logo {
   padding-top: 8px;
-  font-size: 8px;
+  font-size: calc(8px * var(--ts, 1));
   line-height: 1.15;
   color: var(--t-accent);
   white-space: pre;
@@ -287,7 +311,7 @@ html, body {
 
 #term-info {
   padding-top: 10px;
-  font-size: 20px;
+  font-size: calc(20px * var(--ts, 1));
   line-height: 1.32;
   white-space: pre;
 }
@@ -301,13 +325,92 @@ html, body {
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+}
+
+/* 2.20: wider Motorsport column (same 382 / 310 / 230 / 1200 as Android HomeV29).
+   The row starts 16 px after the 32+640 term box and never overlaps it. */
+#widgets-wrap.with-racing {
+  width: 1200px;
+}
+#widgets-wrap.with-racing #race-box {
+  flex: 0 0 382px;
+  width: 382px;
+}
+#widgets-wrap.with-racing #wx-box {
+  flex: 0 0 310px;
+  width: 310px;
+}
+#widgets-wrap.with-racing #pc-box,
+#widgets-wrap.with-racing #ai-box {
+  flex: 0 0 230px;
+  width: 230px;
+}
+
+#widgets-wrap > * + * {
+  margin-top: 12px;
 }
 
 #widgets-row1 {
   display: flex;
-  gap: 16px;
   width: 100%;
+  align-items: stretch;
+}
+
+#widgets-row1 > * + * {
+  margin-left: 16px;
+}
+
+/* Compact in-flow racing cell: one line per series, a short countdown. The body
+   stays in flow so the box is only as tall as its lines and deploys stays below. */
+#race-body {
+  margin: 0;
+  font-size: calc(17px * var(--ts, 1));
+  line-height: 1.3;
+  color: var(--t-fg);
+}
+#race-next {
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#race-next-clock {
+  font-size: calc(24px * var(--ts, 1));
+  font-weight: 700;
+  margin: 2px 0 8px 0;
+  color: var(--t-fg-bright);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.race-head { font-weight: 700; }
+.race-row { display: flex; margin-top: 6px; overflow: hidden; }
+.race-row-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.race-row-when { margin-left: 10px; white-space: nowrap; flex-shrink: 0; }
+#bar-radio {
+  display: none;
+  margin-right: 10px;
+  font-size: calc(15px * var(--ts, 1));
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  cursor: pointer;
+  flex-shrink: 1;
+  min-width: 0;
+  /* max-width is set in layoutRadioBar so the title never covers the clock */
+}
+#bar-race {
+  display: none;
+  margin-right: 10px;
+  font-size: calc(15px * var(--ts, 1));
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
 }
 
 .widget-col {
@@ -318,14 +421,14 @@ html, body {
 }
 
 #wx-temp {
-  font-size: 50px;
+  font-size: calc(50px * var(--ts, 1));
   line-height: 1.08;
   color: var(--t-accent);
   margin-top: 2px;
 }
 
 #wx-line1, #wx-line2 {
-  font-size: 19px;
+  font-size: calc(19px * var(--ts, 1));
   line-height: 1.35;
   color: var(--t-fg);
   white-space: nowrap;
@@ -338,7 +441,7 @@ html, body {
 }
 
 .widget-body-text {
-  font-size: 20px;
+  font-size: calc(20px * var(--ts, 1));
   line-height: 1.38;
   color: var(--t-fg-dim);
   white-space: pre-line;
@@ -363,13 +466,13 @@ html, body {
 }
 
 .win-title {
-  font-size: 30px;
+  font-size: calc(30px * var(--ts, 1));
   font-weight: 700;
   color: var(--t-accent);
 }
 
 .win-hint {
-  font-size: 18px;
+  font-size: calc(18px * var(--ts, 1));
   color: var(--t-fg);
 }
 
@@ -383,7 +486,9 @@ html, body {
 .app-tile {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  /* webOS 22 ships Chrome 87, which has no aspect-ratio. The tile face is
+     position:absolute, so without an explicit height the row collapses to the border. */
+  height: 158px;
   background: var(--t-bg-alt);
   border: 2px solid var(--t-muted);
   display: flex;
@@ -402,9 +507,18 @@ html, body {
   z-index: 5;
 }
 
+.app-tile.moving {
+  transform: scale(1.05) translateY(-10px);
+  border: 4px dashed var(--t-accent);
+  z-index: 6;
+}
+
 .app-tile .tile-banner {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -413,11 +527,36 @@ html, body {
 }
 
 .app-tile .tile-text-only {
-  font-size: 23px;
+  font-size: calc(23px * var(--ts, 1));
   font-weight: 700;
   color: var(--t-fg-bright);
   text-align: center;
   padding: 0 12px;
+}
+
+/* Samsung Tizen: the installed app's own icon; .tile-fallback (generic icon + name) only if it fails to load */
+.app-tile .tile-icon {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.app-tile .tile-fallback {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+.app-tile.icon-failed .tile-icon {
+  display: none;
+}
+
+.app-tile.icon-failed .tile-fallback {
+  display: flex;
+}
+
+.app-tile .tile-fallback .tile-text-only {
+  margin-top: 6px;
 }
 
 /* Workspaces 2, 3, 4, 5 full-screen BoxViews */
@@ -448,9 +587,11 @@ html, body {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 18px;
-  margin-top: 8px;
   overflow-y: auto;
-  padding-right: 4px;
+  /* room for the focused tile's 1.05 scale and border inside the scroll box, which clips;
+     the negative side margins keep the tiles where they were */
+  padding: 8px;
+  margin: 0 -8px;
 }
 
 /* Workspace 4: PC */
@@ -466,7 +607,7 @@ html, body {
   align-items: center;
   justify-content: center;
   padding: 12px 24px;
-  font-size: 22px;
+  font-size: calc(22px * var(--ts, 1));
   color: var(--t-fg-bright);
   background: transparent;
   border: 2px solid var(--t-muted);
@@ -494,7 +635,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   padding: 13px 20px;
-  font-size: 22px;
+  font-size: calc(22px * var(--ts, 1));
   border: 2px solid transparent;
   cursor: pointer;
 }
@@ -523,7 +664,7 @@ html, body {
   left: 50%;
   transform: translateX(-50%);
   padding: 12px 28px;
-  font-size: 22px;
+  font-size: calc(22px * var(--ts, 1));
   color: var(--t-accent);
   background: var(--popup-bg);
   border: 3px solid var(--t-accent);
@@ -534,7 +675,10 @@ html, body {
 /* Modal / Popup system */
 #modal-backdrop {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: rgba(0, 0, 0, 0.55);
   z-index: 100;
   display: none;
@@ -547,26 +691,31 @@ html, body {
 }
 
 #modal-box {
-  width: 760px;
-  max-height: 860px;
+  width: 560px;
+  max-height: 840px;
   background: var(--popup-bg);
-  padding: 26px 30px;
+  border: 2px solid var(--t-accent);
+  padding: 18px;
   display: flex;
   flex-direction: column;
 }
 
 #modal-title {
-  font-size: 24px;
+  font-size: calc(24px * var(--ts, 1));
   font-weight: 700;
   color: var(--t-accent);
+  padding: 8px 12px 16px;
+  border-bottom: 1px solid var(--t-muted);
   margin-bottom: 12px;
 }
 
 #modal-sub {
-  font-size: 18px;
+  font-size: calc(18px * var(--ts, 1));
   color: var(--t-fg-dim);
-  margin-bottom: 14px;
+  margin: 0 12px 14px;
   white-space: pre-line;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
 }
 
 #modal-input-wrap {
@@ -580,7 +729,7 @@ html, body {
   border: 2px solid var(--t-accent);
   color: var(--t-fg-bright);
   font-family: 'CaskaydiaMono', monospace;
-  font-size: 22px;
+  font-size: calc(22px * var(--ts, 1));
   padding: 10px 14px;
   outline: none;
 }
@@ -589,23 +738,44 @@ html, body {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  max-height: 620px;
+  max-height: 600px;
 }
 
+/* The same launcher rows frame settings and submenus, not just the root menu. */
 .modal-item {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 16px;
-  font-size: 21px;
+  min-height: 52px;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  font-size: calc(22px * var(--ts, 1));
   color: var(--t-fg);
   border-left: 4px solid transparent;
   cursor: pointer;
 }
 
+.modal-item .mi-label {
+  flex: 1;
+  min-width: 0;
+  word-wrap: break-word;
+}
+
+.modal-item .mi-icon {
+  display: inline-block;
+  width: 34px;
+  flex-shrink: 0;
+  color: var(--t-accent);
+}
+
 .modal-item .mi-right {
-  color: var(--t-cyan);
-  font-size: 19px;
+  color: var(--t-fg-dim);
+  font-size: calc(18px * var(--ts, 1));
+  margin-left: 18px;
+  max-width: 42%;
+  text-align: right;
+  word-wrap: break-word;
 }
 
 .modal-item.focused {
@@ -617,14 +787,15 @@ html, body {
 /* Toast notification */
 #toast {
   position: absolute;
-  bottom: 44px;
+  /* above the Home dock window (top edge at y=788), so it never covers the tiles */
+  bottom: 304px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--popup-bg);
   border: 2px solid var(--t-accent);
   color: var(--t-fg-bright);
   padding: 12px 26px;
-  font-size: 20px;
+  font-size: calc(20px * var(--ts, 1));
   z-index: 200;
   display: none;
 }
@@ -632,7 +803,10 @@ html, body {
 /* Screensaver Fullscreen Overlay */
 #saver-overlay {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: #000;
   z-index: 300;
   display: none;
@@ -642,16 +816,114 @@ html, body {
   display: block;
 }
 
+/* Keep menu overrides in this sheet for the legacy webOS CSS fallback. */
+#modal-list .modal-item { border-left:0; }
+#modal-list .modal-item.focused { background:var(--t-selection-bg, var(--t-accent)); color:var(--t-selection-fg, var(--t-bg)); }
+#modal-list .focused .mi-right, #modal-list .focused .mi-icon { color:inherit; }
+#modal-hint { padding:14px 12px 4px; color:var(--t-fg-dim); font-size:calc(16px * var(--ts, 1)); border-top:1px solid var(--t-muted); margin-top:10px; }
+#modal-box.wide { width:880px; }
+
 #saver-frame {
   width: 100%;
   height: 100%;
   border: none;
 }
+/* v2.14 Retro CRT plugin: the home shrinks into a CRT set. #crt-overlay sits exactly on the screen area (applyCrt):
+   its huge box-shadow paints the bezel all around, the accent rim and LED follow the active theme. */
+#crt-overlay { position: fixed; z-index: 2147483001; pointer-events: none; display: none; border-radius: 2.2vh;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 38%),
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.28) 2px, rgba(0,0,0,.28) 4px),
+    repeating-linear-gradient(to right, rgba(255,0,0,.06) 0, rgba(255,0,0,.06) 1px, rgba(0,255,0,.045) 1px, rgba(0,255,0,.045) 2px, rgba(0,0,255,.06) 2px, rgba(0,0,255,.06) 3px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,.55) 100%);
+  box-shadow: 0 0 0 .45vh var(--t-accent, #7aa2f7), 0 0 3vh .6vh var(--t-accent, #7aa2f7), 0 0 0 100vmax #0b0b0f,
+    inset 0 0 7vh rgba(0,0,0,.8), inset 0 0 2vh var(--t-accent, #7aa2f7);
+  -webkit-animation: crt-flicker 3.2s infinite; animation: crt-flicker 3.2s infinite; }
+#crt-overlay.on { display: block; }
+#crt-overlay.strong { background:
+    linear-gradient(135deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 40%),
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.42) 2px, rgba(0,0,0,.42) 4px),
+    repeating-linear-gradient(to right, rgba(255,0,0,.09) 0, rgba(255,0,0,.09) 1px, rgba(0,255,0,.07) 1px, rgba(0,255,0,.07) 2px, rgba(0,0,255,.09) 2px, rgba(0,0,255,.09) 3px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(0,0,0,.72) 100%); }
+#crt-badge { position: fixed; z-index: 2147483002; pointer-events: none; display: none; left: 0; right: 0; text-align: center;
+  font: 1.6vh 'CaskaydiaMono Nerd Font', monospace; letter-spacing: .6em; color: var(--t-accent, #7aa2f7); opacity: .85;
+  text-shadow: 0 0 1vh var(--t-accent, #7aa2f7); }
+#crt-badge.on { display: block; }
+#crt-badge i { display: inline-block; width: 1vh; height: 1vh; border-radius: 50%; margin-left: 2vh; vertical-align: middle;
+  background: var(--t-accent, #7aa2f7); box-shadow: 0 0 1.2vh var(--t-accent, #7aa2f7); }
+body.crt-strong #stage { filter: saturate(1.25) contrast(1.08) brightness(1.06); }
+body.crt-strong #stage * { text-shadow: .08em 0 rgba(255,40,40,.35), -.08em 0 rgba(40,160,255,.35); }
+@-webkit-keyframes crt-flicker { 0%, 100% { opacity: 1; } 47% { opacity: .95; } 48% { opacity: 1; } 76% { opacity: .975; } }
+@keyframes crt-flicker { 0%, 100% { opacity: 1; } 47% { opacity: .95; } 48% { opacity: 1; } 76% { opacity: .975; } }
+/* v2.14 liftoff: build/update countdown (liftoff.js) */
+#liftoff { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9000; display: none; background: rgba(0,0,0,.86); font-family: inherit; }
+#liftoff.failed.blink { background: rgba(120,0,0,.55); }
+#liftoff .box { position: absolute; left: 13%; top: 15%; width: 74%; height: 70%; border: 3px solid var(--t-accent, #e68e0d); box-sizing: border-box; }
+#liftoff.failed .box { border-color: var(--t-red, #e06c75); }
+#liftoff.ok .box { border-color: var(--t-green, #98c379); }
+#liftoff .title { position: absolute; left: 32px; top: -18px; padding: 0 10px; background: #000; color: var(--t-accent, #e68e0d); font-size: 26px; white-space: nowrap; }
+#liftoff.failed .title { color: var(--t-red, #e06c75); }
+#liftoff pre { margin: 0; font-family: inherit; }
+#liftoff .rocket { position: absolute; left: 7%; top: 16%; font-size: 40px; line-height: 1.15; color: var(--t-fg, #ddd); transition: transform 3s cubic-bezier(.6,0,1,1); }
+#liftoff.failed .rocket { color: var(--t-red, #e06c75); }
+#liftoff.ok .rocket { transform: translateY(-900px); }
+#liftoff .flame { color: var(--t-accent, #e68e0d); }
+#liftoff.ok .flame { color: var(--t-yellow, #e5c07b); }
+#liftoff .right { position: absolute; left: 38%; top: 14%; right: 4%; }
+#liftoff .clock { font-size: 120px; font-weight: bold; color: var(--t-accent, #e68e0d); line-height: 1.1; }
+#liftoff .clock.dim { opacity: .35; }
+#liftoff.ok .clock { color: var(--t-green, #98c379); }
+#liftoff.failed .clock { color: var(--t-red, #e06c75); }
+#liftoff .stage, #liftoff .bar, #liftoff .plus { font-size: 34px; color: var(--t-fg, #ddd); margin-top: 18px; white-space: nowrap; }
+#liftoff .bar { color: var(--t-accent, #e68e0d); }
+#liftoff .plus { font-size: 28px; opacity: .6; }
+#liftoff .tail { position: absolute; left: 7%; right: 4%; bottom: 14%; font-size: 26px; color: var(--t-fg, #ddd); white-space: pre; overflow: hidden; }
+#liftoff .hint { position: absolute; right: 24px; bottom: 14px; font-size: 22px; opacity: .55; color: var(--t-fg, #ddd); }
+</style>
+<style>
+/* v2.13: official YouTube embed overlay + companion idle bob */
+#yt-embed{display:none;position:fixed;inset:0;z-index:90;background:#000;}
+#yt-embed.open{display:block;}
+#yt-embed iframe{position:absolute;left:0;top:0;width:100%;height:86%;border:0;}
+#yt-embed-rail{position:absolute;left:0;right:0;bottom:44px;text-align:center;}
+.yt-chip{display:inline-block;margin:0 6px;padding:6px 14px;border:1px solid var(--t-accent2);color:var(--t-fg);font-size:calc(16px * var(--ts, 1));}
+.yt-chip.focused{background:var(--t-accent);color:var(--t-bg);}
+.yt-note{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:var(--t-fg);opacity:.6;font-size:calc(14px * var(--ts, 1));}
+@keyframes gbBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#grokbot-companion.gb-live{animation:gbBob 4.2s ease-in-out infinite;}
+#grokbot-companion.gb-sleep{animation:gbBob 7s ease-in-out infinite;opacity:.8;}
+.gb-mark{position:relative;display:inline-block;line-height:0;flex-shrink:0;}
+.gb-avatar{display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45));}
+.gb-unread{position:absolute;right:0;top:0;width:12px;height:12px;border-radius:6px;background:#FF263C;border:2px solid var(--t-bg);}
+#grokbot-sub{max-width:420px;}
+/* Grok Bot · Omarchy TUI: Omarchy/Hyprland-style box, btop legend cut into the top border */
+.tui-win{position:relative;border:2px solid var(--t-accent);margin:14px 0 6px;padding:18px 14px 10px;font-family:'CaskaydiaMono',monospace;background:var(--t-bg);}
+.tui-legend{position:absolute;top:-0.8em;left:18px;padding:0 8px;background:var(--t-bg);color:var(--t-accent);font-weight:700;font-size:calc(16px * var(--ts, 1));}
+.tui-log{max-height:340px;overflow:hidden;text-align:left;font-size:calc(16px * var(--ts, 1));line-height:1.45;}
+.tui-line{white-space:pre-wrap;word-break:break-word;color:var(--t-fg);}
+.tui-me{color:var(--t-accent2);}
+.tui-dim{opacity:.7;}
+.tui-ok{color:var(--t-accent);}
+.tui-err{color:#ff5f5f;}
+.tui-bot{color:var(--t-fg-bright);}
+#grokbot-sub.gb-bubble{color:var(--t-fg);opacity:1;}
+/* 2.13.8 refresh: only the moving avatar, no frame; a thin ring only while focused */
+#grokbot-companion.box{background:transparent;border:none;padding:0;}
+#grokbot-companion.box.focused{outline:2px solid var(--t-accent);outline-offset:6px;border-radius:12px;}
+#grokbot-sub{text-shadow:0 1px 3px rgba(0,0,0,.9);}
+#grokbot-sub:empty{display:none;}
+.gb-msg{margin:2px 0 6px;padding:4px 10px;border-left:3px solid var(--t-accent2);white-space:pre-wrap;text-align:left;}
+.gb-msg.gb-me{border-left-color:var(--t-fg);opacity:.75;}
+.gb-credit{opacity:.55;font-size:calc(13px * var(--ts, 1));margin-top:6px;}
+.extra-focused{outline:3px solid var(--t-accent);outline-offset:4px;box-shadow:0 0 18px var(--t-accent);}
+#grokbot-eyes{display:flex;align-items:center;gap:10px;}
+.gb-orb{display:block;flex-shrink:0;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45));}
 </style>
 </head>
 <body>
 <div id="stage">
   <div id="wallpaper-layer"></div>
+  <video id="wallpaper-video" muted playsinline style="position:absolute;top:0;left:0;width:1920px;height:1080px;object-fit:cover;z-index:0;display:none;pointer-events:none;"></video>
   <div id="wallpaper-dim"></div>
 
   <!-- Top Waybar -->
@@ -672,8 +944,31 @@ html, body {
     <div id="bar-clock">sat 24 oct  7:06 PM</div>
 
     <div id="bar-right">
+      <div id="bar-radio" title="Radiomarchy (R)"></div>
+      <div id="bar-race"></div>
+      <!-- SpaceX TV Top-Bar Countdown Pill (Sighmon MIT plugin) -->
+      <div id="spacex-pill" style="display:inline-flex;align-items:center;padding:4px 12px;margin-right:10px;border:1px solid var(--t-accent);background:var(--t-bg-alt);color:var(--t-accent);font-size:calc(15px * var(--ts, 1));font-weight:700;cursor:pointer;" title="SpaceX TV (Sighmon)">🚀 Starship · T-02:14:00</div>
+      <!-- Cinemarchy Hub -->
+      <div class="bar-icon-btn" data-bar-idx="6" data-action="cinemarchy" title="Cinemarchy Hub (C)">
+        <svg viewBox="0 0 24 24">
+          <rect x="2" y="4" width="20" height="16"/>
+          <line x1="6" y1="4" x2="6" y2="20"/>
+          <line x1="18" y1="4" x2="18" y2="20"/>
+          <polygon points="10 9 15 12 10 15 10 9"/>
+        </svg>
+      </div>
+      <!-- OmarchyTV Arcade (v2.14): next to Cinemarchy -->
+      <div class="bar-icon-btn" data-bar-idx="7" data-action="arcade" title="OmarchyTV Arcade">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="7" width="18" height="11"/>
+          <line x1="7" y1="10" x2="7" y2="15"/>
+          <line x1="4.5" y1="12.5" x2="9.5" y2="12.5"/>
+          <circle cx="16" cy="11.5" r="1.1"/>
+          <circle cx="18.5" cy="14.5" r="1.1"/>
+        </svg>
+      </div>
       <!-- Wi-Fi -->
-      <div class="bar-icon-btn" data-bar-idx="6" data-action="wifi">
+      <div class="bar-icon-btn" data-bar-idx="8" data-action="wifi">
         <svg viewBox="0 0 24 24">
           <path d="M2 8.5a15 15 0 0 1 20 0"/>
           <path d="M5.5 12.5a10 10 0 0 1 13 0"/>
@@ -682,13 +977,13 @@ html, body {
         </svg>
       </div>
       <!-- Bluetooth -->
-      <div class="bar-icon-btn" data-bar-idx="7" data-action="bt">
+      <div class="bar-icon-btn" data-bar-idx="9" data-action="bt">
         <svg viewBox="0 0 24 24">
           <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/>
         </svg>
       </div>
       <!-- Audio / Volume -->
-      <div class="bar-icon-btn" data-bar-idx="8" data-action="vol">
+      <div class="bar-icon-btn" data-bar-idx="10" data-action="vol">
         <svg viewBox="0 0 24 24">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
           <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
@@ -696,14 +991,14 @@ html, body {
         </svg>
       </div>
       <!-- Inputs (TV / HDMI) -->
-      <div class="bar-icon-btn" data-bar-idx="9" data-action="inputs">
+      <div class="bar-icon-btn" data-bar-idx="11" data-action="inputs">
         <svg viewBox="0 0 24 24">
           <path d="M4 7h16l-2 10H6L4 7z"/>
           <line x1="8" y1="11" x2="16" y2="11"/>
         </svg>
       </div>
       <!-- Screensaver -->
-      <div class="bar-icon-btn" data-bar-idx="10" data-action="saver">
+      <div class="bar-icon-btn" data-bar-idx="12" data-action="saver">
         <svg viewBox="0 0 24 24">
           <rect x="2" y="3" width="20" height="14"/>
           <line x1="8" y1="21" x2="16" y2="21"/>
@@ -726,6 +1021,15 @@ html, body {
     <!-- Top-Right Widgets -->
     <div id="widgets-wrap">
       <div id="widgets-row1">
+        <!-- racing (Grant Charge, #123): left of weather, like Android -->
+        <div id="race-box" class="box has-legend widget-col" style="display:none">
+          <div class="box-top-line">
+            <span class="box-top-left"></span>
+            <span class="box-legend" id="legend-race">racing</span>
+            <span class="box-top-right"></span>
+          </div>
+          <div id="race-body"></div>
+        </div>
         <!-- Weather -->
         <div id="wx-box" class="box has-legend widget-col">
           <div class="box-top-line">
@@ -757,6 +1061,16 @@ html, body {
           </div>
           <div id="ai-body" class="widget-body-text">pc not connected</div>
         </div>
+
+        <!-- 2.15 (#131) Developer Mode countdown (unrooted LG, off by default) -->
+        <div id="devmode-box" class="box has-legend widget-col" style="display:none;">
+          <div class="box-top-line">
+            <span class="box-top-left"></span>
+            <span class="box-legend">dev mode</span>
+            <span class="box-top-right"></span>
+          </div>
+          <div id="devmode-body" class="widget-body-text">—</div>
+        </div>
       </div>
 
       <!-- Deploys Row (optional) -->
@@ -777,6 +1091,12 @@ html, body {
         <div class="win-hint" id="dock-hint">OK watch TV · ▲ bar · long OK: Walker</div>
       </div>
       <div id="dock-strip"></div>
+    </div>
+
+    <!-- Omarchy Agent Desktop, formerly Grok Bot Desktop Companion (@tcballard MIT plugin) -->
+    <div id="grokbot-companion" class="box" style="position:absolute;right:48px;bottom:340px;cursor:pointer;z-index:15;" title="Omarchy Agent Desktop (@tcballard)">
+      <div id="grokbot-eyes" style="font-size:calc(18px * var(--ts, 1));font-weight:700;color:var(--t-accent2);">Grok Bot</div>
+      <div id="grokbot-sub" style="font-size:calc(14px * var(--ts, 1));color:var(--t-fg);margin-top:3px;">Blue · chat</div>
     </div>
   </div>
 
@@ -817,12 +1137,12 @@ html, body {
     </div>
     <div id="ws4-content">
       <div class="win-title" id="ws4-heading">Connect Omarchy Linux</div>
-      <div id="ws4-desc" style="font-size:20px;color:var(--t-fg);line-height:1.45;">Pair the PC to see its status, AI credits and deploys here.</div>
+      <div id="ws4-desc" style="font-size:calc(20px * var(--ts, 1));color:var(--t-fg);line-height:1.45;">Pair the PC to see its status, AI credits and deploys here.</div>
       <div style="display:flex;gap:16px;margin-top:8px;">
         <div class="ws4-btn" id="ws4-pair-btn" data-ws4-idx="0">[ pair ]</div>
         <div class="ws4-btn" id="ws4-demo-btn" data-ws4-idx="1">[ simulate connected PC ]</div>
       </div>
-      <div id="ws4-live-details" style="margin-top:18px;font-size:20px;line-height:1.5;white-space:pre-line;color:var(--t-fg);"></div>
+      <div id="ws4-live-details" style="margin-top:18px;font-size:calc(20px * var(--ts, 1));line-height:1.5;white-space:pre-line;color:var(--t-fg);"></div>
     </div>
   </div>
 
@@ -846,7 +1166,8 @@ html, body {
       <div id="modal-input-wrap">
         <input id="modal-input" type="text" autocomplete="off" spellcheck="false" />
       </div>
-      <div id="modal-list"></div>
+      <div id="modal-list" role="listbox" aria-label="Menu"></div>
+      <div id="modal-hint">↑↓ select   OK open   Back close</div>
     </div>
   </div>
 
@@ -859,7 +1180,58 @@ html, body {
   </div>
 </div>
 
+<script src="vidaa-shim.js"></script>
+<script src="compat.js"></script>
+<script src="hooks.js"></script>
+<script src="lights.js"></script>
+<script src="wploop.js"></script>
+  <script src="arrange.js"></script>
 <script src="data.js"></script>
+<script src="dhh.js"></script>
+<script src="geo.js"></script>
+<script src="vendor/grokbot/grokbot-avatar.js"></script>
+<script src="companion.js"></script>
+<script src="grokdirect.js"></script>
+<script src="tvapps.js"></script>
+<script src="tui.js"></script>
+<script src="boot-sound.js"></script>
+<script src="boot.js"></script>
+<script src="liftoff.js"></script>
+<script src="devmode.js"></script>
+<script src="wallpapers-1080/index.js"></script>
+<script src="vendor/qrcode/qrcode.js"></script>
+<script src="qr.js"></script>
+<script src="living.js"></script>
+<script src="cinemarchy.js"></script>
+<script src="fractals.js"></script>
+<script src="fractal-slides.js"></script>
+<script src="radio.js"></script>
+<script src="office.js"></script>
+<script src="games/arcade.js"></script>
+<script src="games/sfx.js"></script>
+<script src="games/i18n.js"></script>
+<script src="games/vhold.js"></script>
+<script src="games/ricewars.js"></script>
+<script src="games/forkbomb.js"></script>
+<script src="games/tilt.js"></script>
+<script src="games/hyprmaze.js"></script>
+<script src="games/pipeduel.js"></script>
+<script src="games/omaslot.js"></script>
+<script src="games/panepong.js"></script>
+<script src="games/lastwindow.js"></script>
+<script src="vendor/omafire/fire.js"></script>
+<script src="vendor/omafire/sound.js"></script>
+<script src="vendor/omafire/night.js"></script>
+<script src="vendor/omafire/omafire-audio.js"></script>
+<script src="vendor/omafire/omafire-art.js"></script>
+<script src="vendor/omafire/omafire-wall.js"></script>
+<script src="lang.js"></script>
+<script src="i18n.js"></script>
+<script src="iphone-remote.js"></script>
+<script src="racing.js"></script>
+<script src="inbox.js"></script>
+<script src="homegrid.js"></script>
+<script src="ailive.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

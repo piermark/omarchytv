@@ -364,7 +364,7 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
 
     private void pcOpen(String path) {
         if (!OmarchyLink.hasPc()) {
-            Toast.makeText(this, R.string.cine_pc_need, Toast.LENGTH_SHORT).show();
+            SafeToast.show(this, R.string.cine_pc_need, Toast.LENGTH_SHORT);
             return;
         }
         pcPath = path;
@@ -685,7 +685,7 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
 
     private void addToQueue(MediaEntry e) {
         if (e == null || e.url == null || e.url.isEmpty() || e.kind.startsWith("iptv_") || e.kind.startsWith("queue_")) {
-            Toast.makeText(this, R.string.cine_queue_hint, Toast.LENGTH_SHORT).show();
+            SafeToast.show(this, R.string.cine_queue_hint, Toast.LENGTH_SHORT);
             return;
         }
         LauncherConfig.update(this, j -> {
@@ -697,7 +697,7 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
             q.put(new JSONObject().put("title", e.title).put("subtitle", e.subtitle)
                     .put("url", e.url).put("live", e.live).put("pos", e.resumeSec));
         });
-        Toast.makeText(this, getString(R.string.cine_queued) + ": " + e.title, Toast.LENGTH_SHORT).show();
+        SafeToast.show(this, getString(R.string.cine_queued) + ": " + e.title, Toast.LENGTH_SHORT);
     }
 
     private List<MediaEntry> queueEntries(JSONObject cine) {
@@ -821,7 +821,7 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String u = in.getText().toString().trim();
                     if (!u.isEmpty() && !com.omarchytv.home.iptv.IptvStore.validUrl(u)) {
-                        Toast.makeText(this, R.string.amb_bad_ip, Toast.LENGTH_SHORT).show();
+                        SafeToast.show(this, R.string.amb_bad_ip, Toast.LENGTH_SHORT);
                         return;
                     }
                     LauncherConfig.update(this, j -> {
@@ -879,10 +879,10 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
         if ("pc_dir".equals(e.kind)) { pcOpen(e.url); return; }
         if ("pc_up".equals(e.kind)) { pcUp(); return; }
         if ("pc_file".equals(e.kind)) {   // the PC streams it once, to this TV only, like omarchy-tv send
-            if (!OmarchyLink.hasPc()) { Toast.makeText(this, R.string.cine_pc_need, Toast.LENGTH_SHORT).show(); return; }
+            if (!OmarchyLink.hasPc()) { SafeToast.show(this, R.string.cine_pc_need, Toast.LENGTH_SHORT); return; }
             AmbilightController.restoreFollowVideo(this);
             OmarchyLink.mediaPlay(e.url, 0);
-            Toast.makeText(this, R.string.cine_pc_opening, Toast.LENGTH_SHORT).show();
+            SafeToast.show(this, R.string.cine_pc_opening, Toast.LENGTH_SHORT);
             return;
         }
         if ("iptv_add".equals(e.kind)) { promptIptvUrl(false); return; }
@@ -925,7 +925,7 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
         AmbilightController.restoreFollowVideo(this);
         if ("handoff_to_pc".equals(e.kind)) {
             OmarchyLink.handoffToPc(e.title, e.url, e.resumeSec);
-            Toast.makeText(this, "Sent mpv handoff to paired Omarchy PC", Toast.LENGTH_SHORT).show();
+            SafeToast.show(this, "Sent mpv handoff to paired Omarchy PC", Toast.LENGTH_SHORT);
             return;
         }
         if ("livetv_sys".equals(e.kind)) {
@@ -935,7 +935,7 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
                 startActivity(tvIntent);
                 return;
             } catch (Exception ignored) {
-                Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+                SafeToast.show(this, R.string.not_available, Toast.LENGTH_SHORT);
                 return;
             }
         }
@@ -983,15 +983,15 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
         } else if (lower.startsWith("handoff")) {
             if (selectedEntry != null) {
                 OmarchyLink.handoffToPc(selectedEntry.title, selectedEntry.url, selectedEntry.resumeSec);
-                Toast.makeText(this, "Handoff to PC mpv: " + selectedEntry.title, Toast.LENGTH_SHORT).show();
+                SafeToast.show(this, "Handoff to PC mpv: " + selectedEntry.title, Toast.LENGTH_SHORT);
             }
         } else if (lower.equals("pause") || lower.equals("resume") || lower.equals("toggle")) {
             if (CastRouter.togglePause(this)) {
-                Toast.makeText(this, "Toggled TV playback", Toast.LENGTH_SHORT).show();
+                SafeToast.show(this, "Toggled TV playback", Toast.LENGTH_SHORT);
             } else if (OmarchyLink.mpvControl("pause")) {
-                Toast.makeText(this, "Sent mpv pause/resume to paired PC", Toast.LENGTH_SHORT).show();
+                SafeToast.show(this, "Sent mpv pause/resume to paired PC", Toast.LENGTH_SHORT);
             } else {
-                Toast.makeText(this, "No active TV stream or paired PC", Toast.LENGTH_SHORT).show();
+                SafeToast.show(this, "No active TV stream or paired PC", Toast.LENGTH_SHORT);
             }
         } else if (lower.equals("queue") || lower.startsWith("queue ")) {
             if (lower.equals("queue clear")) {
@@ -1008,8 +1008,8 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
         } else if (lower.equals("embed") || lower.equals("embed on") || lower.equals("embed off")) {
             boolean on = lower.equals("embed") ? !embedPlayerOn() : lower.endsWith("on");
             setEmbedPlayer(this, on);
-            Toast.makeText(this, on ? "@dhh37: play inside Cinemarchy (official YouTube embed)"
-                    : "@dhh37: open in the YouTube app", Toast.LENGTH_SHORT).show();
+            SafeToast.show(this, on ? "@dhh37: play inside Cinemarchy (official YouTube embed)"
+                    : "@dhh37: open in the YouTube app", Toast.LENGTH_SHORT);
             if (activeSource == SRC_DHH) selectSource(SRC_DHH, false);
         } else if (lower.equals("tutorial")) {
             showTutorial = !showTutorial;
@@ -1264,14 +1264,14 @@ public final class CinemarchyActivity extends Activity implements OmarchyLink.Li
                 case KeyEvent.KEYCODE_F:
                     if (selectedEntry != null && "iptv_channel".equals(selectedEntry.kind)) {
                         boolean on = com.omarchytv.home.iptv.IptvStore.toggleFavorite(this, selectedEntry.url);
-                        Toast.makeText(this, getString(on ? R.string.cine_fav_added : R.string.cine_fav_removed) + ": " + selectedEntry.title, Toast.LENGTH_SHORT).show();
+                        SafeToast.show(this, getString(on ? R.string.cine_fav_added : R.string.cine_fav_removed) + ": " + selectedEntry.title, Toast.LENGTH_SHORT);
                         selectSource(SRC_IPTV, false);
                     }
                     return true;
                 case KeyEvent.KEYCODE_H:
                     if (selectedEntry != null) {
                         OmarchyLink.handoffToPc(selectedEntry.title, selectedEntry.url, selectedEntry.resumeSec);
-                        Toast.makeText(this, "Handoff to PC mpv: " + selectedEntry.title, Toast.LENGTH_SHORT).show();
+                        SafeToast.show(this, "Handoff to PC mpv: " + selectedEntry.title, Toast.LENGTH_SHORT);
                     }
                     return true;
                 case KeyEvent.KEYCODE_S:

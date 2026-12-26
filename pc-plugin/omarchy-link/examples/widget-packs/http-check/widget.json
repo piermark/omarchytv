@@ -1,0 +1,35 @@
+{
+  "title": "Home servers",
+  "icon": "▣",
+  "size": [
+    4,
+    2
+  ],
+  "refreshMin": 5,
+  "sources": {
+    "h": {
+      "type": "pack",
+      "name": "http-check",
+      "args": {
+        "targets": "nas=http://nas.example.lan:5000, router=http://192.0.2.1"
+      }
+    }
+  },
+  "view": {
+    "type": "lines",
+    "rows": [
+      {
+        "label": "Up",
+        "value": "{h.up} / {h.total}"
+      },
+      {
+        "label": "Down",
+        "value": "{h.down}"
+      },
+      {
+        "label": "Servers",
+        "value": "{h.summary}"
+      }
+    ]
+  }
+}

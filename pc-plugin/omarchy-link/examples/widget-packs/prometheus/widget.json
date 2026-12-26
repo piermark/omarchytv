@@ -1,0 +1,36 @@
+{
+  "title": "Prometheus",
+  "icon": "◉",
+  "size": [
+    4,
+    2
+  ],
+  "refreshMin": 5,
+  "sources": {
+    "p": {
+      "type": "pack",
+      "name": "prometheus",
+      "args": {
+        "url": "http://prometheus.example.lan:9090",
+        "queries": "up=count(up == 1), down=count(up == 0)"
+      }
+    }
+  },
+  "view": {
+    "type": "lines",
+    "rows": [
+      {
+        "label": "{p.q1_label}",
+        "value": "{p.q1}"
+      },
+      {
+        "label": "{p.q2_label}",
+        "value": "{p.q2}"
+      },
+      {
+        "label": "Status",
+        "value": "{p.status}"
+      }
+    ]
+  }
+}
