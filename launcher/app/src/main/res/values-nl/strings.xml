@@ -615,6 +615,8 @@
     <string name="ss_pulse_scene">Pulse-scène</string>
     <string name="ss_restore_previous">Vorige schermbeveiliging</string>
     <string name="agent_alert_row">Meldingen van AI-agents tijdens het kijken</string>
+    <string name="agent_notice_row">Melding op Home als een agent klaar is of invoer nodig heeft</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Welke agentberichten</string>
     <string name="agent_alert_min_all">alle</string>
     <string name="agent_alert_min_warn">waarschuwingen en alarmen</string>

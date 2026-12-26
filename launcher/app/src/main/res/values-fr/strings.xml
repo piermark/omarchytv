@@ -615,6 +615,8 @@
     <string name="ss_pulse_scene">Scène de Pulse</string>
     <string name="ss_restore_previous">Économiseur précédent</string>
     <string name="agent_alert_row">Alertes des agents IA pendant que tu regardes</string>
+    <string name="agent_notice_row">Avis sur l\'accueil quand un agent termine ou demande une saisie</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Messages des agents affichés</string>
     <string name="agent_alert_min_all">tous</string>
     <string name="agent_alert_min_warn">avertissements et alertes</string>

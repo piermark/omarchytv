@@ -339,6 +339,8 @@ final class LauncherConfig {
     final String dataSig;
     /** Unix seconds of the last PUT /v1/agents (link.agentsAt), 0 = this TV never saw the agent monitor. */
     final long agentsAt;
+    /** Opt-in (default off): a short Home toast when an agent finishes, fails or starts needing input. Top-level "agentNotice". */
+    final boolean agentNotice;
 
     /** "> tv" section with the single Live TV tile (omarchytv.json "tv": {"enabled": true}). */
     final boolean tvEnabled;
@@ -792,6 +794,7 @@ final class LauncherConfig {
         restSig = sig.toString();
         JSONObject lk2 = j != null ? j.optJSONObject("link") : null;
         agentsAt = lk2 != null ? lk2.optLong("agentsAt", 0) : 0;
+        agentNotice = j != null && j.optBoolean("agentNotice", false);
         StringBuilder ds = new StringBuilder();
         if (j != null) ds.append(j.opt("ai")).append('\u0001').append(j.opt("aiAt")).append('\u0001').append(j.opt("aiSources")).append('\u0001');
         if (lk2 != null) {

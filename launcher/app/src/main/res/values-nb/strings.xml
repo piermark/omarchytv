@@ -615,6 +615,8 @@
     <string name="ss_pulse_scene">Pulse-scene</string>
     <string name="ss_restore_previous">Forrige skjermsparer</string>
     <string name="agent_alert_row">Varsler fra AI-agenter mens du ser på</string>
+    <string name="agent_notice_row">Varsel på Home når en agent er ferdig eller trenger input</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Hvilke agentmeldinger</string>
     <string name="agent_alert_min_all">alle</string>
     <string name="agent_alert_min_warn">varsler og alarmer</string>

@@ -615,6 +615,8 @@
     <string name="ss_pulse_scene">Pulse jelenet</string>
     <string name="ss_restore_previous">Előző képernyővédő</string>
     <string name="agent_alert_row">MI-ügynökök értesítései tévézés közben</string>
+    <string name="agent_notice_row">Értesítés a kezdőlapon, ha egy ügynök végzett vagy bemenetet kér</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Mely ügynöküzenetek</string>
     <string name="agent_alert_min_all">mind</string>
     <string name="agent_alert_min_warn">figyelmeztetések és riasztások</string>

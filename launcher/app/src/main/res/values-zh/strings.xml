@@ -615,6 +615,8 @@
     <string name="ss_pulse_scene">Pulse 场景</string>
     <string name="ss_restore_previous">之前的屏保</string>
     <string name="agent_alert_row">观看时的 AI 代理提醒</string>
+    <string name="agent_notice_row">代理完成或需要输入时在主屏幕提示</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">显示哪些代理消息</string>
     <string name="agent_alert_min_all">全部</string>
     <string name="agent_alert_min_warn">警告和警报</string>

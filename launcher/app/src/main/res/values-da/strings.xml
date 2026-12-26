@@ -615,6 +615,8 @@
     <string name="ss_pulse_scene">Pulse-scene</string>
     <string name="ss_restore_previous">Forrige pauseskærm</string>
     <string name="agent_alert_row">AI-agentbeskeder mens du ser TV</string>
+    <string name="agent_notice_row">Besked på Home, når en agent er færdig eller skal bruge input</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Hvilke agentbeskeder</string>
     <string name="agent_alert_min_all">alle</string>
     <string name="agent_alert_min_warn">advarsler og alarmer</string>
