@@ -694,4 +694,21 @@
     <string name="wrapped_end">今年もありがとう。写真を撮ってシェアしよう！</string>
     <string name="wrapped_share">OmarchyTV で過ごした私の %1$d 年</string>
     <string name="wrapped_scan">スキャンして X に投稿</string>
+    <string name="cast_sub_title">字幕</string>
+    <string name="cast_sub_color">文字色</string>
+    <string name="cast_sub_background">背景</string>
+    <string name="cast_sub_opacity">不透明度</string>
+    <string name="cast_sub_position">位置</string>
+    <string name="cast_sub_white">白</string>
+    <string name="cast_sub_yellow">黄</string>
+    <string name="cast_sub_cyan">シアン</string>
+    <string name="cast_sub_green">緑</string>
+    <string name="cast_sub_black">黒</string>
+    <string name="cast_sub_navy">紺</string>
+    <string name="cast_sub_bottom">下</string>
+    <string name="cast_sub_center">中央</string>
+    <string name="cast_sub_top">上</string>
+    <string name="cast_sub_reset">初期設定に戻す</string>
+    <string name="cast_sub_keys">OK  保存  ·  戻る  キャンセル</string>
+    <string name="cast_sub_preview">字幕のプレビュー</string>
 </resources>

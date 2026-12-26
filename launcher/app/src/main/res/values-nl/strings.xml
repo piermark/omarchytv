@@ -694,4 +694,21 @@
     <string name="wrapped_end">Bedankt voor dit jaar. Maak een foto en deel hem!</string>
     <string name="wrapped_share">Mijn %1$d op OmarchyTV</string>
     <string name="wrapped_scan">Scan om het op X te posten</string>
+    <string name="cast_sub_title">Ondertiteling</string>
+    <string name="cast_sub_color">Tekstkleur</string>
+    <string name="cast_sub_background">Achtergrond</string>
+    <string name="cast_sub_opacity">Dekking</string>
+    <string name="cast_sub_position">Positie</string>
+    <string name="cast_sub_white">Wit</string>
+    <string name="cast_sub_yellow">Geel</string>
+    <string name="cast_sub_cyan">Cyaan</string>
+    <string name="cast_sub_green">Groen</string>
+    <string name="cast_sub_black">Zwart</string>
+    <string name="cast_sub_navy">Marineblauw</string>
+    <string name="cast_sub_bottom">Onder</string>
+    <string name="cast_sub_center">Midden</string>
+    <string name="cast_sub_top">Boven</string>
+    <string name="cast_sub_reset">Standaardwaarden herstellen</string>
+    <string name="cast_sub_keys">OK  Opslaan  ·  Terug  Annuleren</string>
+    <string name="cast_sub_preview">Voorbeeld van ondertiteling</string>
 </resources>

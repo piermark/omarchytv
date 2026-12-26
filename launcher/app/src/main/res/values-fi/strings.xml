@@ -694,4 +694,21 @@
     <string name="wrapped_end">Kiitos tästä vuodesta. Ota kuva ja jaa se!</string>
     <string name="wrapped_share">Minun vuoteni %1$d OmarchyTV:ssä</string>
     <string name="wrapped_scan">Skannaa ja julkaise X:ssä</string>
+    <string name="cast_sub_title">Tekstitys</string>
+    <string name="cast_sub_color">Tekstin väri</string>
+    <string name="cast_sub_background">Tausta</string>
+    <string name="cast_sub_opacity">Peittävyys</string>
+    <string name="cast_sub_position">Sijainti</string>
+    <string name="cast_sub_white">Valkoinen</string>
+    <string name="cast_sub_yellow">Keltainen</string>
+    <string name="cast_sub_cyan">Syaani</string>
+    <string name="cast_sub_green">Vihreä</string>
+    <string name="cast_sub_black">Musta</string>
+    <string name="cast_sub_navy">Tummansininen</string>
+    <string name="cast_sub_bottom">Alhaalla</string>
+    <string name="cast_sub_center">Keskellä</string>
+    <string name="cast_sub_top">Ylhäällä</string>
+    <string name="cast_sub_reset">Palauta oletukset</string>
+    <string name="cast_sub_keys">OK  Tallenna  ·  Takaisin  Peruuta</string>
+    <string name="cast_sub_preview">Tekstityksen esikatselu</string>
 </resources>

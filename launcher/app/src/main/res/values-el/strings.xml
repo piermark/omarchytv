@@ -694,4 +694,21 @@
     <string name="wrapped_end">Ευχαριστούμε για τη χρονιά. Τράβηξε μια φωτογραφία και μοιράσου την!</string>
     <string name="wrapped_share">Το %1$d μου στο OmarchyTV</string>
     <string name="wrapped_scan">Σάρωσε για να το δημοσιεύσεις στο X</string>
+    <string name="cast_sub_title">Υπότιτλοι</string>
+    <string name="cast_sub_color">Χρώμα κειμένου</string>
+    <string name="cast_sub_background">Φόντο</string>
+    <string name="cast_sub_opacity">Αδιαφάνεια</string>
+    <string name="cast_sub_position">Θέση</string>
+    <string name="cast_sub_white">Λευκό</string>
+    <string name="cast_sub_yellow">Κίτρινο</string>
+    <string name="cast_sub_cyan">Κυανό</string>
+    <string name="cast_sub_green">Πράσινο</string>
+    <string name="cast_sub_black">Μαύρο</string>
+    <string name="cast_sub_navy">Σκούρο μπλε</string>
+    <string name="cast_sub_bottom">Κάτω</string>
+    <string name="cast_sub_center">Κέντρο</string>
+    <string name="cast_sub_top">Πάνω</string>
+    <string name="cast_sub_reset">Επαναφορά προεπιλογών</string>
+    <string name="cast_sub_keys">OK  Αποθήκευση  ·  Πίσω  Ακύρωση</string>
+    <string name="cast_sub_preview">Προεπισκόπηση υποτίτλων</string>
 </resources>

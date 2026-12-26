@@ -694,4 +694,21 @@
     <string name="wrapped_end">Köszönjük ezt az évet. Fotózd le és oszd meg!</string>
     <string name="wrapped_share">Az én %1$d-as évem az OmarchyTV-n</string>
     <string name="wrapped_scan">Olvasd be, és oszd meg az X-en</string>
+    <string name="cast_sub_title">Feliratok</string>
+    <string name="cast_sub_color">Szövegszín</string>
+    <string name="cast_sub_background">Háttér</string>
+    <string name="cast_sub_opacity">Fedettség</string>
+    <string name="cast_sub_position">Helyzet</string>
+    <string name="cast_sub_white">Fehér</string>
+    <string name="cast_sub_yellow">Sárga</string>
+    <string name="cast_sub_cyan">Cián</string>
+    <string name="cast_sub_green">Zöld</string>
+    <string name="cast_sub_black">Fekete</string>
+    <string name="cast_sub_navy">Sötétkék</string>
+    <string name="cast_sub_bottom">Alul</string>
+    <string name="cast_sub_center">Középen</string>
+    <string name="cast_sub_top">Felül</string>
+    <string name="cast_sub_reset">Alapértékek visszaállítása</string>
+    <string name="cast_sub_keys">OK  Mentés  ·  Vissza  Mégse</string>
+    <string name="cast_sub_preview">Felirat előnézete</string>
 </resources>

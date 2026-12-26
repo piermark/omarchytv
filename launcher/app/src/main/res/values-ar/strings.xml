@@ -694,4 +694,21 @@
     <string name="wrapped_end">شكرًا على هذا العام. التقط صورة وشاركها!</string>
     <string name="wrapped_share">عامي %1$d على OmarchyTV</string>
     <string name="wrapped_scan">امسح الرمز للنشر على X</string>
+    <string name="cast_sub_title">الترجمة</string>
+    <string name="cast_sub_color">لون النص</string>
+    <string name="cast_sub_background">الخلفية</string>
+    <string name="cast_sub_opacity">التعتيم</string>
+    <string name="cast_sub_position">الموضع</string>
+    <string name="cast_sub_white">أبيض</string>
+    <string name="cast_sub_yellow">أصفر</string>
+    <string name="cast_sub_cyan">سماوي</string>
+    <string name="cast_sub_green">أخضر</string>
+    <string name="cast_sub_black">أسود</string>
+    <string name="cast_sub_navy">كحلي</string>
+    <string name="cast_sub_bottom">أسفل</string>
+    <string name="cast_sub_center">وسط</string>
+    <string name="cast_sub_top">أعلى</string>
+    <string name="cast_sub_reset">استعادة الإعدادات الافتراضية</string>
+    <string name="cast_sub_keys">موافق  حفظ  ·  رجوع  إلغاء</string>
+    <string name="cast_sub_preview">معاينة الترجمة</string>
 </resources>

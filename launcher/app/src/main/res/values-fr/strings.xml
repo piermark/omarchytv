@@ -694,4 +694,21 @@
     <string name="wrapped_end">Merci pour cette année. Prends une photo et partage-la !</string>
     <string name="wrapped_share">Mon %1$d sur OmarchyTV</string>
     <string name="wrapped_scan">Scanne pour le publier sur X</string>
+    <string name="cast_sub_title">Sous-titres</string>
+    <string name="cast_sub_color">Couleur du texte</string>
+    <string name="cast_sub_background">Fond</string>
+    <string name="cast_sub_opacity">Opacité</string>
+    <string name="cast_sub_position">Position</string>
+    <string name="cast_sub_white">Blanc</string>
+    <string name="cast_sub_yellow">Jaune</string>
+    <string name="cast_sub_cyan">Cyan</string>
+    <string name="cast_sub_green">Vert</string>
+    <string name="cast_sub_black">Noir</string>
+    <string name="cast_sub_navy">Bleu marine</string>
+    <string name="cast_sub_bottom">Bas</string>
+    <string name="cast_sub_center">Centre</string>
+    <string name="cast_sub_top">Haut</string>
+    <string name="cast_sub_reset">Rétablir les réglages par défaut</string>
+    <string name="cast_sub_keys">OK  Enregistrer  ·  Retour  Annuler</string>
+    <string name="cast_sub_preview">Aperçu des sous-titres</string>
 </resources>

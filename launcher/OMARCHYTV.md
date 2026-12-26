@@ -576,7 +576,21 @@ the YouTube TV app or a browser is installed; `url` always, because the launcher
 | `text` | `CastViewActivity` | a pane in the theme colours, JetBrains Mono 26 sp, scrollable with the D-pad, plain text only (no links/HTML) |
 | `url` | the TV browser | `ACTION_VIEW` + `CATEGORY_BROWSABLE`; without a browser, the launcher's web view (`:web` process) |
 
-Player keys: OK / play-pause toggles, left −10 s, right +30 s, up/down shows the pane, Back or Stop ends the cast.
+OK or Play/Pause toggles playback. Left skips back 10 seconds, Right skips ahead 30 seconds, Up cycles
+video effects, and Down shows the playback pane. Back or Stop ends the cast outside the subtitle editor.
+
+**Subtitle appearance.** Press CC, or press Down while the pane shows **▼ Subtitles**. If the pane is
+hidden, press Down twice. The shortcut appears for a separate subtitle file or once the player receives
+a text cue. It cannot change captions that are part of the picture.
+
+- Use Up and Down to choose text size, text color, background color, opacity, or position. Use Left and
+  Right to change the value. Set opacity above 0% to see the background.
+- Check the current line beside the panel. A sample appears between lines. Playback continues if it was
+  playing and stays paused if it was paused.
+- Press OK on a setting to save it on this TV for future casts. Back discards the preview.
+- To return to white text at the bottom with a transparent background, choose **Restore defaults**.
+  Press OK to preview the defaults, then OK again to save or Back to cancel.
+
 Leaving the player (Home, another app, screen off) stops it: a cast never plays on behind the user's back. The screen
 stays on only while playing (window flag; no wakelock). The pane shows the title, "from <PC>", a progress line in the
 accent colour and the time, or "● live".

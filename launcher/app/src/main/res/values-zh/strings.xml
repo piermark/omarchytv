@@ -694,4 +694,21 @@
     <string name="wrapped_end">感谢这一年。拍张照分享吧！</string>
     <string name="wrapped_share">我在 OmarchyTV 的 %1$d 年</string>
     <string name="wrapped_scan">扫码发布到 X</string>
+    <string name="cast_sub_title">字幕</string>
+    <string name="cast_sub_color">文字颜色</string>
+    <string name="cast_sub_background">背景</string>
+    <string name="cast_sub_opacity">不透明度</string>
+    <string name="cast_sub_position">位置</string>
+    <string name="cast_sub_white">白色</string>
+    <string name="cast_sub_yellow">黄色</string>
+    <string name="cast_sub_cyan">青色</string>
+    <string name="cast_sub_green">绿色</string>
+    <string name="cast_sub_black">黑色</string>
+    <string name="cast_sub_navy">深蓝色</string>
+    <string name="cast_sub_bottom">底部</string>
+    <string name="cast_sub_center">居中</string>
+    <string name="cast_sub_top">顶部</string>
+    <string name="cast_sub_reset">恢复默认设置</string>
+    <string name="cast_sub_keys">确定  保存  ·  返回  取消</string>
+    <string name="cast_sub_preview">字幕预览</string>
 </resources>
