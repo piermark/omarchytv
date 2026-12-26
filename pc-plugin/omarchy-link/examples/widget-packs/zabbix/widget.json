@@ -1,0 +1,47 @@
+{
+  "title": "Zabbix",
+  "icon": "▲",
+  "size": [
+    4,
+    3
+  ],
+  "refreshMin": 5,
+  "sources": {
+    "z": {
+      "type": "pack",
+      "name": "zabbix",
+      "args": {
+        "url": "https://zabbix.example.lan"
+      }
+    }
+  },
+  "view": {
+    "type": "lines",
+    "rows": [
+      {
+        "label": "Problems",
+        "value": "{z.problems}"
+      },
+      {
+        "label": "Disaster / high",
+        "value": "{z.disaster} / {z.high}"
+      },
+      {
+        "label": "Average / warning",
+        "value": "{z.average} / {z.warning}"
+      },
+      {
+        "label": "Hosts up",
+        "value": "{z.hosts_up}"
+      },
+      {
+        "label": "Hosts down",
+        "value": "{z.hosts_down}"
+      },
+      {
+        "label": "Status",
+        "value": "{z.status}"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "zabbix",
+  "description": "Generic Zabbix monitoring wall: open problems by severity and hosts up/down (JSON-RPC API).",
+  "version": "1.0.0",
+  "author": "OmarchyTV",
+  "homepage": "https://github.com/piermark/omarchytv-plugin",
+  "fields": {
+    "status": "ok, problem, no token or unreachable",
+    "problems": "open problems",
+    "disaster": "disaster",
+    "high": "high",
+    "average": "average",
+    "warning": "warning",
+    "hosts_up": "hosts up",
+    "hosts_down": "hosts down",
+    "summary": "one-line summary"
+  },
+  "args": {
+    "url": "Zabbix base URL, e.g. https://zabbix.example.lan (API token in the secrets store, not here)"
+  },
+  "refreshMin": 5
+}

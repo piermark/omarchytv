@@ -44,6 +44,12 @@
   Philips Hue lights/groups through the bridge's local HTTP API (stdlib only, LAN addresses only). The Hue bridge
   address and key live in the separate owner-only `~/.config/omarchy-link/secrets.json`, never in a scene file or logs.
   Off by default (`omarchy-link scenes on`); `--dry-run` shows the steps without sending anything.
+- **Monitoring wall widget packs (`omarchy-link monitor install`)**: three bundled widget packs for a monitoring wall
+  on the TV: generic Prometheus instant queries (`prometheus`), simple HTTP up/down checks of home servers
+  (`http-check`), and generic Zabbix through its JSON-RPC API (`zabbix`: `problem.get` with counts by severity and
+  hosts up/down). Stdlib only. The Zabbix API token and an optional Prometheus bearer token are read from the separate
+  owner-only `~/.config/omarchy-link/secrets.json`, never from the editable config or a recipe, and never logged.
+  Off by default (`omarchy-link monitor on`).
 
 ## [2.25.0] — 2026-12-26 (`versionCode 36`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 

@@ -1,0 +1,18 @@
+{
+  "name": "prometheus",
+  "description": "Prometheus instant queries for a monitoring wall: up/down counts or any PromQL.",
+  "version": "1.0.0",
+  "author": "OmarchyTV",
+  "homepage": "https://github.com/piermark/omarchytv-plugin",
+  "fields": {
+    "status": "ok or unreachable",
+    "summary": "all queries in one line",
+    "q1": "first query value",
+    "q1_label": "first query label"
+  },
+  "args": {
+    "url": "Prometheus base URL, e.g. http://prometheus.example.lan:9090",
+    "queries": "comma-separated label=PromQL, e.g. up=count(up == 1), down=count(up == 0)"
+  },
+  "refreshMin": 5
+}
