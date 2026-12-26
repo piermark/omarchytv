@@ -68,8 +68,8 @@ DEFAULTS = {
     "xPollMinutes": 3,          # only while the TV screensaver runs, only new mentions
     "xMonthlyUsd": 1.0,         # estimated X API spend per month; polling stops at this
     "omastormFromTv": True,     # the TV's Omastorm plugin may show this PC's Omastorm window (stream of that window only)
-    "liftoffToTv": True,
-    "onAirToTv": False,        # show `omarchy-link liftoff -- <build>` and TV updates as a countdown on the TV        # the TV may switch the PC's theme ("theme_set"; the TV asks only when its own setting is on)
+    "liftoffToTv": True,        # show `omarchy-link liftoff -- <build>` and TV updates as a countdown on the TV
+    "onAirToTv": False,         # opt-in: push PipeWire mic/cam IN CALL state to TV        # the TV may switch the PC's theme ("theme_set"; the TV asks only when its own setting is on)
     "pcPane": True,             # push the "this PC" info pane every minute while connected
     "aiCredits": True,          # push ai.json providers (if the file exists)
     "aiRefreshMinutes": 15,
@@ -249,3 +249,27 @@ class Pairing:
             if t and t.get("token") and t.get("id") not in seen:
                 seen.add(t.get("id")); out.append(t)
         return out
+
+    def set_tv(self, tv: dict) -> None:
+        old = self.data.get("tv")
+        extras = [t for t in (self.data.get("tvs") or []) if t.get("id") != tv.get("id")]
+        if old and old.get("token") and old.get("id") != tv.get("id"):
+            extras = [t for t in extras if t.get("id") != old.get("id")] + [old]  # keep the previous TV paired
+        if extras:
+            self.data["tvs"] = extras
+        else:
+            self.data.pop("tvs", None)
+        self.data["tv"] = tv
+        self.save()
+
+    def forget(self) -> None:
+        """Forget the primary TV; the next extra TV (if any) becomes primary."""
+        self.data.pop("tv", None)
+        extras = list(self.data.get("tvs") or [])
+        if extras:
+            self.data["tv"] = extras.pop(0)
+            if extras:
+                self.data["tvs"] = extras
+            else:
+                self.data.pop("tvs", None)
+        self.save()
