@@ -784,4 +784,9 @@
     <string name="qr_guest_wifi_hint">Scan with a phone camera to join this Wi-Fi</string>
     <string name="qr_github_issue">Report issue on GitHub (QR)</string>
     <string name="qr_github_issue_hint">Opens a new GitHub issue with your OmarchyTV version prefilled</string>
+    <string name="countdown_row">Event countdown</string>
+    <string name="countdown_title_hint">Event name (e.g. F1 Start, Birthday)</string>
+    <string name="countdown_when_hint">Duration or date (e.g. 5m, 1h 30m, 2027-01-01 00:00)</string>
+    <string name="countdown_bad_time">Enter a duration (e.g. 5m, 90s) or YYYY-MM-DD HH:MM</string>
+    <string name="countdown_done">Time!</string>
 </resources>

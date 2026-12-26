@@ -3777,6 +3777,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             r.setValue(str(n ? R.string.on : R.string.off));
             return true;
         });
+        p.add(str(R.string.countdown_row), "›", r -> {
+            handler.post(() -> EventCountdown.showDialog(this));
+            return false;
+        });
         String lSound = "Aquarium ST3 Synth Audio";
         p.add(lSound, str(cfg.saverSound ? R.string.on : R.string.off), r -> {
             boolean n = !cfg.saverSound;

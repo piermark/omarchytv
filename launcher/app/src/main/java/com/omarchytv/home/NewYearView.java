@@ -30,8 +30,9 @@ final class NewYearView extends View {
     private float[][] windows = new float[0][];
     /** Seconds to midnight (negative after it). */
     float left = 60;
+    float totalSec = 60;
     int year;
-    String to = "", happy = "";
+    String to = "", happy = "", bigLabel = "";
     private long celebratedAt;
     private Shader skyShader, yearShader;   // made once per size: a low-end TV draws this 30 times a second
     private final RectF ring = new RectF();
@@ -123,16 +124,17 @@ final class NewYearView extends View {
             c.drawCircle(cx, cy, r, p);
             p.setColor(t.accent2);
             p.setStrokeCap(Paint.Cap.ROUND);
-            float sweep = 360f * Math.min(1f, left / 60f);
+            float sweep = 360f * Math.min(1f, left / Math.max(60f, totalSec));
             ring.set(cx - r, cy - r, cx + r, cy + r);
             c.drawArc(ring, -90, sweep, false, p);
             p.setStyle(Paint.Style.FILL);
             int sec = (int) Math.ceil(left);
-            txt.setTextSize(h * 0.15f);
+            String clockText = EventCountdown.formatRemaining(sec);
+            txt.setTextSize(h * (clockText.length() > 5 ? 0.095f : 0.15f));
             txt.setShader(null);
             txt.setColor(t.accent);
             txt.setShadowLayer(h * 0.025f, 0, 0, t.accent);
-            c.drawText(String.format(Locale.ROOT, "%02d:%02d", sec / 60, sec % 60), cx, cy + h * 0.05f, txt);
+            c.drawText(clockText, cx, cy + h * (clockText.length() > 5 ? 0.035f : 0.05f), txt);
             txt.setShadowLayer(0, 0, 0, 0);
             txt.setTextSize(h * 0.045f);
             txt.setColor(t.fgBright);
@@ -162,11 +164,13 @@ final class NewYearView extends View {
             p.setAlpha(255);
         }
         float scale = 0.85f + 0.15f * Math.min(1f, since * 2.5f);
-        txt.setTextSize(h * 0.3f * scale);
+        String headline = bigLabel != null && !bigLabel.isEmpty() ? bigLabel : String.valueOf(year);
+        float headlineSize = headline.length() <= 5 ? 0.3f : headline.length() <= 12 ? 0.15f : 0.095f;
+        txt.setTextSize(h * headlineSize * scale);
         txt.setColor(0xFFFFFFFF);
         txt.setShader(yearShader);
         txt.setShadowLayer(h * 0.04f, 0, 0, t.accent);
-        c.drawText(String.valueOf(year), cx, cy + h * 0.1f, txt);
+        c.drawText(headline, cx, cy + h * 0.08f, txt);
         txt.setShader(null);
         txt.setShadowLayer(0, 0, 0, 0);
         txt.setTextSize(h * 0.07f);
