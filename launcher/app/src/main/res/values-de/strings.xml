@@ -500,6 +500,7 @@
     <string name="keys_none">Keine unterstützte Fernbedienung verbunden.</string>
     <string name="keys_default">Ohne Belegung: %1$s</string>
     <string name="wp_loop">Immer animierter Hintergrund</string>
+    <string name="wp_theme_loops">Bewegter Themenhintergrund (Omarchy-4.6-Loops)</string>
     <string name="set_boot_screen">Startbildschirm</string>
     <string name="boot_mode_boot">beim Start</string>
     <string name="boot_mode_wake">Start und Aufwachen</string>

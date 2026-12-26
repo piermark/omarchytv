@@ -496,6 +496,7 @@
     <string name="keys_none">Nenhum controle remoto compatível conectado.</string>
     <string name="keys_default">Não atribuído: %1$s</string>
     <string name="wp_loop">Fundo sempre animado</string>
+    <string name="wp_theme_loops">Plano de fundo do tema em movimento (loops do Omarchy 4.6)</string>
     <string name="set_boot_screen">Tela de inicialização</string>
     <string name="boot_mode_boot">ao iniciar</string>
     <string name="boot_mode_wake">inicialização e despertar</string>

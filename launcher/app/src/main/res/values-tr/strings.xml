@@ -496,6 +496,7 @@
     <string name="keys_none">Desteklenen kumanda bağlı değil.</string>
     <string name="keys_default">Atanmamış: %1$s</string>
     <string name="wp_loop">Her zaman hareketli duvar kâğıdı</string>
+    <string name="wp_theme_loops">Hareketli tema duvar kağıdı (Omarchy 4.6 döngüleri)</string>
     <string name="set_boot_screen">Açılış ekranı</string>
     <string name="boot_mode_boot">açılışta</string>
     <string name="boot_mode_wake">açılış ve uyanma</string>

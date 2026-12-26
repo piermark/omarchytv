@@ -496,6 +496,7 @@
     <string name="keys_none">Nenhum comando compatível ligado.</string>
     <string name="keys_default">Não atribuído: %1$s</string>
     <string name="wp_loop">Fundo sempre animado</string>
+    <string name="wp_theme_loops">Fundo do tema em movimento (ciclos do Omarchy 4.6)</string>
     <string name="set_boot_screen">Ecrã de arranque</string>
     <string name="boot_mode_boot">no arranque</string>
     <string name="boot_mode_wake">arranque e despertar</string>

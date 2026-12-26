@@ -281,6 +281,15 @@ public class WallpaperView extends View {
         }
     }
 
+    /** Omarchy 4.6-style loop for the current still: assets/wallpaper-loops/<theme>/<still name>.mp4, or null. */
+    static String loopAssetFor(Context c, String which, int idx, boolean light) {
+        String img = assetFor(c, which, idx);
+        if (img == null || !img.startsWith("wallpapers/") || !img.endsWith(".webp")) return null;
+        String mp4 = ThemeLoop.loopPath(img, light);
+        if (mp4 == null) return null;
+        return assetExists(c, mp4) ? mp4 : null;
+    }
+
     static String introAssetFor(Context c, String which, int idx) {
         String img = assetFor(c, which, idx);
         if (img == null || !img.endsWith(".webp")) return null;

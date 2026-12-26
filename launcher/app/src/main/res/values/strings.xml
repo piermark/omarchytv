@@ -551,6 +551,7 @@
     <string name="keys_none">No supported remote connected.</string>
     <string name="keys_default">Unbound: %1$s</string>
     <string name="wp_loop">Always-animated wallpaper</string>
+    <string name="wp_theme_loops">Moving theme wallpaper (Omarchy 4.6 loops)</string>
     <string name="set_boot_screen">Boot screen</string>
     <string name="boot_mode_boot">at start</string>
     <string name="boot_mode_wake">start and wake</string>

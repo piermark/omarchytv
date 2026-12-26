@@ -496,6 +496,7 @@
     <string name="keys_none">Δεν έχει συνδεθεί υποστηριζόμενο τηλεχειριστήριο.</string>
     <string name="keys_default">Χωρίς ανάθεση: %1$s</string>
     <string name="wp_loop">Πάντα κινούμενο φόντο</string>
+    <string name="wp_theme_loops">Κινούμενη ταπετσαρία θέματος (βρόχοι Omarchy 4.6)</string>
     <string name="set_boot_screen">Οθόνη εκκίνησης</string>
     <string name="boot_mode_boot">κατά την εκκίνηση</string>
     <string name="boot_mode_wake">εκκίνηση και αφύπνιση</string>

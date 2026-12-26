@@ -496,6 +496,7 @@
     <string name="keys_none">Není připojen žádný podporovaný ovladač.</string>
     <string name="keys_default">Nepřiřazeno: %1$s</string>
     <string name="wp_loop">Vždy animované pozadí</string>
+    <string name="wp_theme_loops">Pohyblivá tapeta motivu (smyčky Omarchy 4.6)</string>
     <string name="set_boot_screen">Úvodní obrazovka</string>
     <string name="boot_mode_boot">při startu</string>
     <string name="boot_mode_wake">start a probuzení</string>
