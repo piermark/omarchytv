@@ -1,4 +1,4 @@
-# OmarchyTV
+| **`omarchy-link-2.26.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.26.0/omarchy-link-2.26.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.26.0)** | PC plugin `omarchy-link` only | `2.26.0` | `2.5 MB` | `934907314a2d7823f6b67810bb7bca42ae3000e4b6d3f81749c2dfc4a33577ee` || **`omarchy-tv-2.26.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.26.0/omarchy-tv-2.26.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.26.0)** | PC plugin `omarchy-tv` only | `2.26.0` | `145 KB` | `841912240b8a8e6ff810af8f36c5ddcd240051e39711f6965fcc9140bf89869f` || **`omarchy-tv-pc-plugin-2.26.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.26.0/omarchy-tv-pc-plugin-2.26.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.26.0)** | Omarchy Linux / macOS (`omarchy-tv` + `omarchy-link`) | `2.26.0` | `2.6 MB` | `b0af1560eef55147ecd7aa1241d03ea106740232d178a24576aee0aa22f7edc4` || **`omarchytv-vidaa-2.26.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.26.0/omarchytv-vidaa-2.26.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.26.0)** | Hisense VIDAA (experimental, served by your PC to the TV's browser: `omarchy-tv webos-serve --tv-app`; see [vidaa/README.md](vidaa/README.md)) | `2.26.0` | `18.9 MB` | `646e49ad86d89c272c84372ffbfd831e1e59cd1d6e0b2c49abcddcb501719c00` || **`OmarchyTV-tizen-2.26.0-unsigned.wgt`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.26.0/OmarchyTV-tizen-2.26.0-unsigned.wgt)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.26.0)** | Samsung Tizen TV (unsigned testing build, sign it with your own Samsung certificate in Tizen Studio; see [INSTALL-TIZEN.md](tizen/INSTALL-TIZEN.md)) | `2.26.0` | `18.9 MB` | `9bfd82deb91733de8674ef202fde2c192903a943647ab001108691e493dd2329` || **`omarchytv-webos-2.26.0-testing.ipk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.26.0/omarchytv-webos-2.26.0-testing.ipk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.26.0)** | LG webOS TV (`com.omarchytv.home`, experimental) | `2.26.0` | `18.7 MB` | `864e716786421204cfbeb91d2285f8db31d0637cb77dc8ac68757cb86c6fc925` || **`omarchytv-release-2.26.0.apk`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.26.0/omarchytv-release-2.26.0.apk)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.26.0)** | Android TV / Google TV / Fire OS (experimental) (`com.omarchytv.home`, `minSdk 24`, `targetSdk 34`) | `2.26.0` (`versionCode 39`) | `22.0 MB` | `3e9d0ef7d1ef0f18916e4ed3832f40cc752bf7badfe634caca483fda79ce200d` |# OmarchyTV
 
 **An Omarchy-style home screen for Android TV, LG webOS and Samsung Tizen: Omarchy Pulse as the screensaver (the real sky over you, live), an arcade where your phone is the gamepad, a native Omarchy TUI Grok Bot assistant, 32 MIT themes with TV wallpapers, a desktop link to your Omarchy PC / Mac, a native MCP server, and an Android smartphone wireless installer.**
 
@@ -6,7 +6,7 @@ Created by **[Marco Porro](https://www.marcoporro.it)** ([x.com/MarcoPorro](http
 
 Official Synchronized Repositories: **[GitHub (`github.com/piermark/omarchytv`)](https://github.com/piermark/omarchytv)** · **[GitLab (`gitlab.com/piermark/omarchytv`)](https://gitlab.com/piermark/omarchytv)**
 
-Published: **26 December 2026 (latest release: 2.25.0 — Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)** (`versionCode 36`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
+Published: **26 December 2026 (latest release: 2.26.0 — Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)** (`versionCode 39`) · Mobile Companion **2.13.0-beta** · Cinemarchy **0.1.0-alpha** · License **MIT**
 
 [![OmarchyTV 2.21: your TV, wired into your AI agents. Click to watch the 68-second video](docs/media/omarchytv-2.21.png)](docs/media/omarchytv-2.21.mp4)
 
@@ -39,9 +39,9 @@ OmarchyTV; see [Trademarks](#trademarks).*
 
 ---
 
-## Release Downloads & Checksums (`v2.25.0`)
+## Release Downloads & Checksums (`v2.26.0`)
 
-I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.24.0` and earlier and keeps your settings. Everything is at 2.25.0 except the phone companion. The Hisense VIDAA package is experimental: your PC serves it to the TV's browser, see [vidaa/README.md](vidaa/README.md). The checksums of the files of a release are also in `SHA256SUMS` on it.
+I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa68d9f45e623eadfd349ab1eb66042356f95ff6347a4568c3f3a78f8ea33d`), so `adb install -r` upgrades over `2.25.0` and earlier and keeps your settings. Everything is at 2.26.0 except the phone companion. The Hisense VIDAA package is experimental: your PC serves it to the TV's browser, see [vidaa/README.md](vidaa/README.md). The checksums of the files of a release are also in `SHA256SUMS` on it.
 
 | File | Download | Platform | Version | Size | SHA-256 |
 |---|---|---|---|---|---|
@@ -54,7 +54,7 @@ I sign every Android APK with the OmarchyTV release certificate (`SHA-256: 90aa6
 | **`omarchy-tv-2.25.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.25.0/omarchy-tv-2.25.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.25.0)** | PC plugin `omarchy-tv` only | `2.25.0` | `144 KB` | `569bffbd1e60c06c3ebe37bcd96751cd720d5e4c556f1c10a1d1de55be2666f1` |
 | **`omarchy-link-2.25.0.tar.gz`** | **[GitHub](https://github.com/piermark/omarchytv/releases/download/v2.25.0/omarchy-link-2.25.0.tar.gz)** · **[GitLab](https://gitlab.com/piermark/omarchytv/-/releases/v2.25.0)** | PC plugin `omarchy-link` only | `2.25.0` | `2.5 MB` | `0a1b657a8381e85be17f4c4ec4684e5b2e27028a104059462a9477f368e35ed4` |
 
-All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.23.2](https://github.com/piermark/omarchytv/releases/tag/v2.23.2).
+All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/releases)** and **[GitLab Releases](https://gitlab.com/piermark/omarchytv/-/releases)**. Full notes: **[CHANGELOG.md](CHANGELOG.md)**. Previous release: [v2.25.0](https://github.com/piermark/omarchytv/releases/tag/v2.25.0).
 
 ---
 
@@ -79,6 +79,19 @@ All releases are on **[GitHub Releases](https://github.com/piermark/omarchytv/re
 | ![OmarchyTV Arcade game select](docs/media/webos-arcade.jpg) | ![OmaFire campfire wallpaper](docs/media/webos-omafire.jpg) | ![Live screensaver](docs/media/webos-live.jpg) |
 
 *Android screenshots come from the Android TV emulator (API 28, 1920×1080). webOS and Tizen screenshots come from the web app in headless Chrome with a Tizen shim, not from a real TV. The Arcade, OmaFire and Live shots are rendered at 1920×1080 from the shipped app assets, which is the same code that runs on Android TV, LG and Samsung.*
+
+---
+
+## What's New in `2.26.0` (`versionCode 39`)
+
+**Stability fixes (Android 7 `SafeToast`, weak-TV Cumulus light loops, companion web launcher sync), experimental Fire TV support, twelve official Omarchy animated theme loops plus the Tokyo Night liftoff intro, Android TV visual polish, PC-to-TV Link workflows, profiles, kiosk/show mode, and opt-in scenes, monitoring widget packs, and LAN phone presence.** Every new optional feature is **off by default**. Full list in the [CHANGELOG](CHANGELOG.md).
+
+- **Stability & fixes**: `SafeToast` fixes the Android 7.0/7.1 `BadTokenException` toast crash with an in-app banner fallback (verified on Android 7.1 / API 25 emulator); 540p/15fps `-light.mp4` copies for all four Cumulus animated wallpapers on 1–2 GB TVs; build-time sync and drift test for the mobile companion's `webtv/` assets; forced landscape orientation on guest/kids profile and kiosk/show mode screens.
+- **Experimental Fire TV support (#187 / #58, thanks @GrendelRTG)**: faster ~1 s Home return on Fire OS, Settings stay open, opt-in `READ_LOGS` Home detection from Settings, and `"fireButtons"` remote button remapping. Marked **EXPERIMENTAL** until validated by Fire TV owners.
+- **Animated theme loops & intros**: Jade Horse "Carved Jade Horse" intro (`omacom/omarchy-themes-intros`, MIT, (c) David Heinemeier Hansson), 11 official Omarchy animated theme loops (`omacom/omarchy-themes-loops`, MIT, (c) David Heinemeier Hansson), and the Tokyo Night liftoff intro by yamz8 (z8, PR #4; liftoff painting by Tom Ballard included with permission; launch footage by SpaceX) — all with 540p/15fps `-light` copies for weak TVs.
+- **Visual polish (opt-in, Android)**: Omarchy-style fast boot animation (`"fastBootAnim": true`, <2 s, skipped on weak TVs and in light mode) and pre-blurred wallpaper behind tiled panels (`"blurPanels": true`, off in light mode).
+- **PC-to-TV workflows over encrypted Link (opt-in)**: `tv open` (clipboard URL to TV), `tv type` (PC keyboard to TV text fields), `tv screenshot [--region]`, `tv lock-sync` (hyprlock/suspend screensaver sync), `tv term` (read-only terminal mirror with PC indicator), `tv config edit` (secret-stripped dotfile editor with validation), and `tv release` (polite `basecamp/omarchy` release night card, manual update only).
+- **Profiles, kiosk & smart-home / wall packs (opt-in)**: guest and kids profiles (`"guestProfile"`), kiosk/show mode (`"kiosk"` — app, web page, or slideshow), TV remote controls the PC (`pc-remote`, Up Up Down toggle), text-file scenes with Philips Hue local HTTP API (tested with mocks), Prometheus / HTTP / Zabbix monitoring wall widget packs (tested with mocks), and local ARP/ping LAN phone presence (tested with mocks).
 
 ---
 
