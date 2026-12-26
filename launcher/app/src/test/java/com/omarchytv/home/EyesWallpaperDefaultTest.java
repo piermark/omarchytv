@@ -79,6 +79,56 @@ public class EyesWallpaperDefaultTest {
     }
 
     @Test
+    public void jadeHorseCarvedIntroHasLightCopyForWeakTvs() {
+        java.io.File full = new java.io.File("src/main/assets/wallpapers/jade-horse/02-carved-jade-horse.mp4");
+        java.io.File light = new java.io.File("src/main/assets/wallpapers/jade-horse/02-carved-jade-horse-light.mp4");
+        java.io.File still = new java.io.File("src/main/assets/wallpapers/jade-horse/02-carved-jade-horse.webp");
+        assertTrue("still exists", still.isFile());
+        assertTrue("full intro exists", full.isFile());
+        assertTrue("light intro exists for weak TVs", light.isFile());
+        assertTrue("light intro smaller than full", light.length() > 0 && light.length() < full.length());
+        String[] cands = ThemeLoop.loopCandidates("wallpapers/jade-horse/02-carved-jade-horse.webp", true);
+        assertEquals("wallpapers/jade-horse/02-carved-jade-horse-light.mp4", cands[1]);
+    }
+
+    @Test
+    public void omarchyThemeLoopsHaveLightCopiesForWeakTvs() {
+        String[] stills = {
+                "retro-82/10-the-forgotten-boat", "catppuccin-latte/03-color-fade", "catppuccin/05-totoro",
+                "ethereal/04-cosmic", "hackerman/04-synth-scape", "lumon/04-united-in-severance",
+                "lupine/07-cherry-blossom-bokeh", "nord/05-city-view", "ristretto/06-launch",
+                "vantablack/06-dot-hands", "white/05-white",
+                "last-horizon/01-eyes-wide"   // already bundled before 2.26
+        };
+        for (String rel : stills) {
+            java.io.File still = new java.io.File("src/main/assets/wallpapers/" + rel + ".webp");
+            java.io.File full = new java.io.File("src/main/assets/wallpapers/" + rel + ".mp4");
+            java.io.File light = new java.io.File("src/main/assets/wallpapers/" + rel + "-light.mp4");
+            assertTrue("still exists: " + rel, still.isFile());
+            assertTrue("loop exists: " + rel, full.isFile());
+            assertTrue("light loop exists for weak TVs: " + rel, light.isFile());
+            assertTrue("light loop smaller than full: " + rel, light.length() > 0 && light.length() < full.length());
+            assertEquals("light", WallpaperView.introPlan(true, light.isFile()));
+            String[] cands = ThemeLoop.loopCandidates("wallpapers/" + rel + ".webp", true);
+            assertEquals("wallpapers/" + rel + "-light.mp4", cands[1]);
+        }
+    }
+
+    @Test
+    public void tokyoNightLiftoffIntroHasLightCopyForWeakTvs() {
+        java.io.File still = new java.io.File("src/main/assets/wallpapers/tokyo-night/01-liftoff-sunset.webp");
+        java.io.File full = new java.io.File("src/main/assets/wallpapers/tokyo-night/01-liftoff-sunset.mp4");
+        java.io.File light = new java.io.File("src/main/assets/wallpapers/tokyo-night/01-liftoff-sunset-light.mp4");
+        assertTrue("still exists", still.isFile());
+        assertTrue("full intro exists", full.isFile());
+        assertTrue("light intro exists for weak TVs", light.isFile());
+        assertTrue("light intro smaller than full", light.length() > 0 && light.length() < full.length());
+        assertEquals("light", WallpaperView.introPlan(true, light.isFile()));
+        String[] cands = ThemeLoop.loopCandidates("wallpapers/tokyo-night/01-liftoff-sunset.webp", true);
+        assertEquals("wallpapers/tokyo-night/01-liftoff-sunset-light.mp4", cands[1]);
+    }
+
+    @Test
     public void weakTvsPlayOnlyALightCopy() {
         assertEquals("full", WallpaperView.introPlan(false, true));
         assertEquals("full", WallpaperView.introPlan(false, false));

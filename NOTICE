@@ -3,7 +3,8 @@ Copyright (c) 2026 Marco Porro (x.com/MarcoPorro · www.marcoporro.it, MIT)
 
 This product includes third-party software, fonts and artwork:
 - Omarchy logo, icon, theme palettes and wordmark backgrounds - (c) David Heinemeier Hansson, MIT
-- Jade Horse & Year of the Horse themes and original wallpapers - (c) 2026 David Heinemeier Hansson (dhh/omarchy-jade-horse-theme, dhh/omarchy-year-of-the-horse-theme), MIT
+- Jade Horse & Year of the Horse themes and original wallpapers - (c) 2026 David Heinemeier Hansson (dhh/omarchy-jade-horse-theme, dhh/omarchy-year-of-the-horse-theme), MIT; Jade Horse "Carved Jade Horse" animated intro - omacom/omarchy-themes-intros (c) David Heinemeier Hansson, MIT
+- Omarchy animated theme loops (omacom/omarchy-themes-loops, v2026.12.25): Retro 82 "The Forgotten Boat" (upstream Afterglow), Catppuccin Latte "Color Fade", Catppuccin "Totoro", Ethereal "Cosmic", Hackerman "Synth Scape", Lumon "United in Severance", Lupine "Cherry Blossom Bokeh", Nord "City View", Ristretto "Launch", Vantablack "Dot Hands", White "White" - (c) David Heinemeier Hansson, MIT; each re-encoded for TV as H.264 1280x720 and a 960x540 15 fps -light copy, with a still taken from the loop itself
 - Hermarchy theme and original SVG wallpapers - (c) 2026 Archer Clawbot (archer-clawbot/omarchy-hermarchy-theme), MIT
 - Cumulus theme, wallpapers & animated intros - (c) 2026 Erik Johansson (erikrjohansson/omarchy-cumulus-theme), MIT
 - Tokyo Roadster theme and wallpapers - (c) 2026 Tom Ballard (tcballard/omarchy-theme-tokyo-roadster), MIT; the wallpapers are Tom Ballard's work from this MIT repo
@@ -17,6 +18,7 @@ This product includes third-party software, fonts and artwork:
 - Aquarium screensaver - my homage to Future Crew's Second Reality (1993), inspired by asciiquarium by Kirk Baucom (GPL); no code, art or music copied, all original (MIT)
 - "Liftoff Sunset" wallpaper - Tom Ballard (https://x.com/tcballard), https://github.com/tcballard/omarchy-theme-tokyo-liftoff;
   original photograph SpaceX (public domain per author); included with the author's permission (X, Oct 22, 2026)
+- Tokyo Night liftoff intro (tokyo-night/01-liftoff-sunset.mp4 and -light.mp4) - intro by yamz8 (z8), from omacom/omarchy-themes-intros (PR #4), repository MIT (c) David Heinemeier Hansson; liftoff painting by Tom Ballard (included with permission); launch footage: SpaceX
 - Sharp AQUOS Live TV integration & bug reports - Anderson Leite (@anderson-leite), MIT
 - Free My TV (LocalAdb port) - (c) 2026 Free My TV contributors, MIT
 - tte.js - Flavio Copes, MIT; TerminalTextEffects - ChrisBuilds, MIT; ttfx - 37signals/omacom, MIT
