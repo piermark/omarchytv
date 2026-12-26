@@ -2963,6 +2963,12 @@ final class HomeV29 extends FrameLayout {
         }
     }
 
+    /** Focused tile scale-up (clearer remote focus; calmer in light mode). */
+    static float focusScale(boolean focused, boolean lightMode) {
+        if (!focused) return 1f;
+        return lightMode ? 1.03f : 1.07f;
+    }
+
     private void styleTile(FrameLayout f, boolean focused, boolean animate) {
         Drawable d = f.getForeground();
         if (d instanceof FocusRing) ((FocusRing) d).set(focused);
@@ -2971,9 +2977,10 @@ final class HomeV29 extends FrameLayout {
             ((TextView) label).setTypeface(focused ? tfBold : tf);
             ((TextView) label).setTextColor(focused ? t.fgBright : t.fg);
         }
-        float sc = focused ? 1.05f : 1f;
-        f.setZ(focused ? 2f : 0f);
-        if (animate) f.animate().scaleX(sc).scaleY(sc).setDuration(110).start();
+        boolean light = LightMode.active(act);
+        float sc = focusScale(focused, light);
+        f.setZ(focused ? 6f : 0f);
+        if (animate && !light) f.animate().scaleX(sc).scaleY(sc).setDuration(120).start();
         else {
             f.setScaleX(sc);
             f.setScaleY(sc);
@@ -3007,12 +3014,16 @@ final class HomeV29 extends FrameLayout {
                 c.drawRect(b.left + w / 2, b.top + w / 2, b.right - w / 2, b.bottom - w / 2, p);
                 return;
             }
-            float o = px(2), a = px(4);
+            int acc = accent();
+            float glow = px(6), o = px(2), a = px(4);
+            p.setStrokeWidth(glow);
+            p.setColor(Theme.withAlpha(acc, 0.36f));
+            c.drawRect(b.left + glow / 2, b.top + glow / 2, b.right - glow / 2, b.bottom - glow / 2, p);
             p.setStrokeWidth(o);
-            p.setColor(0xE6000000);
+            p.setColor(t.light ? Theme.withAlpha(t.fg, 0.45f) : 0xE6000000);
             c.drawRect(b.left + o / 2, b.top + o / 2, b.right - o / 2, b.bottom - o / 2, p);
             p.setStrokeWidth(a);
-            p.setColor(accent());
+            p.setColor(t.readableText(acc));
             c.drawRect(b.left + o + a / 2, b.top + o + a / 2, b.right - o - a / 2, b.bottom - o - a / 2, p);
         }
 
