@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">Pulse-scen</string>
     <string name="ss_restore_previous">Föregående skärmsläckare</string>
     <string name="agent_alert_row">AI-agentaviseringar medan du tittar</string>
+    <string name="agent_notice_row">Avisering på Home när en agent är klar eller behöver indata</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Vilka agentmeddelanden</string>
     <string name="agent_alert_min_all">alla</string>
     <string name="agent_alert_min_warn">varningar och larm</string>

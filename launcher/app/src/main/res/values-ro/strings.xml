@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">Scena Pulse</string>
     <string name="ss_restore_previous">Protectorul de ecran anterior</string>
     <string name="agent_alert_row">Alerte de la agenții AI cât te uiți</string>
+    <string name="agent_notice_row">Notificare pe ecranul principal când un agent termină sau cere date</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Ce mesaje ale agenților</string>
     <string name="agent_alert_min_all">toate</string>
     <string name="agent_alert_min_warn">avertismente și alarme</string>

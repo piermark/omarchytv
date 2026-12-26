@@ -617,6 +617,8 @@
     <string name="ss_pulse_scene">Pulse-Szene</string>
     <string name="ss_restore_previous">Vorheriger Bildschirmschoner</string>
     <string name="agent_alert_row">KI-Agenten-Hinweise beim Fernsehen</string>
+    <string name="agent_notice_row">Hinweis auf Home, wenn ein Agent fertig ist oder Eingabe braucht</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Welche Agent-Nachrichten</string>
     <string name="agent_alert_min_all">alle</string>
     <string name="agent_alert_min_warn">Warnungen und Alarme</string>

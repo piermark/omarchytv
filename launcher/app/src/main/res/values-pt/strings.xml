@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">Cena do Pulse</string>
     <string name="ss_restore_previous">Proteção de ecrã anterior</string>
     <string name="agent_alert_row">Avisos dos agentes de IA enquanto vês TV</string>
+    <string name="agent_notice_row">Aviso no Início quando um agente termina ou pede dados</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Mensagens dos agentes a mostrar</string>
     <string name="agent_alert_min_all">todas</string>
     <string name="agent_alert_min_warn">avisos e alertas</string>

@@ -668,6 +668,8 @@
     <string name="ss_pulse_scene">Pulse scene</string>
     <string name="ss_restore_previous">Previous screensaver</string>
     <string name="agent_alert_row">AI agent alerts while you watch</string>
+    <string name="agent_notice_row">Agent finished / needs input notice on Home</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Which agent messages show</string>
     <string name="agent_alert_min_all">all</string>
     <string name="agent_alert_min_warn">warnings and alerts</string>

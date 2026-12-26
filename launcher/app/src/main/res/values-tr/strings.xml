@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">Pulse sahnesi</string>
     <string name="ss_restore_previous">Önceki ekran koruyucu</string>
     <string name="agent_alert_row">İzlerken yapay zekâ ajanı uyarıları</string>
+    <string name="agent_notice_row">Bir ajan bitince veya girdi isteyince Ana ekranda bildirim</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Hangi ajan mesajları</string>
     <string name="agent_alert_min_all">tümü</string>
     <string name="agent_alert_min_warn">uyarılar ve alarmlar</string>

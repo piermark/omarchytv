@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">Pulse-näkymä</string>
     <string name="ss_restore_previous">Edellinen näytönsäästäjä</string>
     <string name="agent_alert_row">Tekoälyagenttien ilmoitukset katsellessa</string>
+    <string name="agent_notice_row">Ilmoitus aloitusnäytössä, kun agentti valmistuu tai tarvitsee syötettä</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Näytettävät agenttiviestit</string>
     <string name="agent_alert_min_all">kaikki</string>
     <string name="agent_alert_min_warn">varoitukset ja hälytykset</string>

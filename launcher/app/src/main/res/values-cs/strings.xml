@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">Scéna Pulse</string>
     <string name="ss_restore_previous">Předchozí spořič</string>
     <string name="agent_alert_row">Upozornění AI agentů při sledování</string>
+    <string name="agent_notice_row">Upozornění na ploše, když agent skončí nebo potřebuje vstup</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Které zprávy agentů</string>
     <string name="agent_alert_min_all">všechny</string>
     <string name="agent_alert_min_warn">varování a poplachy</string>

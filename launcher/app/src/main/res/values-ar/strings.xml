@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">مشهد Pulse</string>
     <string name="ss_restore_previous">شاشة التوقف السابقة</string>
     <string name="agent_alert_row">تنبيهات وكلاء الذكاء الاصطناعي أثناء المشاهدة</string>
+    <string name="agent_notice_row">إشعار على الشاشة الرئيسية عند انتهاء الوكيل أو حاجته إلى إدخال</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">رسائل الوكلاء المعروضة</string>
     <string name="agent_alert_min_all">الكل</string>
     <string name="agent_alert_min_warn">التحذيرات والإنذارات</string>

@@ -617,6 +617,8 @@
     <string name="ss_pulse_scene">Scena di Pulse</string>
     <string name="ss_restore_previous">Salvaschermo precedente</string>
     <string name="agent_alert_row">Avvisi degli agenti AI mentre guardi</string>
+    <string name="agent_notice_row">Avviso su Home quando un agente finisce o chiede input</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Quali messaggi degli agenti mostrare</string>
     <string name="agent_alert_min_all">tutti</string>
     <string name="agent_alert_min_warn">avvisi e allarmi</string>

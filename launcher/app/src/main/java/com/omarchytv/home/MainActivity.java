@@ -4238,6 +4238,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             handler.post(() -> OfficeActivity.open(this));
             return false;
         });
+        String lNotice = str(R.string.agent_notice_row);
+        p.add(lNotice, str(gc.agentNotice ? R.string.on : R.string.off), r -> {
+            boolean n = !gc.agentNotice;
+            applyLive("grok-bot", lNotice, j -> j.put("agentNotice", n));
+            return true;
+        });
         String lAgentAlert = str(R.string.agent_alert_row);   // v2.15: off by default
         p.add(lAgentAlert, str(gc.agentAlert ? R.string.on : R.string.off), r -> {
             boolean n = !gc.agentAlert;
@@ -4985,6 +4991,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
     private void updateAgentsPane() {
         View v = agentsPane();
         if (v != null) updateAgentsPane(v, LauncherConfig.get(this));
+        noteAgentChanges();
+    }
+
+    private final AgentNotice agentNotice = new AgentNotice();
+
+    /** Opt-in: toast "<agent>: <done|error|needs input>" on Home. Name and status word only, never steps or questions. */
+    private void noteAgentChanges() {
+        try {
+            if (!LauncherConfig.get(this).agentNotice) {
+                agentNotice.reset();
+                return;
+            }
+            if (!OmarchyLink.connected()) return;
+            java.util.List<AgentNotice.Event> ev = agentNotice.update(com.omarchytv.home.link.Agents.parse(OmarchyLink.agents()));
+            if (!resumed) return;
+            for (AgentNotice.Event e : ev) {
+                int word = "needs_input".equals(e.kind) ? R.string.agent_needs_input
+                        : "error".equals(e.kind) ? R.string.agent_st_error : R.string.agent_st_done;
+                Toast.makeText(this, getString(R.string.agent_notice_fmt, AgentUi.clip(e.name, 24), getString(word)), Toast.LENGTH_LONG).show();
+            }
+        } catch (RuntimeException ignored) {
+            // a notice: never break Home
+        }
     }
 
     /** Ticks the elapsed timers once a second, only while home is resumed and an agent is working. */

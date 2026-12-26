@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">Сцена Pulse</string>
     <string name="ss_restore_previous">Попередня заставка</string>
     <string name="agent_alert_row">Сповіщення ШІ-агентів під час перегляду</string>
+    <string name="agent_notice_row">Сповіщення на головному екрані, коли агент завершив або чекає введення</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Які повідомлення агентів</string>
     <string name="agent_alert_min_all">усі</string>
     <string name="agent_alert_min_warn">попередження і тривоги</string>

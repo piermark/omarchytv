@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">Pulse のシーン</string>
     <string name="ss_restore_previous">前のスクリーンセーバー</string>
     <string name="agent_alert_row">視聴中の AI エージェント通知</string>
+    <string name="agent_notice_row">エージェントの完了・入力待ちをホームに通知</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">表示するエージェントのメッセージ</string>
     <string name="agent_alert_min_all">すべて</string>
     <string name="agent_alert_min_warn">警告とアラート</string>

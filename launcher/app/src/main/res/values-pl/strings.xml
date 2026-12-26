@@ -613,6 +613,8 @@
     <string name="ss_pulse_scene">Scena Pulse</string>
     <string name="ss_restore_previous">Poprzedni wygaszacz</string>
     <string name="agent_alert_row">Alerty agentów AI podczas oglądania</string>
+    <string name="agent_notice_row">Powiadomienie na ekranie głównym, gdy agent skończy lub potrzebuje danych</string>
+    <string name="agent_notice_fmt">%1$s: %2$s</string>
     <string name="agent_alert_min_row">Które wiadomości agentów</string>
     <string name="agent_alert_min_all">wszystkie</string>
     <string name="agent_alert_min_warn">ostrzeżenia i alarmy</string>
