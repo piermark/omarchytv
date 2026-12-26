@@ -23,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 final class Art {
 
     /** First column of "TV" in omarchy_tv_logo.txt. */
-    private static final int OMARCHY_TV_SPLIT = 86;
+    private static final int OMARCHY_TV_SPLIT = 85;   // TV starts here in the Home logo (assets/saver/screensaver-tv.txt)
 
     /** First column of "MARCHY" in cinemarchy_logo.txt (columns < 40 are "CINE"). */
     static final int CINEMARCHY_SPLIT = 40;

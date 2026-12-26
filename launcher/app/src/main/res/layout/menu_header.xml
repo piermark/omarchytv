@@ -7,7 +7,7 @@
     android:paddingTop="6dp"
     android:paddingBottom="8dp"
     android:textColor="@color/tn_purple"
-    android:textSize="14sp"
+    android:textSize="15sp"
     android:fontFamily="@font/caskaydia"
     android:singleLine="true"
     android:focusable="false" />

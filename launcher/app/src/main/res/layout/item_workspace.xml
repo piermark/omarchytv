@@ -7,7 +7,7 @@
     android:gravity="center"
     android:background="@drawable/workspace_bg"
     android:textColor="@drawable/workspace_text"
-    android:textSize="12sp"
+    android:textSize="15sp"
     android:fontFamily="@font/caskaydia"
     android:textStyle="bold"
     android:focusable="false"
