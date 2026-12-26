@@ -4927,8 +4927,58 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         return true;
     }
 
+    private final PcRemote pcRemote = new PcRemote();
+    private android.widget.TextView pcRemoteBadge;
+
+    /** v2.26 PC control mode: shows or hides the small "PC CONTROL" badge (top right, theme colours). */
+    private void showPcRemoteBadge(boolean on) {
+        if (root == null) return;
+        if (pcRemoteBadge == null) {
+            if (!on) return;
+            pcRemoteBadge = new android.widget.TextView(this);
+            Theme t = Theme.cur();
+            pcRemoteBadge.setText("PC CONTROL · Up Up Down to leave");
+            pcRemoteBadge.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+            pcRemoteBadge.setTextSize(14f);
+            pcRemoteBadge.setTextColor(t.bg);
+            pcRemoteBadge.setBackgroundColor(t.accent);
+            int pad = Math.round(10 * getResources().getDisplayMetrics().density);
+            pcRemoteBadge.setPadding(pad, pad / 2, pad, pad / 2);
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.Gravity.TOP | android.view.Gravity.END);
+            lp.topMargin = pad * 2;
+            lp.rightMargin = pad * 3;
+            if (root instanceof android.widget.FrameLayout) ((android.widget.FrameLayout) root).addView(pcRemoteBadge, lp);
+            else return;
+        }
+        pcRemoteBadge.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) pcRemoteBadge.bringToFront();
+    }
+
+    /** v2.26 opt-in PC control: returns true when the key was handled (toggle or forwarded to the PC). */
+    private boolean pcRemoteKey(KeyEvent e) {
+        if (!LauncherConfig.get(this).pcRemote) {
+            if (pcRemote.active()) { pcRemote.leave(); showPcRemoteBadge(false); }
+            return false;
+        }
+        if (e.getAction() != KeyEvent.ACTION_DOWN) {
+            return pcRemote.active() && PcRemote.remoteKey(e.getKeyCode()) != null;
+        }
+        if (e.getRepeatCount() == 0 && pcRemote.feedToggle(e.getKeyCode(), e.getEventTime())) {
+            showPcRemoteBadge(pcRemote.active());
+            return true;
+        }
+        if (!pcRemote.active()) return false;
+        String k = PcRemote.remoteKey(e.getKeyCode());
+        if (k == null) return false;
+        OmarchyLink.pcRemoteKey(k);
+        return true;
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        if (pcRemoteKey(e)) return true;
         if (BootScreenView.consumeKey(e)) return true;   // boot screen: any key skips, none reaches Home
         if (LiftoffView.consumeKey(e)) return true;      // liftoff countdown: any key hides it
         if (radioPluginKey(e)) return true;

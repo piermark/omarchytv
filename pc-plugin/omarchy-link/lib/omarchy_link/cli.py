@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night, scenes, monitor
+from . import tv_open, tv_type, tv_screenshot, lock_sync, tv_term, tv_config, release_night, scenes, monitor, pc_remote
 import os
 import re
 import shutil
@@ -744,6 +744,23 @@ def cmd_monitor(a, cfg):
     else:
         print(f"monitor: {'on' if st['enabled'] else 'off'} (off by default); " +
               ", ".join(f"{k} {'installed' if v else 'not installed'}" for k, v in st["packs"].items()))
+    return 0
+
+
+def cmd_pc_remote(a, cfg):
+    """v2.26 TV remote controls the PC (mpv IPC, Hyprland dispatch), opt-in with an allowlist."""
+    action = a.action or "status"
+    if action in ("on", "off"):
+        config.save_config({"pc_remote": pc_remote.set_enabled(cfg, action == "on")["pc_remote"]})
+        print(f"pc-remote: {action}")
+        return 0
+    st = {"enabled": pc_remote.is_enabled(cfg), "allow": sorted(pc_remote.allowlist(cfg)),
+          "mpvSocket": pc_remote.mpv_socket(cfg) or None}
+    if a.json:
+        print(json.dumps(st))
+    else:
+        print(f"pc-remote: {'on' if st['enabled'] else 'off'} (off by default); allow: {', '.join(st['allow'])}")
+        print('TV side: "pcRemote": true in omarchytv.json, then Up Up Down on the remote enters PC control')
     return 0
 
 def cmd_tv(a, cfg):
@@ -2108,6 +2125,10 @@ def main(argv=None) -> int:
     s.add_argument("action", nargs="?", choices=["on", "off", "status", "install", "remove"], default="status")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_monitor)
+    s = sub.add_parser("pc-remote", help="v2.26 the TV remote controls the PC (mpv, Hyprland): on | off | status (off by default)")
+    s.add_argument("action", nargs="?", choices=["on", "off", "status"], default="status")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_pc_remote)
     s = sub.add_parser("tailscale", help="reach the TV over Tailscale: on | off | status (off by default)")
     s.add_argument("action", nargs="?", choices=["on", "off", "status", "acl"], default="status")
     s.add_argument("--json", action="store_true")
