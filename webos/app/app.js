@@ -640,8 +640,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         p = tizenIconPath(p);
         if (p && icons.indexOf(p) < 0) icons.push(p);
       });
+      var safeCss = function (v) { return typeof v === "string" && v && !/["<>\\;]/.test(v) ? v : undefined; };
       out.push({ id: a.id, name: a.name.replace(/[<>&"]/g, ""), appId: typeof a.appId === "string" && a.appId ? a.appId : a.tizenId,
-        tizenId: a.tizenId, brand: brand, bg: look.bg, fg: look.fg, sub: look.sub, iconPaths: icons.length ? icons : undefined });
+        tizenId: a.tizenId, brand: brand, bg: safeCss(a.bg) || look.bg, fg: safeCss(a.fg) || look.fg,
+        sub: typeof a.sub === "string" ? escHtml(a.sub) : look.sub, iconPaths: icons.length ? icons : undefined });
     }
     return out.length ? out : null;
   }
@@ -1221,7 +1223,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     return (d && app.iconPaths.indexOf(d) < 0 ? [d] : []).concat(app.iconPaths);
   }
   function tileIcon(app) { return iconCandidates(app).filter(function (p) { return !brokenIcons[p]; })[0]; }
-  function appTileClass(app) { return "app-tile" + (app.iconPaths && !tileIcon(app) ? " icon-failed" : ""); }
+  function appTileClass(app) {
+    var b = app && typeof app.brand === "string" ? app.brand.replace(/[^a-zA-Z0-9_-]/g, "") : "";
+    return "app-tile" + (b ? " brand-" + b : "") + (app.iconPaths && !tileIcon(app) ? " icon-failed" : "");
+  }
   function storeIconData(key, img) {   // a small PNG copy of a loaded icon, by app id; false if the TV refuses the pixels
     try {
       var c = document.createElement("canvas"), w = Math.min(160, img.naturalWidth || 0), h = Math.round(w * (img.naturalHeight || 1) / (img.naturalWidth || 1));
@@ -1303,13 +1308,15 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
   function renderDock() {
     var apps = visibleApps();
+    var rawCap = window.OMARCHY_DEFAULTS && Number(window.OMARCHY_DEFAULTS.dockVisibleCount);
+    var dockCap = (rawCap >= 4 && rawCap <= 10) ? Math.floor(rawCap) : 6;
     if (state.dockIdx >= apps.length) state.dockIdx = Math.max(0, apps.length - 1);
     if (state.dockIdx < state.dockScroll) state.dockScroll = state.dockIdx;
-    if (state.dockIdx >= state.dockScroll + 6) state.dockScroll = state.dockIdx - 5;
+    if (state.dockIdx >= state.dockScroll + dockCap) state.dockScroll = state.dockIdx - (dockCap - 1);
 
     var strip = document.getElementById("dock-strip");
     strip.innerHTML = "";
-    var slice = apps.slice(state.dockScroll, state.dockScroll + 6);
+    var slice = apps.slice(state.dockScroll, state.dockScroll + dockCap);
     slice.forEach(function (app, i) {
       var realIdx = state.dockScroll + i;
       var d = document.createElement("div");
@@ -1328,7 +1335,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
     var cur = apps[state.dockIdx] || apps[0] || { name: "OmarchyTV", id: "tv" };
     document.getElementById("dock-app-name").textContent = cur.name;
-    document.getElementById("dock-hint").textContent = cur.id === "tv" ? tr("hint_tv") : tr("hint_app");
+    document.getElementById("dock-hint").textContent = window.OMARCHY_DOCK_HINT || (cur.id === "tv" ? tr("hint_tv") : tr("hint_app"));
     var banner = document.getElementById("arrange-banner");
     banner.textContent = tr("move_hint");
     banner.style.display = state.movingId ? "block" : "none";
