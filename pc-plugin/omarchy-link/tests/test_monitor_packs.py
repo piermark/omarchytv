@@ -34,6 +34,12 @@ class Handler(BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(u.query).get("query", [""])[0]
             if q == "boom":
                 return self._send(500, {})
+            if q == "bad(":
+                return self._send(400, {"status": "error", "errorType": "bad_data", "error": "parse error"})
+            if q.startswith("power"):   # two series that share instance and job, told apart by site and device
+                return self._send(200, {"status": "success", "data": {"resultType": "vector", "result": [
+                    {"metric": {"__name__": "power", "instance": "linkmon:9180", "job": "linkmon", "site": "home", "device": "ecoflow"}, "value": [1, "1"]},
+                    {"metric": {"__name__": "power", "instance": "linkmon:9180", "job": "linkmon", "site": "office", "device": "ups"}, "value": [1, "0"]}]}})
             result = [{"metric": {}, "value": [1, "7"]}] if "count" in q else [
                 {"metric": {"instance": "a"}, "value": [1, "1"]}, {"metric": {"instance": "b"}, "value": [1, "0"]}]
             return self._send(200, {"status": "success", "data": {"resultType": "vector", "result": result}})
@@ -112,6 +118,37 @@ class MonitorPackTests(unittest.TestCase):
         self.assertEqual(d["status"], "ok")
         self.assertEqual((d["q1_label"], d["q1"]), ("targets", "7"))
         self.assertEqual(d["q2"], "a=1, b=0")
+
+    def test_prometheus_commas_inside_a_query_and_labels_with_spaces(self):
+        q = 'tunnels up=count by (site, type) (x), home=power{site="home",device="ecoflow"}'
+        rc, out, _ = run_pack("prometheus", {"url": self.url, "queries": q}, self.home)
+        d = json.loads(out)
+        self.assertEqual(d["status"], "ok")
+        self.assertEqual((d["q1_label"], d["q2_label"]), ("tunnels up", "home"))
+        self.assertNotIn("q3", d)
+        sent = [urllib.parse.parse_qs(urllib.parse.urlparse(path).query)["query"][0] for _, path, _ in Handler.seen]
+        self.assertEqual(sent, ["count by (site, type) (x)", 'power{site="home",device="ecoflow"}'])
+
+    def test_prometheus_comparisons_are_not_labels(self):
+        rc, out, _ = run_pack("prometheus", {"url": self.url, "queries": "count(up) == 1, count(up) != 0"}, self.home)
+        d = json.loads(out)
+        self.assertEqual((d["q1_label"], d["q2_label"]), ("q1", "q2"))
+
+    def test_prometheus_rejected_query_is_its_own_slot_not_unreachable(self):
+        rc, out, _ = run_pack("prometheus", {"url": self.url, "queries": "ok=count(up), broken=bad("}, self.home)
+        d = json.loads(out)
+        self.assertEqual((d["q1"], d["q2"]), ("7", "bad query"))
+        self.assertEqual(d["status"], "query error")
+
+    def test_prometheus_server_error_and_dead_server_are_unreachable(self):
+        rc, out, _ = run_pack("prometheus", {"url": self.url, "queries": "x=boom"}, self.home)
+        self.assertEqual(json.loads(out)["status"], "unreachable")
+        rc, out, _ = run_pack("prometheus", {"url": "http://127.0.0.1:9", "queries": "x=count(up)"}, self.home)
+        self.assertEqual(json.loads(out)["status"], "unreachable")
+
+    def test_prometheus_series_named_by_the_labels_that_differ(self):
+        rc, out, _ = run_pack("prometheus", {"url": self.url, "queries": "power=power"}, self.home)
+        self.assertEqual(json.loads(out)["q1"], "ecoflow/home=1, ups/office=0")
 
     def test_prometheus_token_from_secrets_only_and_not_printed(self):
         self.write_secrets({"prometheus": {"token": "prom-EXAMPLE"}})

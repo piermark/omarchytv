@@ -6,7 +6,10 @@ stdin:  {"args": {"url": "http://prometheus.example.lan:9090",
          "lang": "en"}
 stdout: {"status": "ok", "summary": "...", "q1": "...", "q1_label": "...", ...}  (up to 6 queries)
 
-"queries" is a comma-separated list of "label=PromQL" (a bare PromQL gets the label q1, q2...).
+"queries" is a comma-separated list of "label=PromQL" (a bare PromQL gets the label q1, q2...). Commas inside
+{...}, (...), [...] or quotes belong to the query, so sum by (site, type) (...) and {a="x",b="y"} stay whole, and a
+label may contain spaces ("tunnels up=count(...)"). A query Prometheus rejects shows "bad query" in its own slot;
+only a Prometheus that cannot be reached marks the whole pack unreachable.
 An optional bearer token is read from the owner-only secrets store
 ~/.config/omarchy-link/secrets.json ({"prometheus": {"token": "..."}}), never from the recipe, and never printed.
 """
@@ -14,6 +17,8 @@ import json
 import os
 import stat
 import sys
+import re
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -35,11 +40,44 @@ def secret(section, key):
     return str(sec.get(key) or "") if isinstance(sec, dict) else ""
 
 
+def split_top(text):
+    """Split on commas that are not inside {...}, (...), [...] or a quoted string."""
+    parts, buf, depth, quote, esc = [], [], 0, "", False
+    for ch in str(text or ""):
+        if quote:
+            buf.append(ch)
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == quote:
+                quote = ""
+            continue
+        if ch in "\"'`":
+            quote = ch
+        elif ch in "{([":
+            depth += 1
+        elif ch in "})]":
+            depth = max(0, depth - 1)
+        elif ch == "," and depth == 0:
+            parts.append("".join(buf))
+            buf = []
+            continue
+        buf.append(ch)
+    parts.append("".join(buf))
+    return [p.strip() for p in parts if p.strip()]
+
+
+# label=PromQL: a plain label (letters, digits, spaces, _.:/-) then an "=" that is not ==, != , <=, >= or =~
+LABEL = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9_ .:/-]{0,23}?)\s*=(?![=~])")
+
+
 def parse_queries(text):
     out = []
-    for i, part in enumerate([p.strip() for p in str(text or "").split(",") if p.strip()][:MAX_QUERIES]):
-        if "=" in part and not any(op in part.split("=", 1)[0] for op in ("{", "(", " ")):
-            label, q = part.split("=", 1)
+    for i, part in enumerate(split_top(text)[:MAX_QUERIES]):
+        m = LABEL.match(part)
+        if m:
+            label, q = m.group(1), part[m.end():]
         else:
             label, q = f"q{i + 1}", part
         out.append((label.strip()[:24], q.strip()))
@@ -52,6 +90,16 @@ def fmt(v):
     except (TypeError, ValueError):
         return str(v)
     return str(int(f)) if f == int(f) and abs(f) < 1e15 else f"{f:.3g}"
+
+
+def series_name(metric, res):
+    """Name a series by the labels that tell the rows apart (site, device...: alphabetical, as Prometheus sends them),
+    not by an instance or job they all share."""
+    keys = sorted({k for item in res for k in (item.get("metric") or {}) if k != "__name__"})
+    differ = [k for k in keys if len({(item.get("metric") or {}).get(k) for item in res}) > 1]
+    if differ:
+        return "/".join(str(metric.get(k, "-")) for k in differ)[:32]
+    return str(metric.get("instance") or metric.get("job") or metric.get("__name__") or "?")[:32]
 
 
 def instant(url, query, token):
@@ -72,9 +120,7 @@ def instant(url, query, token):
         return fmt((res[0].get("value") or [0, "-"])[1])
     vals = []
     for item in res[:12]:
-        m = item.get("metric") or {}
-        name = m.get("instance") or m.get("job") or m.get("__name__") or "?"
-        vals.append(f"{name}={fmt((item.get('value') or [0, '-'])[1])}")
+        vals.append(f"{series_name(item.get('metric') or {}, res)}={fmt((item.get('value') or [0, '-'])[1])}")
     return ", ".join(vals) + (f" (+{len(res) - 12})" if len(res) > 12 else "")
 
 
@@ -95,6 +141,10 @@ def main():
     for i, (label, q) in enumerate(queries, 1):
         try:
             v = instant(url, q, token)
+        except urllib.error.HTTPError as e:   # Prometheus answered: 400/422 is this query, not the server
+            v = "bad query" if e.code in (400, 422) else ("unauthorized" if e.code in (401, 403) else f"error {e.code}")
+            if out["status"] == "ok":
+                out["status"] = "unreachable" if e.code in (401, 403) or e.code >= 500 else "query error"
         except Exception:  # noqa: BLE001 - never echo request details (they could carry the token)
             v = "unreachable"
             out["status"] = "unreachable"
