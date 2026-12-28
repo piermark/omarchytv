@@ -428,6 +428,7 @@
     var adsbRaw = [], adsbT = 0, osRaw = [], osT = 0, types = {}, typeQ = [];   // two plane feeds, types by hex
     var reach = planesNm(cfg.planesNm);
     var polish = cfg.polish !== false;   // 2.15.1 Pulse 1.8's look; pulse-tv.js turns it off on a TV that can't keep up
+    var bo = {};   // per-feed exponential backoff state: { fails, until } (epoch seconds)
     function fx(kind, text, extra) {
       S.fxSeq++;
       var f = { seq: S.fxSeq, kind: kind, text: String(text || "").slice(0, 60), small: false, t: clock() }, k;
@@ -437,19 +438,35 @@
     }
     function every(ms, fn) { fn(); timers.push(setInterval(fn, ms)); }
     function quiet(p) { return p && p.then ? p.then(null, function () { return null; }) : p; }
+    function guardedNet(key, url, baseMs, maxMs) {
+      if (cfg.offline) return Promise.resolve(null);
+      var t = clock(), b = bo[key];
+      if (b && b.until > t) return Promise.resolve(null);
+      var p;
+      try { p = net(url); } catch (e) { p = Promise.reject(e); }
+      if (!p || !p.then) return Promise.resolve(p);
+      return p.then(function (j) {
+        bo[key] = { fails: 0, until: 0 };
+        return j;
+      }, function () {
+        var fails = ((bo[key] && bo[key].fails) || 0) + 1;
+        bo[key] = { fails: fails, until: clock() + backoffDelay(fails, baseMs, maxMs) / 1000 };
+        return null;
+      });
+    }
 
     function weather() {
-      if (!hasLoc) return;
+      if (!hasLoc || cfg.offline) return;
       var q = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
         "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m,is_day,precipitation,cloud_cover" +
         "&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=2" +
         (cfg.imperial ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : "");
-      quiet(net(q)).then(function (j) { if (j && j.current) S.weather = weatherFrom(j, cfg.city || "", !!cfg.imperial); });
+      guardedNet("weather", q, 30000, 1800000).then(function (j) { if (j && j.current) S.weather = weatherFrom(j, cfg.city || "", !!cfg.imperial); });
     }
     function night() { if (hasLoc) S.night = nightSky(lat, lon, clock()); }
     function sky() {
-      if (!hasLoc || cfg.planes === false) return;
-      quiet(net("https://api.adsb.lol/v2/lat/" + lat.toFixed(4) + "/lon/" + lon.toFixed(4) + "/dist/" + reach)).then(function (j) {
+      if (!hasLoc || cfg.planes === false || cfg.offline) return;
+      guardedNet("sky", "https://api.adsb.lol/v2/lat/" + lat.toFixed(4) + "/lon/" + lon.toFixed(4) + "/dist/" + reach, 20000, 300000).then(function (j) {
         if (j) {
           adsbRaw = (j.ac || j.aircraft || []).map(function (a) {
             return { hex: a.hex, flight: a.flight, lat: a.lat, lon: a.lon, alt: a.alt_baro === "ground" ? 0 : a.alt_baro, gs: a.gs, track: a.track, type: a.t, ground: a.alt_baro === "ground" };
@@ -463,10 +480,10 @@
     // one read every 8 minutes; signed in through the
     // launcher (cfg.openskyAuth, 4000 a day) one a minute, which leaves room for the saver running all day and night
     function opensky() {
-      if (!hasLoc || cfg.planes === false || !cfg.opensky) return;
+      if (!hasLoc || cfg.planes === false || !cfg.opensky || cfg.offline) return;
       var dLat = reach / 60, dLon = reach / (60 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
-      quiet(net("https://opensky-network.org/api/states/all?lamin=" + (lat - dLat).toFixed(2) + "&lamax=" + (lat + dLat).toFixed(2) +
-        "&lomin=" + (lon - dLon).toFixed(2) + "&lomax=" + (lon + dLon).toFixed(2))).then(function (j) {
+      guardedNet("opensky", "https://opensky-network.org/api/states/all?lamin=" + (lat - dLat).toFixed(2) + "&lamax=" + (lat + dLat).toFixed(2) +
+        "&lomin=" + (lon - dLon).toFixed(2) + "&lomax=" + (lon + dLon).toFixed(2), 60000, 900000).then(function (j) {
         if (j && j.states) { osRaw = openskyStates(j.states); osT = clock(); mergeSky(); }
       });
     }
@@ -484,19 +501,20 @@
       S.sky = pl; S.near = near; S.skyT = t;
     }
     function route() {   // where a flight comes from and goes (adsbdb.com), one lookup every few seconds, kept for the day
+      if (cfg.offline) return;
       var f = routeQ.shift();
       if (!f) {   // no route to look up: the type of a plane OpenSky saw (adsbdb, by its ICAO address)
         var h = typeQ.shift();
         if (!h) return;
         types[h] = "";
-        quiet(net("https://api.adsbdb.com/v0/aircraft/" + encodeURIComponent(h))).then(function (j) {
+        guardedNet("route-aircraft", "https://api.adsbdb.com/v0/aircraft/" + encodeURIComponent(h), 5000, 300000).then(function (j) {
           var a = j && j.response && j.response.aircraft;
           if (a && a.icao_type) { types[h] = String(a.icao_type); mergeSky(); }   // the code: planesNear names it
         });
         return;
       }
       routes[f] = null;
-      quiet(net("https://api.adsbdb.com/v0/callsign/" + encodeURIComponent(f))).then(function (j) {
+      guardedNet("route-callsign", "https://api.adsbdb.com/v0/callsign/" + encodeURIComponent(f), 5000, 300000).then(function (j) {
         var r = j && j.response && j.response.flightroute;
         if (!r) { routes[f] = {}; return; }
         var o = r.origin || {}, d = r.destination || {};
@@ -507,12 +525,12 @@
       });
     }
     function iss() {
-      if (!hasLoc || cfg.iss === false) return;
+      if (!hasLoc || cfg.iss === false || cfg.offline) return;
       var t = clock();
       if (!track.length || track[track.length - 1].timestamp - t < 120) {
         var ts = [], i;
         for (i = 0; i < 10; i++) ts.push(Math.floor(t + i * 60));
-        quiet(net("https://api.wheretheiss.at/v1/satellites/25544/positions?units=kilometers&timestamps=" + ts.join(","))).then(function (j) { if (j && j.length) track = j; });
+        guardedNet("iss", "https://api.wheretheiss.at/v1/satellites/25544/positions?units=kilometers&timestamps=" + ts.join(","), 5000, 300000).then(function (j) { if (j && j.length) track = j; });
       }
       // 2.15 "Look up": the next minutes of the track say when the ISS rises above 10°, where, and how high it goes
       var nx = null, k;
@@ -533,25 +551,30 @@
     }
     // 2.15 more of what the TV can read on its own (free public services, no key): the air, earthquakes, Omarchy
     function airq() {
-      if (!hasLoc) return;
-      quiet(net("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + lat + "&longitude=" + lon +
-        "&current=european_aqi,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen")).then(function (j) { S.air = airFrom(j); });
+      if (!hasLoc || cfg.offline) return;
+      guardedNet("air", "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + lat + "&longitude=" + lon +
+        "&current=european_aqi,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen", 30000, 1800000).then(function (j) { S.air = airFrom(j); });
     }
     function quakes() {
-      quiet(net("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson")).then(function (j) { if (j && j.features) S.quakes = quakesFrom(j, lat, lon); });
+      if (cfg.offline) return;
+      guardedNet("quakes", "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson", 30000, 1800000).then(function (j) { if (j && j.features) S.quakes = quakesFrom(j, lat, lon); });
     }
     function omarchy() {   // 60 calls an hour without a key: 4 a day here
-      quiet(net("https://api.github.com/repos/basecamp/omarchy/releases?per_page=4")).then(function (j) {
+      if (cfg.offline) return;
+      guardedNet("omarchy", "https://api.github.com/repos/basecamp/omarchy/releases?per_page=4", 60000, 1800000).then(function (j) {
         if (j && j.length) S.omarchy = j.filter(function (r) { return r && r.tag_name && !r.draft; }).slice(0, 4).map(function (r) {
           return { title: "Omarchy " + String(r.tag_name).replace(/^v/, ""), text: String(r.name || "") === String(r.tag_name) ? "" : String(r.name || "").slice(0, 60), t: Math.floor(Date.parse(r.published_at) / 1000) || 0 };
         });
       });
     }
-    function kp() { quiet(net("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")).then(function (j) { var k = latestKp(j); if (k != null) S.space.kp = k; }); }
+    function kp() {
+      if (cfg.offline) return;
+      guardedNet("kp", "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json", 30000, 1800000).then(function (j) { var k = latestKp(j); if (k != null) S.space.kp = k; });
+    }
     function launches() {
-      if (cfg.launches === "off") return;
+      if (cfg.launches === "off" || cfg.offline) return;
       var who = { spacex: "SpaceX", rocketlab: "Rocket Lab", blueorigin: "Blue Origin" }[cfg.launches || "spacex"];
-      quiet(net("https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=5&mode=list" + (who ? "&lsp__name=" + encodeURIComponent(who) : ""))).then(function (j) {
+      guardedNet("launches", "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=5&mode=list" + (who ? "&lsp__name=" + encodeURIComponent(who) : ""), 60000, 1800000).then(function (j) {
         if (j && j.results) S.launches = j.results.map(parseLaunch).filter(Boolean);
       });
     }
@@ -567,8 +590,8 @@
       S.space.launch = nxt;
     }
     function starlinkFetch() {
-      if (!hasLoc || cfg.starlink === false) return;
-      quiet(net("https://celestrak.org/NORAD/elements/gp.php?GROUP=last-30-days&FORMAT=json")).then(function (rows) {
+      if (!hasLoc || cfg.starlink === false || cfg.offline) return;
+      guardedNet("starlink", "https://celestrak.org/NORAD/elements/gp.php?GROUP=last-30-days&FORMAT=json", 60000, 1800000).then(function (rows) {
         if (!rows || !rows.length) return;
         groups = starlinkGroups(rows);
         passes = starlinkPasses(groups, lat, lon, clock(), 24);
@@ -602,19 +625,21 @@
 
     function start() {
       var E = cfg.every || {};
-      if (panelOn(cfg, "weather")) every(E.weather || 900000, weather);
       every(E.night || 30000, night);
-      if (panelOn(cfg, "planes")) every(E.sky || 20000, sky);
-      if (panelOn(cfg, "planes") && cfg.opensky) every(E.opensky || (cfg.openskyAuth ? 60000 : 480000), opensky);
-      if (panelOn(cfg, "planes")) every(E.route || 4000, route);
-      every(E.iss || 5000, iss);
-      every(E.kp || 900000, kp);
-      if (panelOn(cfg, "air")) every(E.air || 1800000, airq);
-      if (panelOn(cfg, "earthquakes")) every(E.quakes || 900000, quakes);   // screensaver.earthquakes: false, no panel, no USGS fetch
-      if (panelOn(cfg, "omarchy")) every(E.omarchy || 6 * 3600000, omarchy);
-      if (panelOn(cfg, "launches") || panelOn(cfg, "space")) every(E.launches || 900000, launches);   // the free API allows 15 calls an hour: 4 here
+      if (!cfg.offline) {
+        if (panelOn(cfg, "weather")) every(E.weather || 900000, weather);
+        if (panelOn(cfg, "planes")) every(E.sky || 20000, sky);
+        if (panelOn(cfg, "planes") && cfg.opensky) every(E.opensky || (cfg.openskyAuth ? 60000 : 480000), opensky);
+        if (panelOn(cfg, "planes")) every(E.route || 4000, route);
+        every(E.iss || 5000, iss);
+        every(E.kp || 900000, kp);
+        if (panelOn(cfg, "air")) every(E.air || 1800000, airq);
+        if (panelOn(cfg, "earthquakes")) every(E.quakes || 900000, quakes);   // screensaver.earthquakes: false, no panel, no USGS fetch
+        if (panelOn(cfg, "omarchy")) every(E.omarchy || 6 * 3600000, omarchy);
+        if (panelOn(cfg, "launches") || panelOn(cfg, "space")) every(E.launches || 900000, launches);   // the free API allows 15 calls an hour: 4 here
+        every(E.starlink || 6 * 3600000, starlinkFetch);
+      }
       if (panelOn(cfg, "launches") || panelOn(cfg, "space")) every(E.launchTick || 1000, launchTick);
-      every(E.starlink || 6 * 3600000, starlinkFetch);
       every(E.starlinkTick || 5000, starlinkTick);
       if (panelOn(cfg, "system")) every(E.tv || 2000, tvNumbers);
       if (cfg.pc) every(E.pc || 2000, pcState);
@@ -756,10 +781,19 @@
     return { start: start, stop: stop, state: state,
       setPolish: function (on) { polish = !!on; }, polish: function () { return polish; },
       setQuality: function (q) { cfg.quality = q; }, quality: function () { return cfg.quality || "auto"; },
-      events: events, onFx: function (cb) { fxCbs.push(cb); }, fx: fx, _S: S,
+      events: events, onFx: function (cb) { fxCbs.push(cb); }, fx: fx, _S: S, _bo: bo,
       openskyEvery: cfg.openskyAuth ? 60000 : 480000,
       _tick: { weather: weather, night: night, sky: sky, opensky: opensky, route: route, iss: iss, kp: kp, launches: launches, launchTick: launchTick,
         starlinkFetch: starlinkFetch, starlinkTick: starlinkTick, tv: tvNumbers, pc: pcState, air: airq, quakes: quakes, omarchy: omarchy } };
+  }
+
+  /** Exponential backoff in ms after `fails` consecutive network errors, capped at `maxMs`. */
+  function backoffDelay(fails, baseMs, maxMs) {
+    if (!fails || fails < 1) return 0;
+    var base = baseMs > 0 ? baseMs : 5000;
+    var cap = maxMs > 0 ? maxMs : 300000;
+    var exp = Math.min(fails - 1, 10);
+    return Math.min(cap, base * Math.pow(2, exp));
   }
 
   /**
@@ -786,6 +820,6 @@
     panelOn: panelOn, PULSE_PANELS: PULSE_PANELS,
     starlinkPasses: starlinkPasses, issAt: issAt, planesOver: planesOver, racingItems: racingItems, planesNm: planesNm, openskyStates: openskyStates, mergePlanes: mergePlanes, typeName: typeName, routeFits: routeFits, ftText: ftText, latestKp: latestKp, parseLaunch: parseLaunch, countdown: countdown,
     cityKey: cityKey, weatherFrom: weatherFrom, compass: compass, julian: julian, moonPhase: moonPhase, TIPS: TIPS,
-    adaptPerf: adaptPerf, GFX_RUNGS: GFX_RUNGS };
+    backoffDelay: backoffDelay, adaptPerf: adaptPerf, GFX_RUNGS: GFX_RUNGS };
   if (typeof module !== "undefined" && module.exports) module.exports = root.OmarchyPulseTV;
 })(typeof window !== "undefined" ? window : this);

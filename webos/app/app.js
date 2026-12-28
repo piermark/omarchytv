@@ -498,6 +498,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     racingTz: "",         // empty = the TV's own time zone
     devModeUntil: 0,   // 2.15 (#131): when the Developer Mode session runs out, as last confirmed (epoch ms)
     tvApps: true,         // LG webOS: read the apps installed on the TV over SSAP (tvapps.js), DEFAULT_APPS stay the fallback
+    offlineMode: false,   // LAN-only mode (opt-in): blocks external internet calls, keeps LAN/localhost working
     hiddenApps: [],
     appOrder: []   // app ids in the user's order; apps not listed keep their DEFAULT_APPS position after them
   };
@@ -760,7 +761,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     moveSnapshot: null, // cfg.appOrder before the move, restored on Back
     okTimer: null,      // pending long-press timer for OK on an app tile
     okHeld: false,      // OK is still held after a long press: ignore its repeats and key-up
-    weather: { tempC: 9, minC: 6, maxC: 16, code: 0, city: cfg.weatherCity || "Alessandria" },
+    weather: { tempC: null, minC: null, maxC: null, code: null, city: cfg.weatherCity || "", loaded: false },
     pcStatus: null,
     root: null    // rooted-TV helper: null = not checked yet, false = no Homebrew Channel, else { boot, home }
   };
@@ -1041,6 +1042,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
 
   function fmtTemp(c) {
+    if (typeof c !== "number" || !isFinite(c)) return "—";
     if (cfg.tempUnit === "F") {
       return Math.round(c * 9 / 5 + 32) + "°F";
     }
@@ -1104,10 +1106,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
     var wx = state.weather;
     var wmoMap = tr("wmo") || {};
-    var cond = wmoMap[wx.code] || "clear";
-    document.getElementById("wx-temp").textContent = fmtTemp(wx.tempC);
-    document.getElementById("wx-line1").textContent = (wx.city || cfg.weatherCity) + " · " + cond;
-    document.getElementById("wx-line2").textContent = tr("wx_min") + fmtTemp(wx.minC) + " · " + tr("wx_max") + fmtTemp(wx.maxC);
+    var hasWx = typeof wx.tempC === "number" && isFinite(wx.tempC);
+    var cond = hasWx ? (wmoMap[wx.code] || "clear") : (cfg.offlineMode ? "offline" : "—");
+    var wxCity = wx.city || cfg.weatherCity || "";
+    document.getElementById("wx-temp").textContent = hasWx ? fmtTemp(wx.tempC) : "—";
+    document.getElementById("wx-line1").textContent = wxCity ? (wxCity + " · " + cond) : cond;
+    document.getElementById("wx-line2").textContent = hasWx
+      ? (tr("wx_min") + fmtTemp(wx.minC) + " · " + tr("wx_max") + fmtTemp(wx.maxC))
+      : (tr("wx_min") + "— · " + tr("wx_max") + "—");
 
     var pcBody = document.getElementById("pc-body");
     var aiBody = document.getElementById("ai-body");
@@ -1132,14 +1138,143 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     updateRacing();
   }
 
+  // Network policy & input validation (strict ES5): offline-mode egress gate, fetch timeout,
+  // LAN/host checks for Hue and Home Assistant, and PC name sanitization.
+  function parseIpv4(host) {
+    var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+    if (!m) return null;
+    var a = +m[1], b = +m[2], c = +m[3], d = +m[4];
+    if (a > 255 || b > 255 || c > 255 || d > 255) return null;
+    return [a, b, c, d];
+  }
+  function isPrivateIpv4(oct) {
+    if (!oct) return false;
+    var a = oct[0], b = oct[1];
+    return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+  }
+  function isValidHostname(host) {
+    if (!host || host.length > 253 || host.indexOf("..") >= 0) return false;
+    return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/.test(host);
+  }
+  function parseAuthority(auth) {
+    if (!auth || auth.indexOf("@") >= 0 || /\s/.test(auth)) return null;
+    var host = auth, port = "";
+    if (auth.charAt(0) === "[") {
+      var close = auth.indexOf("]");
+      if (close < 0) return null;
+      host = auth.slice(1, close);
+      var rest = auth.slice(close + 1);
+      if (rest) {
+        if (!/^:\d{1,5}$/.test(rest)) return null;
+        port = rest.slice(1);
+      }
+      if (!/^[0-9a-fA-F:]+$/.test(host) || host.indexOf(":") < 0) return null;
+      if (port && (+port < 1 || +port > 65535)) return null;
+      return { host: host.toLowerCase(), ipv6: true, port: port };
+    }
+    var col = auth.lastIndexOf(":");
+    if (col >= 0) {
+      port = auth.slice(col + 1);
+      host = auth.slice(0, col);
+      if (!/^\d{1,5}$/.test(port) || +port < 1 || +port > 65535) return null;
+    }
+    if (!host) return null;
+    return { host: host.toLowerCase(), ipv6: false, port: port };
+  }
+  function isLocalHost(info) {
+    if (!info) return false;
+    var h = info.host;
+    if (info.ipv6) return h === "::1" || h.indexOf("fe80:") === 0 || h.indexOf("fc") === 0 || h.indexOf("fd") === 0;
+    if (h === "localhost") return true;
+    var oct = parseIpv4(h);
+    if (oct) return isPrivateIpv4(oct);
+    if (/^\d+(?:\.\d+)*$/.test(h)) return false;   // malformed numeric IP
+    if (!isValidHostname(h)) return false;
+    if (h.indexOf(".") < 0) return true;            // single-label LAN hostname
+    return /\.(local|lan|home\.arpa)$/.test(h);
+  }
+  /** True for relative/file URLs and http(s)/ws(s) URLs targeting localhost or RFC1918/link-local/tailnet/mDNS LAN hosts. */
+  function isLocalUrl(url) {
+    var u = String(url || "").trim();
+    if (!u || /\s/.test(u)) return false;
+    if (u.indexOf("//") === 0) return false;
+    var sm = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(u);
+    if (!sm) return true;                           // relative asset path
+    var scheme = sm[1].toLowerCase();
+    if (scheme === "file") return true;
+    if (scheme !== "http" && scheme !== "https" && scheme !== "ws" && scheme !== "wss") return false;
+    var m = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^\/?#]+)/.exec(u);
+    if (!m) return false;
+    return isLocalHost(parseAuthority(m[1]));
+  }
+  /** Validates Home Assistant URL: http(s):// with valid host/port; cleartext http:// restricted to local/LAN hosts. */
+  function validHaUrl(u) {
+    var s = String(u || "").trim();
+    if (!s || s.length > 256 || /\s/.test(s)) return false;
+    var m = /^(https?):\/\/([^\/?#]+)(\/[^?#]*)?$/.exec(s);
+    if (!m) return false;
+    var scheme = m[1].toLowerCase(), info = parseAuthority(m[2]);
+    if (!info) return false;
+    if (info.ipv6) return scheme === "https" || isLocalHost(info);
+    var oct = parseIpv4(info.host);
+    if (/^\d+(?:\.\d+)*$/.test(info.host) && !oct) return false;
+    if (!oct && !isValidHostname(info.host)) return false;
+    if (scheme === "http" && !isLocalHost(info)) return false;
+    return true;
+  }
+  /** Validates Philips Hue Bridge IP or local LAN hostname (optional :port), no scheme or path. */
+  function validHueIp(ip) {
+    var s = String(ip || "").trim();
+    if (!s || s.length > 128 || /\s/.test(s) || s.indexOf("/") >= 0 || s.indexOf("?") >= 0 || s.indexOf("#") >= 0) return false;
+    var info = parseAuthority(s);
+    return !!(info && !info.ipv6 && isLocalHost(info));
+  }
+  function sanitizePcName(name) {
+    return String(name == null ? "" : name).replace(/[\u0000-\u001f\u007f<>'"&]/g, "").trim().slice(0, 48);
+  }
+  /** Safe fetch wrapper: enforces cfg.offlineMode (blocks external URLs, allows LAN/localhost) and applies a timeout. */
+  function fetchSafe(url, opts, timeoutMs) {
+    if (cfg.offlineMode && !isLocalUrl(url)) return Promise.reject(new Error("offline_mode"));
+    if (typeof fetch !== "function") return Promise.reject(new Error("no_fetch"));
+    var ms = typeof timeoutMs === "number" && timeoutMs > 0 ? timeoutMs : ((opts && opts.timeoutMs) || 12000);
+    var reqOpts = opts ? Object.assign({}, opts) : {};
+    delete reqOpts.timeoutMs;
+    var ctrl = null;
+    if (!reqOpts.signal && typeof AbortController === "function") {
+      try { ctrl = new AbortController(); reqOpts.signal = ctrl.signal; } catch (e) { ctrl = null; }
+    }
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        reject(new Error("timeout"));
+      }, ms);
+      function done(fn, val) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fn(val);
+      }
+      try {
+        fetch(url, reqOpts).then(function (r) { done(resolve, r); }, function (e) { done(reject, e); });
+      } catch (e) {
+        done(reject, e);
+      }
+    });
+  }
+
   // Remember a PC that answered, so pairing again is one OK press instead of typing with the remote.
   // Only addresses that answered get in, so a typo never lands in the list.
   function rememberPc(host, name) {
-    host = String(host || "").replace(/\/+$/, "");
-    if (!host) return;
+    host = String(host || "").replace(/\/+$/, "").trim();
+    if (!host || !/^(https?:\/\/)?[A-Za-z0-9._:\[\]-]+(:\d{1,5})?$/.test(host)) return;
+    name = sanitizePcName(name);
     var list = cfg.pcRecent || [];
-    if (list[0] && list[0].host === host && list[0].name === (name || "")) return;   // polled every few seconds: save only on change
-    cfg.pcRecent = [{ host: host, name: name || "" }].concat(list.filter(function (p) { return p && p.host !== host; })).slice(0, 3);
+    if (list[0] && list[0].host === host && list[0].name === name) return;   // polled every few seconds: save only on change
+    cfg.pcRecent = [{ host: host, name: name }].concat(list.filter(function (p) { return p && p.host !== host; })).slice(0, 3);
     saveCfg();
   }
 
@@ -1156,7 +1291,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     }
     var base = cfg.pcHost.indexOf("http") === 0 ? cfg.pcHost : ("http://" + cfg.pcHost + (cfg.pcHost.indexOf(":") > 0 ? "" : ":8765"));
     var url = base.replace(/\/+$/, "") + "/v1/status";
-    return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+    return fetchSafe(url, null, 8000).then(function (r) { return r.json(); }).then(function (j) {
       state.pcStatus = j;
       liftoffState(j && j.liftoff);
       if (j) rememberPc(cfg.pcHost, j.host);
@@ -1174,9 +1309,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
 
   function fetchWeather() {
+    if (!cfg.widgets.weather || cfg.offlineMode) return Promise.resolve(null);
+    if (typeof cfg.weatherLat !== "number" || typeof cfg.weatherLon !== "number" || !isFinite(cfg.weatherLat) || !isFinite(cfg.weatherLon)) return Promise.resolve(null);
     var url = "https://api.open-meteo.com/v1/forecast?latitude=" + cfg.weatherLat + "&longitude=" + cfg.weatherLon + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
-    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
-      if (j && j.current) {
+    return fetchSafe(url, null, 10000).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (j && j.current && typeof j.current.temperature_2m === "number") {
         state.weather.tempC = j.current.temperature_2m;
         state.weather.code = j.current.weather_code || 0;
         if (j.daily && j.daily.temperature_2m_min) {
@@ -1184,9 +1324,15 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
           state.weather.maxC = j.daily.temperature_2m_max[0];
         }
         state.weather.city = cfg.weatherCity;
+        state.weather.loaded = true;
         renderWidgets();
+        return state.weather;
       }
-    }).catch(function () {});
+      return null;
+    }).catch(function () {
+      renderWidgets();
+      return null;
+    });
   }
 
   // DEFAULT_APPS sorted by cfg.appOrder; ids missing from the order keep their default position after it.
@@ -1430,7 +1576,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       rows.forEach(function (r, i) {
         var row = document.createElement("div");
         row.className = "sys-row" + (state.zone === "ws5" && state.ws5Idx === i ? " focused" : "");
-        row.innerHTML = '<span class="sys-lbl">' + r.label + '</span><span class="sys-val">' + r.val + '</span>';
+        row.innerHTML = '<span class="sys-lbl">' + escHtml(r.label) + '</span><span class="sys-val">' + escHtml(r.val) + '</span>';
         row.onclick = function () { state.zone = "ws5"; state.ws5Idx = i; renderAll(); r.act(); };
         list5.appendChild(row);
       });
@@ -1566,7 +1712,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       d.setAttribute("role", "option");
       d.setAttribute("aria-selected", idx === state.modalIdx ? "true" : "false");
       d.innerHTML = (it.icon ? '<span class="mi-icon" aria-hidden="true">' + menuIcon(it.icon) + '</span>' : '') +
-        '<span class="mi-label">' + it.label + '</span><span class="mi-right">' + (it.right || "") + '</span>';
+        '<span class="mi-label">' + escHtml(it.label) + '</span><span class="mi-right">' + escHtml(it.right || "") + '</span>';
       d.onclick = function () { state.modalIdx = idx; if (it.act) it.act(); };
       list.appendChild(d);
       if (idx === state.modalIdx && d.scrollIntoView) d.scrollIntoView({ block: "nearest" });
@@ -1838,9 +1984,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       { label: tr("wx_auto"), right: "", act: function () {
         // #5: really locate the TV from its public IP (ipapi.co, then ipwho.is), as on Android; keep the city if both fail
         closeModal();
+        if (cfg.offlineMode) { showToast("Offline mode: set city manually"); return; }
         var G = window.OmarchyGeo;
         if (!G) return;
-        G.locate(function (u) { return fetch(u).then(function (r) { return r.json(); }); }).then(function (p) {
+        G.locate(function (u) { return fetchSafe(u, null, 8000).then(function (r) { return r.json(); }); }).then(function (p) {
           if (!p) { showToast(tr("wx_auto_fail")); return; }
           cfg.weatherCity = p.city || (p.lat + ", " + p.lon); cfg.weatherLat = p.lat; cfg.weatherLon = p.lon;
           saveCfg(); fetchWeather(); renderAll();
@@ -1876,10 +2023,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       q = (q || "").trim();
       clearTimeout(timer);
       show([], q);
-      if (q.length < 2 || !G || !G.searchUrl) return;
+      if (q.length < 2 || !G || !G.searchUrl || cfg.offlineMode) return;
       var my = ++seq;
       timer = setTimeout(function () {
-        fetch(G.searchUrl(q, getLang())).then(function (r) { return r.json(); }).then(function (j) {
+        fetchSafe(G.searchUrl(q, getLang()), null, 8000).then(function (r) { return r.json(); }).then(function (j) {
           if (my === seq && state.modalOpen) show(G.parseSearch(j), q);
         }).catch(function () {});   // offline / blocked: presets stay
       }, 600);
@@ -1919,7 +2066,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
 
   function openWidgetsModal() {
-    function tog(k) { cfg.widgets[k] = !cfg.widgets[k]; saveCfg(); if (k === "racing") racingKick(); renderAll(); openWidgetsModal(); }
+    function tog(k) { cfg.widgets[k] = !cfg.widgets[k]; saveCfg(); if (k === "racing") racingKick(); if (k === "weather" && cfg.widgets.weather) fetchWeather(); renderAll(); openWidgetsModal(); }
     function racingSeriesRows() {
       var R = window.OmarchyRacing, list = R ? R.SERIES : [["f1", "F1"], ["motogp", "MotoGP"]], on = racingSeries(), rows = [], i;
       for (i = 0; i < list.length; i++) (function (id, name) {
@@ -2208,6 +2355,11 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       } },
       { label: "Temperature unit", right: "°" + cfg.tempUnit, act: function () {
         cfg.tempUnit = cfg.tempUnit === "C" ? "F" : "C"; saveCfg(); renderAll(); openAllSettingsModal(true);
+      } },
+      { label: "Offline mode (LAN only)", right: cfg.offlineMode ? "on" : "off", act: function () {
+        cfg.offlineMode = !cfg.offlineMode; saveCfg();
+        if (!cfg.offlineMode && cfg.widgets.weather) fetchWeather();
+        renderAll(); openAllSettingsModal(true);
       } },
       { label: tr("boot_screen"), right: tr(cfg.bootScreen === "wake" ? "boot_mode_wake" : cfg.bootScreen === "off" ? "off" : "boot_mode_boot"), act: function () {
         var m = ["boot", "wake", "off"];
@@ -2580,24 +2732,24 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   function pushLightsNow(t, dim) {
     var rgb = hexRgb(dim ? (t.accent2 || t.accent) : t.accent);
     var pct = dim ? Math.min(12, cfg.lightsBri || 70) : (cfg.lightsBri || 70);
-    if (cfg.lightsHub === "hue" && cfg.hueIp && cfg.hueUser && cfg.hueGroup) {
-      fetch("http://" + cfg.hueIp + "/api/" + encodeURIComponent(cfg.hueUser) + "/groups/" + encodeURIComponent(cfg.hueGroup) + "/action", {
+    if (cfg.lightsHub === "hue" && validHueIp(cfg.hueIp) && cfg.hueUser && cfg.hueGroup) {
+      fetchSafe("http://" + cfg.hueIp + "/api/" + encodeURIComponent(cfg.hueUser) + "/groups/" + encodeURIComponent(cfg.hueGroup) + "/action", {
         method: "PUT",
         body: JSON.stringify({ on: true, xy: rgbToXy(rgb[0], rgb[1], rgb[2]), bri: Math.max(1, Math.round(pct * 2.54)), transitiontime: dim ? 20 : 8 })
-      }).catch(function () {});
-    } else if (cfg.lightsHub === "ha" && cfg.haUrl && cfg.haToken && cfg.haEntity) {
-      fetch(cfg.haUrl.replace(/\/+$/, "") + "/api/services/light/turn_on", {
+      }, 8000).catch(function () {});
+    } else if (cfg.lightsHub === "ha" && validHaUrl(cfg.haUrl) && cfg.haToken && cfg.haEntity) {
+      fetchSafe(cfg.haUrl.replace(/\/+$/, "") + "/api/services/light/turn_on", {
         method: "POST",
         headers: { "Authorization": "Bearer " + cfg.haToken, "Content-Type": "application/json" },
         body: JSON.stringify({ entity_id: cfg.haEntity.split(/[,\s]+/).filter(Boolean), rgb_color: rgb, brightness_pct: pct, transition: dim ? 2 : 1 })
-      }).catch(function () {});
+      }, 8000).catch(function () {});
     }
   }
   // v2.14: the hub follows OmarchyTV being on screen (lights.js). Hidden page = another app or standby.
   var LIGHTS = window.OmarchyLights, lightsAway = false;
   function lightsReady() {
-    if (cfg.lightsHub === "hue") return !!(cfg.hueIp && cfg.hueUser && cfg.hueGroup);
-    if (cfg.lightsHub === "ha") return !!(cfg.haUrl && cfg.haToken && cfg.haEntity);
+    if (cfg.lightsHub === "hue") return !!(validHueIp(cfg.hueIp) && cfg.hueUser && cfg.hueGroup);
+    if (cfg.lightsHub === "ha") return !!(validHaUrl(cfg.haUrl) && cfg.haToken && cfg.haEntity);
     return false;
   }
   function hueBase() { return "http://" + cfg.hueIp + "/api/" + encodeURIComponent(cfg.hueUser); }
@@ -2699,18 +2851,21 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     ];
     if (hub === "hue") {
       items.push({ label: "Find Hue Bridge (meethue.com)", right: cfg.hueIp || "discover ›", act: function () {
-        fetch("https://discovery.meethue.com").then(function (r) { return r.json(); }).then(function (a) {
-          if (a && a[0] && a[0].internalipaddress) { cfg.hueIp = a[0].internalipaddress; saveCfg(); showToast("Hue Bridge: " + cfg.hueIp); openLightsModal(); }
+        if (cfg.offlineMode) { showToast("Offline mode: enter Hue Bridge IP manually"); return; }
+        fetchSafe("https://discovery.meethue.com", null, 8000).then(function (r) { return r.json(); }).then(function (a) {
+          if (a && a[0] && validHueIp(a[0].internalipaddress)) { cfg.hueIp = a[0].internalipaddress; saveCfg(); showToast("Hue Bridge: " + cfg.hueIp); openLightsModal(); }
           else showToast("No Hue Bridge found on LAN");
         }).catch(function () { showToast("Discovery failed — enter IP manually"); });
       } });
       items.push({ label: "Hue Bridge IP (use input above)", right: cfg.hueIp || "—", act: function () {
         var v = (document.getElementById("modal-input").value || "").trim();
-        if (v) { cfg.hueIp = v; saveCfg(); openLightsModal(); }
+        if (!v) return;
+        if (!validHueIp(v)) { showToast("Invalid Hue Bridge IP or local hostname"); return; }
+        cfg.hueIp = v; saveCfg(); openLightsModal();
       } });
       items.push({ label: "Pair (press bridge button first)", right: cfg.hueUser ? "paired" : "pair ›", act: function () {
-        if (!cfg.hueIp) { showToast("Set Bridge IP first"); return; }
-        fetch("http://" + cfg.hueIp + "/api", { method: "POST", body: JSON.stringify({ devicetype: "omarchytv#webos" }) })
+        if (!validHueIp(cfg.hueIp)) { showToast("Set a valid local Bridge IP first"); return; }
+        fetchSafe("http://" + cfg.hueIp + "/api", { method: "POST", body: JSON.stringify({ devicetype: "omarchytv#webos" }) }, 8000)
           .then(function (r) { return r.json(); }).then(function (a) {
             if (a && a[0] && a[0].success && a[0].success.username) { cfg.hueUser = a[0].success.username; cfg.hueGroup = cfg.hueGroup || "0"; saveCfg(); showToast("Hue paired"); openLightsModal(); }
             else showToast((a && a[0] && a[0].error && a[0].error.description) || "Press link button on bridge, then retry");
@@ -2723,7 +2878,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     } else if (hub === "ha") {
       items.push({ label: "Home Assistant URL (use input above)", right: cfg.haUrl || "—", act: function () {
         var v = (document.getElementById("modal-input").value || "").trim();
-        if (v) { cfg.haUrl = v; saveCfg(); openLightsModal(); }
+        if (!v) return;
+        if (!validHaUrl(v)) { showToast("Home Assistant URL must be http(s):// on LAN or https://host"); return; }
+        cfg.haUrl = v.replace(/\/+$/, ""); saveCfg(); openLightsModal();
       } });
       items.push({ label: "Long-lived token (use input above)", right: cfg.haToken ? "••••••" : "—", act: function () {
         var v = (document.getElementById("modal-input").value || "").trim();
@@ -2760,7 +2917,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
   var dhhState = { videos: null, at: 0, error: "", loading: false, timer: 0 };
   function dhhFetchText(url) {
-    return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); });
+    return fetchSafe(url, null, 10000).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); });
   }
   function loadDhh(force, then) {
     var D = window.OmarchyDhh;
@@ -2770,9 +2927,13 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       dhhState.loading = false;
       dhhState.videos = res.videos; dhhState.at = res.at; dhhState.error = res.error || "";
       if (then) then();
+    }, function () {
+      dhhState.loading = false;
+      dhhState.error = cfg.offlineMode ? "offline" : "network";
+      if (then) then();
     });
     clearTimeout(dhhState.timer);
-    dhhState.timer = setTimeout(function () { loadDhh(true); }, D.TTL_MS);   // every 6 h while the app runs
+    if (!cfg.offlineMode) dhhState.timer = setTimeout(function () { loadDhh(true); }, D.TTL_MS);   // every 6 h while the app runs
   }
   function agoText(t) {
     if (!t) return "never";
@@ -2841,6 +3002,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
   function openEmbed(id) {
     closeModal();
+    if (cfg.offlineMode) { showToast("Offline mode: YouTube embed disabled"); return; }
     var ov = document.getElementById("yt-embed");
     if (!ov) {
       ov = document.createElement("div");
@@ -2866,7 +3028,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     renderAll();
   }
   window.addEventListener("message", function (ev) {
-    if (!state.embedOpen || !/youtube(-nocookie)?\.com$/.test(String(ev.origin).replace(/^https?:\/\/(www\.)?/, ""))) return;
+    if (!state.embedOpen || !/^https?:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(String(ev.origin || ""))) return;
     var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (m.event === "onError") {
       var id = embed.id;
@@ -2960,7 +3122,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
   // ---- v2.20 Radiomarchy (radio.js + fractals.js): Omarchy Radio and music-driven fractals ----
   // One player for the whole app (the music goes on when Radiomarchy closes); the UI opens over #stage like Cinemarchy.
-  var radioEng = window.OmarchyRadio ? window.OmarchyRadio.engine({ store: window.localStorage }) : null, radioUi = null;
+  var radioEng = window.OmarchyRadio ? window.OmarchyRadio.engine({
+    store: window.localStorage,
+    fetchText: function (u) { return fetchSafe(u, null, 10000).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); }
+  }) : null, radioUi = null;
   var RADIOMARCHY_VERSION = "0.1.0";
   function openRadio(o) {
     if (radioUi || !radioEng) return;
@@ -3334,7 +3499,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   function racingIo() {
     return {
       series: racingSeries(), asset: racingAsset, read: racingRead, write: racingWrite,
-      get: function (url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); },
+      get: function (url) { return fetchSafe(url, null, 10000).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); },
       onDone: function () { renderWidgets(); }
     };
   }
@@ -3342,7 +3507,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var R = window.OmarchyRacing;
     if (!R || !racingWanted()) { if (!cfg.widgets.racing && !cfg.racingBar) stopRaceTick(); return; }
     if (cfg.widgets.racing || cfg.racingBar) startRaceTick();
-    R.refreshIfStale(racingIo());
+    if (!cfg.offlineMode) R.refreshIfStale(racingIo());
   }
   function startRaceTick() {
     if (racingTick) return;
@@ -3428,6 +3593,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     if (typeof cfg.weatherLat === "number" && typeof cfg.weatherLon === "number") { c.lat = cfg.weatherLat; c.lon = cfg.weatherLon; }
     c.earthquakes = pulsePanelOn("earthquakes");
     c.pulsePanels = pulsePanelsResolved();
+    c.offline = !!cfg.offlineMode;
     // screensaver.racing follows the Home widget unless set; the series are the ones picked on Home.
     if (pulseRacingOn() && window.OmarchyRacing) {
       var rows = window.OmarchyRacing.pulseRows(racingAll(Date.now()), racingSeries(), Date.now());
@@ -3443,7 +3609,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   // plus a postMessage once the frame is up (and again when the snapshot arrives).
   function pulsePush(fr) {
     if (!fr || !fr.contentWindow || cfg.living || cfg.saverMode !== "pulse") return;
-    try { var c = pulseCfg(); fr.contentWindow.postMessage({ pulseTV: "cfg", racing: c.racing || [], pulsePanels: c.pulsePanels, earthquakes: c.earthquakes }, "*"); } catch (e) {}
+    try { var c = pulseCfg(); fr.contentWindow.postMessage({ pulseTV: "cfg", racing: c.racing || [], pulsePanels: c.pulsePanels, earthquakes: c.earthquakes, offline: c.offline }, "*"); } catch (e) {}
   }
   window.OmarchySaver.pulse = function () {
     try { return JSON.stringify(pulseCfg()); } catch (e) { return "{}"; }
@@ -3896,6 +4062,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
   function speechCtor() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
   function askGrokWeb(q) {
+    if (cfg.offlineMode) { showToast("Offline mode: external web search blocked"); return; }
     var url = "https://grok.com/?q=" + encodeURIComponent(q);
     try {
       if (lunaLaunch("com.webos.app.browser", { target: url })) return;
@@ -3907,6 +4074,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     showToast("Ask Grok: " + url);
   }
   function openUrlOnTv(url) {
+    if (cfg.offlineMode && !isLocalUrl(url)) { showToast("Offline mode: external link blocked"); return; }
     try {
       if (lunaLaunch("com.webos.app.browser", { target: url })) return;
       if (window.tizen && window.tizen.ApplicationControl) {
@@ -4003,12 +4171,12 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   var gbdXaiNoted = false, gbdAudio = null;
   function gbdSpeak(text, lang) {
     var st = GBD.load(window.localStorage);
-    if (st.speak && text && GBD.xaiOn(st) && window.URL && typeof window.Audio === "function") {   // optional Grok voice (xAI)
+    if (!cfg.offlineMode && st.speak && text && GBD.xaiOn(st) && window.URL && typeof window.Audio === "function") {   // optional Grok voice (xAI)
       var fallback = function () {
         if (!gbdXaiNoted) { gbdXaiNoted = true; if (GBC) GBC.push(window.localStorage, gbBotKey(), "bot", "Grok voice unavailable, using the TV voice.", { mode: "error" }); }
         gbdSystemSpeak(st, text, lang);
       };
-      GBD.xaiAudio(st, text, lang).then(function (blob) {
+      GBD.xaiAudio(st, text, lang, { fetch: fetchSafe }).then(function (blob) {
         var url = window.URL.createObjectURL(blob);
         if (gbdAudio) { try { gbdAudio.pause(); } catch (e) {} }
         gbdAudio = new window.Audio(url);
@@ -4060,7 +4228,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         if (open && !(rep && rep.action)) openCompanionChat(false);
         if (rep && rep.dropped) { if (GBC) GBC.push(store, key, "bot", "Grok Bot sent an action I can't run (ignored).", { mode: "error" }); showToast("Grok Bot sent an action I can't run"); }
         if (rep && rep.action) gbdRun(rep.action);
-      });
+      }, { fetch: fetchSafe });
   }
   // ---- "Grok Bot · Omarchy TUI" (port of Android's AskActivity): local TV commands, then the agent ----
   // Parsing lives in tui.js (node-tested). Local commands: themes, wallpaper, screensaver, apps, status, web apps.
@@ -4338,7 +4506,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var last = null;
     for (var h = hist.length - 1; h >= 0; h--) if (hist[h].role === "bot") { last = hist[h]; break; }
     var items = [
-      { label: gbFace.busy ? "⏳ " + escHtml(gbName()) + " " + tr("chat_thinking") : "➤ " + tr("chat_ask") + " " + escHtml(gbName()), right: "OK", act: function () {
+      { label: gbFace.busy ? "⏳ " + gbName() + " " + tr("chat_thinking") : "➤ " + tr("chat_ask") + " " + gbName(), right: "OK", act: function () {
         if (q.trim()) askCompanion(q, true); else showToast(tr("chat_type"));
       } },
       speechCtor() ? { label: "🎤 " + tr("chat_speak"), right: "OK", act: function () { listen(function (t) { askCompanion(t, true); }); } }
@@ -4346,10 +4514,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     ];
     ((last && last.links) || []).forEach(function (l) {
       var lbl = l.kind === "youtube" ? (cfg.embedPlayer ? "▶ " + tr("chat_play_cine") : "▶ " + tr("chat_play_yt")) : l.kind === "video" ? "▶ " + tr("chat_play_video") : "🔗 " + tr("chat_open_link");
-      items.push({ label: lbl + " · " + escHtml(l.url.replace(/^https?:\/\//, "").slice(0, 48)), right: "OK ›", act: function () { playLink(l); } });
+      items.push({ label: lbl + " · " + l.url.replace(/^https?:\/\//, "").slice(0, 48), right: "OK ›", act: function () { playLink(l); } });
     });
     var roster = (gbPc && gbPc.roster) || [];
-    if (roster.length > 1) items.push({ label: "Bot", right: escHtml(gbName()) + " ›", act: function () {
+    if (roster.length > 1) items.push({ label: "Bot", right: gbName() + " ›", act: function () {
       var i = -1, cur = gbBot();
       for (var k = 0; k < roster.length; k++) if (cur && roster[k].id === cur.id) i = k;
       cfg.companionBot = roster[(i + 1) % roster.length].id; saveCfg(); renderPluginsUI(); openCompanionChat(false);
@@ -4383,7 +4551,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var shapes = [""].concat(GBC ? GBC.SHAPES : []), colors = [""].concat(GBC ? GBC.COLORS : []);
     var code = "";
     var items = [
-      { label: "💬 Chat with " + escHtml(gbName()), right: "OK ›", act: function () { openCompanionChat(false); } },
+      { label: "💬 Chat with " + gbName(), right: "OK ›", act: function () { openCompanionChat(false); } },
       { label: "Show companion on Home", right: cfg.pluginGrokbot && !cfg.companionHidden ? "on" : "off", act: function () {
         if (cfg.companionHidden) cfg.companionHidden = false; else cfg.pluginGrokbot = !cfg.pluginGrokbot;
         saveCfg(); renderPluginsUI(); openGrokbotCompanionModal(1);
@@ -4452,7 +4620,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         } },
         { label: "Test the Grok voice (refreshes the voice list)", right: GBD.xaiOn(gst) ? "OK ›" : "turn on + key first", act: function () {
           if (!GBD.xaiOn(gst)) { showToast("Turn on the Grok voice and save the xAI key first"); return; }
-          GBD.xaiVoices(gst).then(function (v) { if (v.length) { gst.xaiVoices = v; GBD.save(window.localStorage, gst); } }, function () {})
+          if (cfg.offlineMode) { showToast("Offline mode: xAI voice disabled"); return; }
+          GBD.xaiVoices(gst, { fetch: fetchSafe }).then(function (v) { if (v.length) { gst.xaiVoices = v; GBD.save(window.localStorage, gst); } }, function () {})
             .then(function () { gbdSpeak("Ciao! Sono Grok, con la voce " + gst.xaiVoice + ".", "it"); });
         } });
       // v2.15 (#70): your own ntfy server for the replies (ntfy.sh's shared daily quota can't stop them), and its token.
@@ -4730,7 +4899,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
           var pairTyped = "";
           // PCs that answered before come first, so reconnecting is one OK press; the example only shows without them.
           var recentItems = (cfg.pcRecent || []).map(function (p) {
-            return { label: "Connect to " + p.host + (p.name ? " · " + p.name : ""), right: p.host === cfg.pcHost && !cfg.pcSimulated ? "current" : "OK", act: function () {
+            var pname = sanitizePcName(p.name);
+            return { label: "Connect to " + p.host + (pname ? " · " + pname : ""), right: p.host === cfg.pcHost && !cfg.pcSimulated ? "current" : "OK", act: function () {
               cfg.pcHost = p.host; cfg.pcSimulated = false; saveCfg(); pollPcStatus(); closeModal();
             } };
           });
@@ -4856,7 +5026,17 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     setTempUnit: function (u) { cfg.tempUnit = u; saveCfg(); renderAll(); },
     setLang: function (l) { cfg.lang = l; saveCfg(); renderAll(); },
     setSimulatedPc: function (v) { cfg.pcSimulated = v; saveCfg(); pollPcStatus(); renderAll(); },
-    connectPc: function (host) { cfg.pcSimulated = false; cfg.pcHost = host; saveCfg(); return pollPcStatus().then(function (s) { renderAll(); return s; }); }
+    connectPc: function (host) { cfg.pcSimulated = false; cfg.pcHost = host; saveCfg(); return pollPcStatus().then(function (s) { renderAll(); return s; }); },
+    isLocalUrl: isLocalUrl,
+    validHaUrl: validHaUrl,
+    validHueIp: validHueIp,
+    sanitizePcName: sanitizePcName,
+    fetchSafe: fetchSafe,
+    fetchWeather: fetchWeather,
+    rememberPc: rememberPc,
+    openLightsModal: openLightsModal,
+    pulseCfg: pulseCfg,
+    setOfflineMode: function (v) { cfg.offlineMode = !!v; saveCfg(); renderAll(); }
   };
 
   // Optional remote setup uses this same modal, focus and theme system.
@@ -4923,7 +5103,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   setInterval(updateClock, 15000);
   animateLogo();
   renderAll();
-  fetchWeather();
+  if (cfg.widgets.weather && !cfg.offlineMode) fetchWeather();
+  setTimeout(function () { if (!document.hidden && cfg.widgets.weather && !cfg.offlineMode && !state.weather.loaded) fetchWeather(); }, 60000);
+  setInterval(function () { if (!document.hidden && cfg.widgets.weather && !cfg.offlineMode) fetchWeather(); }, 30 * 60 * 1000);
   if (window.OmarchyRacing) {
     // Fetch cannot load file:// on webOS/Tizen; XMLHttpRequest can (status 0 or 200).
     window.OmarchyRacing.getText("racing_2026.json").then(function (text) {
@@ -4966,7 +5148,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   if (window.OmarchyHomeGrid) {
     homeGrid = window.OmarchyHomeGrid.create({
       base: pcBase, token: function () { return cfg.grokbotCode || ""; }, tr: tr,
-      ha: function () { return cfg.haUrl && cfg.haToken ? { url: cfg.haUrl, token: cfg.haToken } : null; },
+      ha: function () { return validHaUrl(cfg.haUrl) && cfg.haToken ? { url: cfg.haUrl, token: cfg.haToken } : null; },
       idle: function () {
         var ov = document.getElementById("saver-overlay");
         return state.ws === 0 && !state.modalOpen && !state.embedOpen && !state.movingId && !radioUi && !cineUi &&
