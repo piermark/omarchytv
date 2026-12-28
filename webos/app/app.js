@@ -2581,29 +2581,87 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var rgb = hexRgb(dim ? (t.accent2 || t.accent) : t.accent);
     var pct = dim ? Math.min(12, cfg.lightsBri || 70) : (cfg.lightsBri || 70);
     if (cfg.lightsHub === "hue" && cfg.hueIp && cfg.hueUser && cfg.hueGroup) {
-      fetch("http://" + cfg.hueIp + "/api/" + encodeURIComponent(cfg.hueUser) + "/groups/" + encodeURIComponent(cfg.hueGroup) + "/action", {
+      return fetch("http://" + cfg.hueIp + "/api/" + encodeURIComponent(cfg.hueUser) + "/groups/" + encodeURIComponent(cfg.hueGroup) + "/action", {
         method: "PUT",
         body: JSON.stringify({ on: true, xy: rgbToXy(rgb[0], rgb[1], rgb[2]), bri: Math.max(1, Math.round(pct * 2.54)), transitiontime: dim ? 20 : 8 })
-      }).catch(function () {});
-    } else if (cfg.lightsHub === "ha" && cfg.haUrl && cfg.haToken && cfg.haEntity) {
-      fetch(cfg.haUrl.replace(/\/+$/, "") + "/api/services/light/turn_on", {
+      }).then(function (r) {
+        return r && r.ok ? { ok: true } : { ok: false, status: r ? r.status : 0 };
+      }, function (e) {
+        return { ok: false, status: 0, err: e };
+      });
+    } else if (cfg.lightsHub === "ha" && cfg.haUrl && cfg.haToken) {
+      var ids = haIds();
+      if (!ids.length) return Promise.resolve({ ok: false, status: 0, incomplete: true });
+      return fetch(haBase() + "/api/services/light/turn_on", {
         method: "POST",
-        headers: { "Authorization": "Bearer " + cfg.haToken, "Content-Type": "application/json" },
-        body: JSON.stringify({ entity_id: cfg.haEntity.split(/[,\s]+/).filter(Boolean), rgb_color: rgb, brightness_pct: pct, transition: dim ? 2 : 1 })
-      }).catch(function () {});
+        headers: haHeaders(),
+        body: JSON.stringify({ entity_id: ids, rgb_color: rgb, brightness_pct: pct, transition: dim ? 2 : 1 })
+      }).then(function (r) {
+        return r && r.ok ? { ok: true } : { ok: false, status: r ? r.status : 0 };
+      }, function (e) {
+        return { ok: false, status: 0, err: e };
+      });
     }
+    return Promise.resolve({ ok: false, status: 0, incomplete: true });
+  }
+  function hubErrText(status, err) {
+    if (LIGHTS && LIGHTS.testHubError) return LIGHTS.testHubError(status, err);
+    return status ? ("Hub error (HTTP " + status + ")") : "Unreachable — check IP, HTTP/HTTPS, or CORS";
+  }
+  function testLightsHub() {
+    var hub = cfg.lightsHub || "off";
+    if (hub === "ha") {
+      if (!cfg.haUrl || !cfg.haToken) {
+        showToast("Setup incomplete: set Home Assistant URL and token");
+        return Promise.resolve(false);
+      }
+      showToast("Testing Home Assistant…");
+      return fetch(haBase() + "/api/", { headers: haHeaders() }).then(function (r) {
+        if (!r || !r.ok) { showToast(hubErrText(r ? r.status : 0)); return false; }
+        showToast(haIds().length ? "Home Assistant OK" : "Home Assistant OK (no light.* entities set)");
+        return true;
+      }, function (e) {
+        showToast(hubErrText(0, e));
+        return false;
+      });
+    }
+    if (hub === "hue") {
+      if (!cfg.hueIp || !cfg.hueUser) {
+        showToast("Setup incomplete: set Bridge IP and pair");
+        return Promise.resolve(false);
+      }
+      showToast("Testing Philips Hue…");
+      return fetch(hueBase() + "/config").then(function (r) {
+        if (!r || !r.ok) { showToast(hubErrText(r ? r.status : 0)); return false; }
+        return r.json().then(function (a) {
+          if (Array.isArray(a) && a[0] && a[0].error) {
+            showToast("Hue error: " + (a[0].error.description || a[0].error.type || "unauthorized"));
+            return false;
+          }
+          showToast("Philips Hue OK" + (a && a.name ? " (" + a.name + ")" : ""));
+          return true;
+        }, function () { showToast("Philips Hue OK"); return true; });
+      }, function (e) {
+        showToast(hubErrText(0, e));
+        return false;
+      });
+    }
+    return Promise.resolve(false);
   }
   // v2.14: the hub follows OmarchyTV being on screen (lights.js). Hidden page = another app or standby.
   var LIGHTS = window.OmarchyLights, lightsAway = false;
   function lightsReady() {
     if (cfg.lightsHub === "hue") return !!(cfg.hueIp && cfg.hueUser && cfg.hueGroup);
-    if (cfg.lightsHub === "ha") return !!(cfg.haUrl && cfg.haToken && cfg.haEntity);
+    if (cfg.lightsHub === "ha") return !!(cfg.haUrl && cfg.haToken && haIds().length);
     return false;
   }
   function hueBase() { return "http://" + cfg.hueIp + "/api/" + encodeURIComponent(cfg.hueUser); }
   function haBase() { return cfg.haUrl.replace(/\/+$/, ""); }
   function haHeaders() { return { "Authorization": "Bearer " + cfg.haToken, "Content-Type": "application/json" }; }
-  function haIds() { return cfg.haEntity.split(/[,\s]+/).filter(function (e) { return /^light\.[a-z0-9_]+$/.test(e); }); }
+  function haIds() {
+    if (LIGHTS && LIGHTS.haLightIds) return LIGHTS.haLightIds(cfg.haEntity);
+    return String(cfg.haEntity || "").split(/[,\s]+/).filter(function (e) { return /^light\.[a-z0-9_]+$/.test(e); });
+  }
   function getSnap() { try { return localStorage.getItem("omarchy_lights_snapshot") || ""; } catch (e) { return ""; } }
   function setSnap(v) { var k = "omarchy_lights_snapshot"; try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   /** Before painting: remember how the lights were ("Restore previous" only). Resolves either way. */
@@ -2733,12 +2791,24 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         var v = (document.getElementById("modal-input").value || "").trim();
         if (v) { cfg.haEntity = v; saveCfg(); openLightsModal(); }
       } });
+      items.push({ label: "HA Home Grid (/local/omarchytv-home.json)", right: cfg.haHomeGrid ? "on" : "off", act: function () {
+        cfg.haHomeGrid = !cfg.haHomeGrid; saveCfg();
+        if (homeGrid) homeGrid.tick(true);
+        openLightsModal();
+      } });
     }
     if (hub !== "off") {
       items.push({ label: "When leaving the launcher", right: { off: "Turn off", restore: "Restore previous", keep: "Keep on" }[LIGHTS.policy(cfg.lightsLeave)], act: function () {
         cfg.lightsLeave = LIGHTS.next(cfg.lightsLeave); setSnap(""); saveCfg(); openLightsModal();
       } });
-      items.push({ label: "Apply theme colours now", right: "▶", act: function () { pushLightsTheme(currentThemeObj(), false); showToast("Pushed theme to lights"); } });
+      items.push({ label: "Test hub", right: "▶", act: function () { testLightsHub(); } });
+      items.push({ label: "Apply theme colours now", right: "▶", act: function () {
+        if (!lightsReady()) { showToast("Setup incomplete: check URL, token, and light.* entity_id"); return; }
+        pushLightsNow(currentThemeObj(), false).then(function (res) {
+          if (res && res.ok) showToast("Pushed theme to lights");
+          else showToast(hubErrText(res && res.status, res && res.err));
+        });
+      } });
       items.push({ label: "Forget hub credentials (confirm with OK)", right: "forget", act: function () {
         openModal(tr("t_hub_forget"), tr("t_hub_forget_sub"), [
           { label: "Cancel", right: "", act: openLightsModal },
@@ -4962,11 +5032,16 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     setInterval(function () { if (!document.hidden) agentInbox.tick(); }, 3000);
   }
 
-  // v2.22 (#157-#159) Home widget pages that agents build through the PC bridge (homegrid.js): CH+ / CH- on the Home.
+  // v2.22 (#157-#159) Home widget pages: PC bridge, HA /local/omarchytv-home.json, or local cfg.homeGridLocal (CH+ / CH-).
   if (window.OmarchyHomeGrid) {
     homeGrid = window.OmarchyHomeGrid.create({
       base: pcBase, token: function () { return cfg.grokbotCode || ""; }, tr: tr,
-      ha: function () { return cfg.haUrl && cfg.haToken ? { url: cfg.haUrl, token: cfg.haToken } : null; },
+      ha: function () { return cfg.haUrl ? { url: cfg.haUrl, token: cfg.haToken || "" } : null; },
+      standaloneUrl: function () {
+        if (!cfg.haHomeGrid || !cfg.haUrl) return "";
+        return cfg.haUrl.replace(/\/+$/, "") + "/local/omarchytv-home.json";
+      },
+      localLayout: function () { return cfg.homeGridLocal || null; },
       idle: function () {
         var ov = document.getElementById("saver-overlay");
         return state.ws === 0 && !state.modalOpen && !state.embedOpen && !state.movingId && !radioUi && !cineUi &&
