@@ -14,7 +14,7 @@ root = Path(__file__).resolve().parent.parent
 out = root / "tizen/out"
 out.mkdir(exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix="verify-build-", dir=out))
-env = dict(os.environ, TIZEN_PROFILE="")
+env = dict(os.environ, TIZEN_PROFILE="", OMARCHY_THEMES="")
 version = ET.parse(root / "tizen/config.xml").getroot().get("version")
 filename = "OmarchyTV-tizen-" + version + "-unsigned.wgt"
 
