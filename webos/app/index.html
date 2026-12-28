@@ -167,7 +167,10 @@ html, body {
   display: flex;
   align-items: center;
   height: 100%;
-  gap: 2px;
+}
+
+#bar-right > * + * {
+  margin-left: 2px;
 }
 
 .bar-icon-btn {
@@ -598,8 +601,20 @@ html, body {
 #ws4-content {
   display: flex;
   flex-direction: column;
-  gap: 16px;
   margin-top: 6px;
+}
+
+#ws4-content > * + * {
+  margin-top: 16px;
+}
+
+.ws4-actions {
+  display: flex;
+  margin-top: 8px;
+}
+
+.ws4-actions > * + * {
+  margin-left: 16px;
 }
 
 .ws4-btn {
@@ -800,6 +815,23 @@ html, body {
   display: none;
 }
 
+/* Opt-in Night Dim overlay (above Home/modals, below screensaver; mirrors Android NightDim.java) */
+#night-dim {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 250;
+  display: none;
+}
+
+#night-dim.active {
+  display: block;
+}
+
 /* Screensaver Fullscreen Overlay */
 #saver-overlay {
   position: absolute;
@@ -882,7 +914,7 @@ body.crt-strong #stage * { text-shadow: .08em 0 rgba(255,40,40,.35), -.08em 0 rg
 </style>
 <style>
 /* v2.13: official YouTube embed overlay + companion idle bob */
-#yt-embed{display:none;position:fixed;inset:0;z-index:90;background:#000;}
+#yt-embed{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;background:#000;}
 #yt-embed.open{display:block;}
 #yt-embed iframe{position:absolute;left:0;top:0;width:100%;height:86%;border:0;}
 #yt-embed-rail{position:absolute;left:0;right:0;bottom:44px;text-align:center;}
@@ -916,7 +948,8 @@ body.crt-strong #stage * { text-shadow: .08em 0 rgba(255,40,40,.35), -.08em 0 rg
 .gb-msg.gb-me{border-left-color:var(--t-fg);opacity:.75;}
 .gb-credit{opacity:.55;font-size:calc(13px * var(--ts, 1));margin-top:6px;}
 .extra-focused{outline:3px solid var(--t-accent);outline-offset:4px;box-shadow:0 0 18px var(--t-accent);}
-#grokbot-eyes{display:flex;align-items:center;gap:10px;}
+#grokbot-eyes{display:flex;align-items:center;}
+#grokbot-eyes > * + *{margin-left:10px;}
 .gb-orb{display:block;flex-shrink:0;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45));}
 </style>
 </head>
@@ -1138,7 +1171,7 @@ body.crt-strong #stage * { text-shadow: .08em 0 rgba(255,40,40,.35), -.08em 0 rg
     <div id="ws4-content">
       <div class="win-title" id="ws4-heading">Connect Omarchy Linux</div>
       <div id="ws4-desc" style="font-size:calc(20px * var(--ts, 1));color:var(--t-fg);line-height:1.45;">Pair the PC to see its status, AI credits and deploys here.</div>
-      <div style="display:flex;gap:16px;margin-top:8px;">
+      <div class="ws4-actions">
         <div class="ws4-btn" id="ws4-pair-btn" data-ws4-idx="0">[ pair ]</div>
         <div class="ws4-btn" id="ws4-demo-btn" data-ws4-idx="1">[ simulate connected PC ]</div>
       </div>
@@ -1173,6 +1206,9 @@ body.crt-strong #stage * { text-shadow: .08em 0 rgba(255,40,40,.35), -.08em 0 rg
 
   <!-- Toast -->
   <div id="toast"></div>
+
+  <!-- Opt-in Night Dim Overlay -->
+  <div id="night-dim" aria-hidden="true"></div>
 
   <!-- Screensaver Overlay -->
   <div id="saver-overlay">

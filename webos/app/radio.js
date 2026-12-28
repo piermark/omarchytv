@@ -170,13 +170,14 @@
     if (!cv) return null;
     var box = doc.createElement("div");
     box.id = "radio-qr";
-    box.setAttribute("style", "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;" +
-      "justify-content:center;gap:16px;background:rgba(0,0,0,.86);color:#fff;font-family:monospace;font-size:22px");
+    box.setAttribute("style", "position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;" +
+      "justify-content:center;background:rgba(0,0,0,.86);color:#fff;font-family:monospace;font-size:22px");
     var h = doc.createElement("div");
     h.textContent = title || "";
+    h.setAttribute("style", "margin-bottom:16px");
     var u = doc.createElement("div");
     u.textContent = text;
-    u.setAttribute("style", "opacity:.7;font-size:16px");
+    u.setAttribute("style", "opacity:.7;font-size:16px;margin-top:16px");
     box.appendChild(h); box.appendChild(cv); box.appendChild(u);
     doc.body.appendChild(box);
     function close(ev) {
