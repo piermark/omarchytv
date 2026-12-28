@@ -643,6 +643,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       out.push({ id: a.id, name: a.name.replace(/[<>&"]/g, ""), appId: typeof a.appId === "string" && a.appId ? a.appId : a.tizenId,
         tizenId: a.tizenId, brand: brand, bg: look.bg, fg: look.fg, sub: look.sub, iconPaths: icons.length ? icons : undefined });
     }
+    // The TV tile is not an installed app: keep it first, so "Show TV tile on dock" and "TV tile opens" work on
+    // Samsung too. It switches inputs through the adapter (launchApp), never through application.launch.
+    if (out.length && !seen.tv) out.unshift({ id: "tv", name: "TV", brand: "tv", tizenInput: true });
     return out.length ? out : null;
   }
   function setTizenApps(list) { applyAppList(tizenAppList(list)); }
@@ -717,9 +720,11 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     }
     return out.length || list.length === 0 ? out : null;
   }
+  var tizenInputsKnown = false;   // the adapter has reported the TV's real source catalogue at least once
   function setTizenInputs(list) {
     var inputs = tizenInputList(list);
     if (!inputs) return;
+    tizenInputsKnown = true;
     var cur = TV_INPUTS[state.ws2Idx], ids = inputs.map(function (p) { return p.id; });
     TV_INPUTS = inputs;
     state.ws2Idx = cur && ids.indexOf(cur.id) >= 0 ? ids.indexOf(cur.id) : Math.max(0, Math.min(state.ws2Idx, inputs.length - 1));
@@ -728,6 +733,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
   if (window.OMARCHY_PLATFORM === "tizen") {
     TV_INPUTS = tizenInputList(window.OMARCHY_TIZEN_INPUTS) || [{ id: "tv", name: "TV", sub: "TV", tizenInput: true }];
+    tizenInputsKnown = !!tizenInputList(window.OMARCHY_TIZEN_INPUTS);
     window.addEventListener("omarchy-tizen-inputs", function (e) { setTizenInputs(e && e.detail); });
   }
   // Hisense VIDAA: replace the LG appIds (com.webos.app.hdmi1 …) with VIDAA-compatible IDs.
@@ -1189,10 +1195,12 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     }).catch(function () {});
   }
 
-  // DEFAULT_APPS sorted by cfg.appOrder; ids missing from the order keep their default position after it.
+  // DEFAULT_APPS sorted by cfg.appOrder; the TV tile always stays first, and ids missing from the order follow.
   function orderedApps() {
     var order = cfg.appOrder || [];
     return DEFAULT_APPS.slice().sort(function (a, b) {
+      if (a.id === "tv" && b.id !== "tv") return -1;
+      if (b.id === "tv" && a.id !== "tv") return 1;
       var ia = order.indexOf(a.id), ib = order.indexOf(b.id);
       if (ia < 0) ia = order.length + DEFAULT_APPS.indexOf(a);
       if (ib < 0) ib = order.length + DEFAULT_APPS.indexOf(b);
@@ -1353,6 +1361,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
       var idx = parseInt(b.getAttribute("data-bar-idx"), 10);
+      if (!barIdxVisible(idx)) { b.style.display = "none"; continue; }
       var wsAttr = b.getAttribute("data-ws");
       var cls = b.classList.contains("bar-icon-btn") ? "bar-icon-btn" : ("bar-btn" + (idx === 0 ? " logo-btn" : " ws-btn"));
       if (wsAttr !== null && parseInt(wsAttr, 10) === state.ws) cls += " ws-active";
@@ -1445,7 +1454,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       { label: "🎬 Cinemarchy (Media, Streaming, Live TV & Snippets)", val: "C ›", act: function () { openCinemarchyModal(0); } },
       { label: "🕹 OmarchyTV Arcade", val: "›", act: openArcade },
       { label: "🧩 " + tr("sys_plugins"), val: ((cfg.pluginSpacexTv ? 1 : 0) + (cfg.pluginGrokbot ? 1 : 0)) + " enabled ›", act: openPluginsModal },
-      { label: isVidaa() ? tr("sys_vidaa") : tr("sys_webos"), val: "›", act: function () {
+      isTizen() ? null : { label: isVidaa() ? tr("sys_vidaa") : tr("sys_webos"), val: "›", act: function () {
           launchApp(isVidaa() ? { name: "VIDAA Settings", appId: "settings" } : { name: "LG Settings", appId: "com.palm.app.settings" }); } },
       { label: tr("sys_themes"), val: cfg.theme, act: openThemesModal },
       { label: tr("sys_trans"), val: transPct, act: function () {
@@ -1991,12 +2000,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       } },
       { label: "Aquarium ST3 Synth Audio", right: cfg.saverSound !== false ? "on" : "off", act: function () {
         cfg.saverSound = cfg.saverSound === false; saveCfg(); openSaverModal(true);
-      } },
+      } }
+    ]).concat(isTizen() ? [] : [
       { label: "Turn off after idle", right: cfg.offIdleMin ? cfg.offIdleMin + " min" : "never", act: function () {
         var opts = [0, 5, 15, 30, 60, 120];
         cfg.offIdleMin = opts[(opts.indexOf(cfg.offIdleMin) + 1) % opts.length];
         saveCfg(); openSaverModal(true);
-      } },
+      } }
+    ]).concat([
       { label: tr("living"), right: cfg.living ? "on" : "off", act: function () {
         cfg.living = !cfg.living; saveCfg(); openSaverModal(true);
       } },
@@ -2014,7 +2025,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       } },
       { label: "  Omastorm radar", right: cfg.livingRadar ? "on" : "off", act: function () {
         cfg.livingRadar = !cfg.livingRadar; saveCfg(); openSaverModal(true);
-      } },
+      } }
+    ]).concat(isTizen() ? [] : [
       { label: "Turn off", right: cfg.offMode === "tv" ? "TV" : "screen only", act: function () {
         cfg.offMode = cfg.offMode === "tv" ? "screen" : "tv";
         saveCfg(); openSaverModal(true);
@@ -3620,7 +3632,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   var BUILTIN_APPS = DEFAULT_APPS;
   var TVAPPS_CACHE = "omarchytv_tv_apps", TVAPPS_DENIED = "omarchytv_tv_apps_denied";
   var TVA = window.OmarchyTvApps || null;
+  function isTizen() { return window.OMARCHY_PLATFORM === "tizen"; }
   function isVidaa() { return window.OMARCHY_PLATFORM === "vidaa"; }
+  function barIdxVisible(idx) { return !(isTizen() && idx >= 8 && idx <= 10); }
   function isWebos() {
     return window.OMARCHY_PLATFORM !== "tizen" && window.OMARCHY_PLATFORM !== "vidaa" && !!TVA &&
       !!(window.PalmServiceBridge || window.webOS || /Web0S|webOS/i.test((navigator && navigator.userAgent) || ""));
@@ -3693,15 +3707,31 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   // unattended night-time approval prompt would help nobody). Any input re-arms it.
   var offSent = false;
   setInterval(function () {
-    if (!cfg.offIdleMin || document.hidden || Date.now() - lastInput < cfg.offIdleMin * 60000) { offSent = false; return; }
+    if (isTizen() || !cfg.offIdleMin || document.hidden || Date.now() - lastInput < cfg.offIdleMin * 60000) { offSent = false; return; }
     if (offSent || !tvControlApproved()) return;
     offSent = true;
     ssapRequest(cfg.offMode === "tv" ? "ssap://system/turnOff" : "ssap://com.webos.service.tvpower/power/turnOffScreen");
   }, 5000);
 
+  // Samsung dock TV tile: the "TV tile opens" input, else the TV's first real source (the tuner when it has one).
+  // Before the first source catalogue arrives a saved choice is passed on as is: the adapter re-reads the sources
+  // and refuses one that does not exist. Once the catalogue is known, a vanished choice falls back to the first.
+  function tizenTvTileTarget() {
+    var want = cfg.tvInput, i;
+    if (want && /^(tv|hdmi[1-9][0-9]?)$/.test(want)) {
+      for (i = 0; i < TV_INPUTS.length; i++) if (TV_INPUTS[i].id === want) return TV_INPUTS[i];
+      if (!tizenInputsKnown) return { id: want, name: want === "tv" ? "TV" : "HDMI " + want.slice(4), tizenInput: true };
+    }
+    return TV_INPUTS[0] || null;
+  }
+
   function launchApp(app) {
     if (!app) return;
-    if (app.id === "tv" && cfg.tvInput) {
+    if (app.id === "tv" && isTizen() && !app.sub) {   // the dock tile, not the TV row of the inputs workspace
+      var tzTarget = tizenTvTileTarget();
+      if (!tzTarget) { showToast("No TV inputs are available"); return; }
+      app = tzTarget;
+    } else if (app.id === "tv" && !app.tizenInput && cfg.tvInput) {
       var target = tvInputTarget();
       if (target && target.id !== (TV_INPUTS[0] && TV_INPUTS[0].id)) app = target;
     }
@@ -4536,6 +4566,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     else if (idx === 7) openArcade();   // v2.14: the Arcade icon next to Cinemarchy
     else if (idx === 11) switchWorkspace(1);
     else if (idx === 12) startScreensaver();
+    else if (isTizen()) return;
     else launchApp(isVidaa() ? { name: "VIDAA Settings", appId: "settings" } : { name: "LG Settings", appId: "com.palm.app.settings" });
   }
 
@@ -4643,8 +4674,18 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     }
 
     if (state.zone === "bar") {
-      if (k === "ArrowRight") { state.barIdx = Math.min(12, state.barIdx + 1); renderAll(); e.preventDefault(); return; }
-      if (k === "ArrowLeft") { state.barIdx = Math.max(0, state.barIdx - 1); renderAll(); e.preventDefault(); return; }
+      if (k === "ArrowRight") {
+        var nextBar = state.barIdx + 1;
+        while (nextBar <= 12 && !barIdxVisible(nextBar)) nextBar++;
+        if (nextBar <= 12) state.barIdx = nextBar;
+        renderAll(); e.preventDefault(); return;
+      }
+      if (k === "ArrowLeft") {
+        var prevBar = state.barIdx - 1;
+        while (prevBar >= 0 && !barIdxVisible(prevBar)) prevBar--;
+        if (prevBar >= 0) state.barIdx = prevBar;
+        renderAll(); e.preventDefault(); return;
+      }
       if (k === "ArrowDown") {
         if (state.ws === 0) state.zone = enterWidgets() ? "widgets" : "dock";
         else state.zone = "ws" + (state.ws + 1);
@@ -4847,6 +4888,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     openOmarchyMenu: openOmarchyMenu,
     openLightsModal: openLightsModal,
     openAllSettingsModal: openAllSettingsModal,
+    openSaverModal: openSaverModal,
     openEmbed: openEmbed,
     closeEmbed: closeEmbed,
     openAboutModal: openAboutModal,

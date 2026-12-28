@@ -75,3 +75,20 @@ test('a delayed helper-context response cannot launch it after the widget is hid
   b.ctx.document.hidden=true;respond([]);
   assert.deepEqual(b.launches,[]);
 });
+
+test('manifest only requests public-level privileges compatible with Tizen-Public signing',()=>{
+  const xml=fs.readFileSync(__dirname+'/config.xml','utf8');
+  const allowed=new Set(['internet','application.launch','appmanager.launch','application.info','tv.inputdevice','tv.window']);
+  const privs=Array.from(xml.matchAll(/<tizen:privilege\s+name="([^"]+)"/g),m=>m[1]);
+  assert.ok(privs.length>=2);
+  for(const p of privs){
+    assert.ok(p.startsWith('http://tizen.org/privilege/'),'unexpected privilege prefix: '+p);
+    assert.ok(allowed.has(p.slice('http://tizen.org/privilege/'.length)),'non-public or unexpected privilege: '+p);
+  }
+});
+
+test('app discovery leaves the synthetic TV dock tile to the web app (no fake tv app id)',()=>{
+  const b=boot([{id:'org.tizen.netflix-app',name:'Netflix',show:true}]);
+  assert.equal(b.ctx.OMARCHY_TIZEN_IDS.tv,undefined);
+  assert.ok(!b.ctx.OMARCHY_TIZEN_APPS.some(a=>a.id==='tv'));
+});
