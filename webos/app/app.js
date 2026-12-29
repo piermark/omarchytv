@@ -39,6 +39,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       app_hidden: "Hidden. Show it again in All settings › Hidden apps", hidden_apps: "Hidden apps", hidden_none: "No hidden apps",
       hidden_sub: "OK shows the app again", hidden_show: "show", hidden_show_all: "Show all hidden apps", hidden_all_shown: "All apps visible again", random_theme: "Random theme", agent_asks: "asks", wg_open: "Open", wg_rotate: "Rotate widget pages", wg_ha: "Set up Home Assistant in Ambilight & Lights", shift_title: "Night shift", skills_title: "Skills", teletext_title: "Televideo AI", guide_title: "Agents' Guide", agent_hint: "OK answers · ◀ ▶ choose · BACK later", pulse_notice: "New screensaver: Omarchy Pulse. Settings › Screensaver to change it or go back.", ss_pulse_scene: "Pulse scene", ss_restore_previous: "Previous screensaver", random_scope: "Random picks from", random_intros: "animated intros", random_all: "all themes", random_wallpaper: "Random wallpaper / intro", sys_plugins: "Plugins (SpaceX TV · Grok Bot)", reset_order: "Reset app order", order_reset: "App order reset",
       wx_title: "Weather", wx_auto: "Automatic (from IP)", wx_auto_fail: "Couldn't find your location, keeping the current city", wx_search: "Search city…", wx_unit: "Temperature unit",
+      next_bg: "Next background", wp_always_anim: "Always-animated wallpaper", wp_light_1080: "Light wallpapers (1080p)", show_tv_tile: "Show TV tile on dock", tv_tile_opens: "TV tile opens",
       root_boot: "Open when the TV starts", root_home: "Home button opens OmarchyTV", root_needed: "rooted TV only",
       root_keep: "Keep loaded in the background", root_keep_na: "not on this TV",
       root_missing: "Needs a rooted TV with Homebrew Channel (unrooted: see homewatch/ in the repo)", root_failed: "Could not change it: ",
@@ -175,6 +176,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       app_hidden: "Nascosta. Mostrala di nuovo in Tutte le impostazioni › App nascoste", hidden_apps: "App nascoste", hidden_none: "Nessuna app nascosta",
       hidden_sub: "OK mostra di nuovo l'app", hidden_show: "mostra", hidden_show_all: "Mostra tutte le app nascoste", hidden_all_shown: "Tutte le app sono di nuovo visibili", random_theme: "Tema casuale", agent_asks: "chiede", wg_open: "Apri", wg_rotate: "Ruota le pagine dei widget", wg_ha: "Configura Home Assistant in Ambilight e luci", shift_title: "Turno di notte", skills_title: "Skill", teletext_title: "Televideo AI", guide_title: "Guida TV degli agenti", agent_hint: "OK risponde · ◀ ▶ scegli · BACK dopo", pulse_notice: "Nuovo salvaschermo: Omarchy Pulse. Impostazioni › Salvaschermo per cambiarlo o tornare a prima.", ss_pulse_scene: "Scena di Pulse", ss_restore_previous: "Salvaschermo precedente", random_scope: "Casuale tra", random_intros: "intro animate", random_all: "tutti i temi", random_wallpaper: "Sfondo / intro casuale", sys_plugins: "Plugin (SpaceX TV · Grok Bot)", reset_order: "Ripristina ordine app", order_reset: "Ordine app ripristinato",
       wx_title: "Meteo", wx_auto: "Automatica (da IP)", wx_auto_fail: "Posizione non trovata, resta la città attuale", wx_search: "Cerca città…", wx_unit: "Unità temperatura",
+      next_bg: "Sfondo successivo", wp_always_anim: "Sfondo sempre animato", wp_light_1080: "Sfondi leggeri (1080p)", show_tv_tile: "Mostra riquadro TV nel dock", tv_tile_opens: "Il riquadro TV apre",
       root_boot: "Apri all'avvio della TV", root_home: "Il tasto Home apre OmarchyTV", root_needed: "solo TV con root",
       root_keep: "Tieni caricata in background", root_keep_na: "non su questa TV",
       root_missing: "Serve una TV con root e Homebrew Channel (senza root: vedi homewatch/ nel repo)", root_failed: "Impossibile cambiarlo: ",
@@ -311,6 +313,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       app_hidden: "Ausgeblendet. Wieder einblenden unter Alle Einstellungen › Ausgeblendete Apps", hidden_apps: "Ausgeblendete Apps", hidden_none: "Keine ausgeblendeten Apps",
       hidden_sub: "OK blendet die App wieder ein", hidden_show: "einblenden", hidden_show_all: "Alle ausgeblendeten Apps einblenden", hidden_all_shown: "Alle Apps wieder sichtbar", random_theme: "Zufälliges Thema", agent_asks: "fragt", wg_open: "Öffnen", wg_rotate: "Widget-Seiten wechseln", wg_ha: "Home Assistant unter Ambilight & Licht einrichten", shift_title: "Nachtschicht", skills_title: "Skills", teletext_title: "Videotext AI", guide_title: "Programmführer der Agenten", agent_hint: "OK antwortet · ◀ ▶ wählen · BACK später", pulse_notice: "Neuer Bildschirmschoner: Omarchy Pulse. Einstellungen › Bildschirmschoner zum Ändern oder Zurückgehen.", ss_pulse_scene: "Pulse-Szene", ss_restore_previous: "Vorheriger Bildschirmschoner", random_scope: "Zufällig aus", random_intros: "animierten Intros", random_all: "allen Themes", random_wallpaper: "Zufälliges Hintergrundbild / Intro", sys_plugins: "Plugins (SpaceX TV · Grok Bot)", reset_order: "App-Reihenfolge zurücksetzen", order_reset: "App-Reihenfolge zurückgesetzt",
       wx_title: "Wetter", wx_auto: "Automatisch (über IP)", wx_auto_fail: "Standort nicht gefunden, die aktuelle Stadt bleibt", wx_search: "Stadt suchen…", wx_unit: "Temperatureinheit",
+      next_bg: "Nächster Hintergrund", wp_always_anim: "Animierter Hintergrund", wp_light_1080: "Leichte Hintergründe (1080p)", show_tv_tile: "TV-Kachel im Dock anzeigen", tv_tile_opens: "TV-Kachel öffnet",
       root_boot: "Beim Einschalten öffnen", root_home: "Home-Taste öffnet OmarchyTV", root_needed: "nur gerootete TVs",
       root_keep: "Im Hintergrund geladen lassen", root_keep_na: "nicht auf diesem TV",
       root_missing: "Benötigt einen gerooteten TV mit Homebrew Channel (ohne Root: siehe homewatch/ im Repo)", root_failed: "Konnte nicht geändert werden: ",
@@ -2369,13 +2372,13 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         saveCfg(); updateClock(); openAllSettingsModal();
         state.modalIdx = at; renderModalList();   // stay on this row so OK keeps cycling
       } },
-      { label: "Next background", right: wlist.length ? ((cfg.wallpaperIdx % wlist.length) + 1) + "/" + wlist.length : "procedural", act: function () {
+      { label: tr("next_bg"), right: wlist.length ? ((cfg.wallpaperIdx % wlist.length) + 1) + "/" + wlist.length : "procedural", act: function () {
         cfg.wallpaperIdx++; cfg.wallpaper = ""; saveCfg(); applyTheme(); openAllSettingsModal();
       } },
-      { label: "Always-animated wallpaper", right: cfg.wallpaperLoop ? "on" : "off", act: function () {
+      { label: tr("wp_always_anim"), right: cfg.wallpaperLoop ? "on" : "off", act: function () {
         cfg.wallpaperLoop = !cfg.wallpaperLoop; cfg.wpLoopStutter = false; saveCfg(); applyTheme(); openAllSettingsModal();
       } },
-      { label: "Light wallpapers (1080p)", right: cfg.lightWallpapers === true ? "on" : cfg.lightWallpapers === false ? "off" : "auto", act: function () {
+      { label: tr("wp_light_1080"), right: cfg.lightWallpapers === true ? "on" : cfg.lightWallpapers === false ? "off" : "auto", act: function () {
         // 2.15 (#47): auto = on a 1080p panel only; on = always (faster start on a UHD set); off = always 4K
         cfg.lightWallpapers = cfg.lightWallpapers === undefined || cfg.lightWallpapers === null ? true : cfg.lightWallpapers === true ? false : null;
         saveCfg(); applyTheme(); openAllSettingsModal();
@@ -2389,10 +2392,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         cfg.nightDim = !cfg.nightDim; saveCfg(); applyNightDim(); openAllSettingsModal(true);
       } },
       { label: tr("wp_title"), right: "›", act: function () { openWallpaperModal(); } },
-      { label: "Show TV tile on dock", right: cfg.tvEnabled ? "on" : "off", act: function () {
+      { label: tr("show_tv_tile"), right: cfg.tvEnabled ? "on" : "off", act: function () {
         cfg.tvEnabled = !cfg.tvEnabled; saveCfg(); renderAll(); openAllSettingsModal();
       } },
-      { label: "TV tile opens", right: (tvInputTarget() && (tvInputTarget().sub || tvInputTarget().name)) || "Live TV", act: function () {
+      { label: tr("tv_tile_opens"), right: (tvInputTarget() && (tvInputTarget().sub || tvInputTarget().name)) || "Live TV", act: function () {
         if (!TV_INPUTS.length) return;
         var cur = tvInputTarget(), idx = 0;
         for (var i = 0; i < TV_INPUTS.length; i++) if (cur && TV_INPUTS[i].id === cur.id) { idx = i; break; }
@@ -2410,7 +2413,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       { label: tr("reset_order"), right: "", act: function () {
         cfg.appOrder = []; saveCfg(); renderAll(); showToast(tr("order_reset"));
       } },
-      { label: "Temperature unit", right: "°" + cfg.tempUnit, act: function () {
+      { label: tr("wx_unit"), right: "°" + cfg.tempUnit, act: function () {
         cfg.tempUnit = cfg.tempUnit === "C" ? "F" : "C"; saveCfg(); renderAll(); openAllSettingsModal(true);
       } },
       { label: "Offline mode (LAN only)", right: cfg.offlineMode ? "on" : "off", act: function () {
