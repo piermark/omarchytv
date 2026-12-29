@@ -669,7 +669,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         p = tizenIconPath(p);
         if (p && icons.indexOf(p) < 0) icons.push(p);
       });
-      var safeCss = function (v) { return typeof v === "string" && v && !/["<>\\;]/.test(v) ? v : undefined; };
+      var safeCss = function (v) { return typeof v === "string" && v && !/["'<>\\;{}]/.test(v) && !/(?:url|expression|import)\s*\(/i.test(v) ? v : undefined; };
       out.push({ id: a.id, name: a.name.replace(/[<>&"]/g, ""), appId: typeof a.appId === "string" && a.appId ? a.appId : a.tizenId,
         tizenId: a.tizenId, brand: brand, bg: safeCss(a.bg) || look.bg, fg: safeCss(a.fg) || look.fg,
         sub: typeof a.sub === "string" ? escHtml(a.sub) : look.sub, iconPaths: icons.length ? icons : undefined });
