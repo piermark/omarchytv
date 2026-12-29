@@ -56,8 +56,24 @@
     return { service: "turn_on", body: b };
   }
 
+  /** Parse a comma/whitespace list of Home Assistant light entity IDs, dropping non-light or malformed entries. */
+  function haLightIds(raw) {
+    if (!raw) return [];
+    return String(raw).split(/[,\s]+/).filter(function (e) { return /^light\.[a-z0-9_]+$/.test(e); });
+  }
+
+  /** Human-readable diagnostic for Lights Hub connectivity/auth checks (never silently swallowed). */
+  function testHubError(status, err) {
+    if (status === 401 || status === 403) return "Auth failed (HTTP " + status + ") — check token";
+    if (status === 404) return "Not found (HTTP 404) — check URL";
+    if (status > 0) return "Hub error (HTTP " + status + ")";
+    var msg = err && err.message ? String(err.message).replace(/[\r\n]+/g, " ").slice(0, 80) : "";
+    return msg ? ("Unreachable (" + msg + ") — check IP, HTTP/HTTPS, or CORS") : "Unreachable — check IP, HTTP/HTTPS, or CORS";
+  }
+
   var api = { POLICIES: POLICIES, policy: policy, next: next, action: action, takeSnapshot: takeSnapshot,
-    hueSnapshot: hueSnapshot, hueRestoreBody: hueRestoreBody, haState: haState, haRestoreCall: haRestoreCall };
+    hueSnapshot: hueSnapshot, hueRestoreBody: hueRestoreBody, haState: haState, haRestoreCall: haRestoreCall,
+    haLightIds: haLightIds, testHubError: testHubError };
   root.OmarchyLights = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : this);

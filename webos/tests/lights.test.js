@@ -32,3 +32,19 @@ test("Home Assistant restore: turn_on with the old colour, or turn_off", () => {
   assert.strictEqual(L.haRestoreCall("light.a", ct).body.color_temp_kelvin, 2700);
   assert.strictEqual(L.haRestoreCall("light.a", L.haState({ state: "off", attributes: {} })).service, "turn_off");
 });
+
+test("haLightIds filters out non-light and malformed entity IDs consistently", () => {
+  assert.deepStrictEqual(L.haLightIds("light.tv_strip, light.sofa  switch.fan scene.movie light.Bad!"), ["light.tv_strip", "light.sofa"]);
+  assert.deepStrictEqual(L.haLightIds("switch.only, sensor.temp"), []);
+  assert.deepStrictEqual(L.haLightIds(""), []);
+  assert.deepStrictEqual(L.haLightIds(null), []);
+});
+
+test("testHubError formats clear diagnostics for auth, HTTP, and network/CORS/TLS failures", () => {
+  assert.ok(/401/.test(L.testHubError(401)) && /token/i.test(L.testHubError(401)));
+  assert.ok(/403/.test(L.testHubError(403)));
+  assert.ok(/404/.test(L.testHubError(404)) && /URL/.test(L.testHubError(404)));
+  assert.ok(/502/.test(L.testHubError(502)));
+  assert.ok(/CORS/.test(L.testHubError(0, new Error("Failed to fetch"))) && /Failed to fetch/.test(L.testHubError(0, new Error("Failed to fetch"))));
+  assert.ok(/Unreachable/.test(L.testHubError(0)));
+});

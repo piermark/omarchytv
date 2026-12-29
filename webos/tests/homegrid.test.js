@@ -130,3 +130,147 @@ test("nothing happens on CH+ without widgets or away from the Home", async () =>
   await busy.g.tick();
   assert.strictEqual(busy.g.key(427), false);
 });
+
+test("webhookUrl, standaloneUrl, and resolveWebhook restrict to local LAN hosts and /api/webhook/<id>", () => {
+  assert.ok(HG.webhookUrl("http://192.168.1.5:8123/api/webhook/tv_movie"));
+  assert.ok(HG.webhookUrl("https://homeassistant.local:8123/api/webhook/scene-1_a"));
+  assert.ok(HG.webhookUrl("http://10.0.0.2/api/webhook/x"));
+  assert.ok(HG.webhookUrl("http://172.16.5.9:8123/api/webhook/x"));
+  assert.ok(HG.webhookUrl("http://100.64.1.2:8123/api/webhook/x"));
+  assert.ok(HG.webhookUrl("http://ha.home.arpa:8123/api/webhook/x"));
+  assert.ok(HG.webhookUrl("http://homeassistant:8123/api/webhook/x"));
+  // Reject public hosts, bad octets, userinfo, non-webhook paths, queries
+  assert.ok(!HG.webhookUrl("https://example.com/api/webhook/x"));
+  assert.ok(!HG.webhookUrl("http://8.8.8.8:8123/api/webhook/x"));
+  assert.ok(!HG.webhookUrl("http://172.32.0.1:8123/api/webhook/x"));
+  assert.ok(!HG.webhookUrl("http://192.168.1.999:8123/api/webhook/x"));
+  assert.ok(!HG.webhookUrl("http://evil.local.example/api/webhook/x"));
+  assert.ok(!HG.webhookUrl("http://192.168.1.5:8123/api/services/light/turn_on"));
+  assert.ok(!HG.webhookUrl("http://192.168.1.5:8123/api/webhook/../states"));
+  assert.ok(!HG.webhookUrl("http://user@192.168.1.5:8123/api/webhook/x"));
+  assert.ok(!HG.webhookUrl("http://192.168.1.5:8123/api/webhook/x?a=1"));
+  assert.strictEqual(HG.resolveWebhook({ type: "webhook", webhookId: "movie_night" }, "http://192.168.1.5:8123/"),
+    "http://192.168.1.5:8123/api/webhook/movie_night");
+  assert.strictEqual(HG.resolveWebhook({ type: "webhook", webhookId: "movie_night" }, "https://example.com"), null);
+  assert.ok(HG.standaloneUrl("http://192.168.1.5:8123/local/omarchytv-home.json"));
+  assert.ok(!HG.standaloneUrl("https://evil.example/omarchytv-home.json"));
+});
+
+test("normalizeView derives pages/visible and sanitizes standalone layouts", () => {
+  const v = HG.normalizeView({
+    widgets: [
+      { id: "s1", type: "homeassistant.scenes", page: 1, x: 0, y: 0, w: 6, h: 3, title: "Living\nRoom",
+        data: { items: ["scene.movie", "Bad Entity", { entity: "script.skyq", label: "Sky Q", confirm: true }] } },
+      { id: "bad_bounds", type: "text", page: 1, x: 10, y: 0, w: 4, h: 1, data: { text: "oob" } },
+      { id: "bad_type", type: "exec", page: 1, x: 0, y: 3, w: 2, h: 1, data: {} }
+    ]
+  });
+  assert.strictEqual(v.widgets.length, 1);
+  assert.strictEqual(v.widgets[0].title, "Living Room");
+  assert.deepStrictEqual(v.widgets[0].data.items, [
+    { entity: "scene.movie" },
+    { entity: "script.skyq", label: "Sky Q", confirm: true }
+  ]);
+  assert.deepStrictEqual(v.visible, [1]);
+  assert.strictEqual(v.pages[0].name, "Page 1");
+});
+
+test("standalone HA layout works without a PC bridge (localLayout and standaloneUrl + fallback)", async () => {
+  const localCfg = {
+    pages: [{ index: 1, name: "Living Room" }],
+    widgets: [
+      { id: "ha", type: "homeassistant.scenes", page: 1, x: 0, y: 0, w: 6, h: 3, title: "Scenes",
+        data: { items: ["scene.movie"] } }
+    ]
+  };
+  const { g, calls } = make({
+    base: () => "", token: () => "",
+    localLayout: () => localCfg
+  });
+  await g.tick();
+  assert.strictEqual(g.hasPages(), true);
+  assert.ok(g.key(427));
+  assert.strictEqual(g.page(), 1);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.strictEqual(calls.filter(([u]) => /\/v1\/home/.test(u)).length, 0);   // never calls PC bridge
+  g.key(13);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.strictEqual(calls.filter(([u]) => /\/api\/services\/scene\/turn_on$/.test(u)).length, 1);
+
+  // standaloneUrl from HA /local/omarchytv-home.json, plus fallback to localLayout on fetch error
+  const remoteLayout = {
+    widgets: [{ id: "st", type: "stat", page: 1, x: 0, y: 0, w: 4, h: 2, title: "Home", data: { value: "OK" } }]
+  };
+  let failRemote = false;
+  const rCalls = [];
+  const g2 = HG.create({
+    doc: fakeDoc(),
+    fetch: (u, o) => {
+      rCalls.push([u, o]);
+      if (failRemote) return Promise.reject(new Error("offline"));
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(remoteLayout) });
+    },
+    base: () => "", token: () => "",
+    standaloneUrl: () => "http://192.168.1.5:8123/local/omarchytv-home.json",
+    standalonePollMs: 0,
+    localLayout: () => localCfg,
+    idle: () => true
+  });
+  await g2.tick();
+  assert.strictEqual(rCalls.length, 1);
+  assert.strictEqual(rCalls[0][0], "http://192.168.1.5:8123/local/omarchytv-home.json");
+  assert.strictEqual(g2.hasPages(), true);
+  failRemote = true;
+  await g2.tick(true);
+  assert.strictEqual(g2.hasPages(), true);   // fell back cleanly to localLayout
+});
+
+test("webhook shortcut action fires local POST without HA token, supports payload and confirm", async () => {
+  const layout = {
+    widgets: [
+      { id: "wh", type: "shortcuts", page: 1, x: 0, y: 0, w: 8, h: 3, title: "Quick Actions",
+        data: {
+          items: [
+            { id: "skyq", label: "Sky Q", action: { type: "webhook", webhookId: "tv_skyq" } },
+            { id: "alloff", label: "All Off", confirm: true,
+              action: { type: "webhook", url: "http://192.168.1.5:8123/api/webhook/all_off", payload: { room: "living" } } },
+            { id: "evil", label: "External", action: { type: "webhook", url: "https://example.com/api/webhook/leak" } }
+          ]
+        } }
+    ]
+  };
+  const calls = [];
+  const g = HG.create({
+    doc: fakeDoc(),
+    fetch: (u, o) => { calls.push([u, o]); return Promise.resolve({ ok: true, status: 200 }); },
+    base: () => "", token: () => "",
+    ha: () => ({ url: "http://192.168.1.5:8123", token: "" }),   // NO LLAT token stored
+    localLayout: () => layout,
+    idle: () => true
+  });
+  await g.tick();
+  assert.ok(g.key(427));
+  assert.strictEqual(g.focused(), "wh:skyq");
+  g.key(13);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(calls[0][0], "http://192.168.1.5:8123/api/webhook/tv_skyq");
+  assert.strictEqual(calls[0][1].method, "POST");
+  assert.strictEqual(calls[0][1].headers, undefined);   // no Authorization, no preflight header when payload omitted
+
+  // Confirm-gated webhook with JSON payload; public webhook is skipped (not focusable)
+  g.key(39);
+  assert.strictEqual(g.focused(), "wh:alloff");
+  g.key(13);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.strictEqual(calls.length, 1);   // armed, not sent yet
+  g.key(13);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.strictEqual(calls.length, 2);
+  assert.strictEqual(calls[1][0], "http://192.168.1.5:8123/api/webhook/all_off");
+  assert.strictEqual(calls[1][1].headers["Content-Type"], "application/json");
+  assert.strictEqual(calls[1][1].headers.Authorization, undefined);
+  assert.deepStrictEqual(JSON.parse(calls[1][1].body), { room: "living" });
+  g.key(39);
+  assert.strictEqual(g.focused(), "wh:alloff");   // public webhook chip was not registered as focusable
+});
