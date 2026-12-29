@@ -498,4 +498,77 @@ test("2.15.1 screensaver.pulsePanels: each side panel can be switched off; earth
 
   const bridge = fs.readFileSync(A + "pulse-tv.js", "utf8");
   assert.ok(/pulsePanels: cfg\.pulsePanels/.test(bridge) && /hubCfg\.pulsePanels = d\.pulsePanels/.test(bridge), "the bridge passes pulsePanels on");
+  assert.ok(/offline: !!cfg\.offline/.test(bridge) && /hubCfg\.offline = !!d\.offline/.test(bridge), "the bridge passes offline on");
+});
+
+test("Pulse offline mode skips all external internet calls while keeping local night sky and LAN PC", async () => {
+  const t = { v: 1794268800 };
+  const asked = [];
+  const net = (u) => { asked.push(u); return Promise.resolve({}); };
+  const timers = [];
+  const real = global.setInterval;
+  global.setInterval = (f) => { timers.push(f); return 0; };
+  try {
+    const pcSt = { v: "1.8.0", sys: { cpu: 11, host: "lan-pc" } };
+    const h = P.create({ lat: 44.91, lon: 8.61, city: "Alessandria", offline: true, pc: () => Promise.resolve(pcSt) }, net, () => t.v);
+    h.start();
+    timers.forEach((f) => f());
+    h._tick.weather(); h._tick.sky(); h._tick.iss(); h._tick.kp(); h._tick.air(); h._tick.quakes(); h._tick.omarchy(); h._tick.launches(); h._tick.starlinkFetch();
+    await new Promise((r) => setImmediate(r));
+    h.stop();
+    assert.deepStrictEqual(asked, [], "offline mode must never hit external feeds");
+    const st = h.state();
+    assert.ok(st.night && st.night.sun, "local astronomy still computed offline");
+    assert.strictEqual(st.sys.host, "lan-pc", "paired LAN PC state still updates offline");
+  } finally { global.setInterval = real; }
+});
+
+test("Pulse exponential backoff suppresses rapid retries after failures and resets on recovery", async () => {
+  assert.strictEqual(P.backoffDelay(0, 5000, 300000), 0);
+  assert.strictEqual(P.backoffDelay(1, 5000, 300000), 5000);
+  assert.strictEqual(P.backoffDelay(2, 5000, 300000), 10000);
+  assert.strictEqual(P.backoffDelay(3, 5000, 300000), 20000);
+  assert.strictEqual(P.backoffDelay(8, 5000, 300000), 300000, "capped at maxMs");
+
+  const t = { v: 10000 };
+  let fail = true;
+  const calls = [];
+  const net = (u) => {
+    calls.push({ t: t.v, u });
+    if (fail) return Promise.reject(new Error("blocked"));
+    if (u.indexOf("wheretheiss") >= 0) return Promise.resolve([{ timestamp: t.v + 60, latitude: 44.9, longitude: 8.6, altitude: 420, velocity: 27600, visibility: "daylight" }]);
+    return Promise.resolve({ ac: [] });
+  };
+  const h = P.create({ lat: 44.91, lon: 8.61, city: "Alessandria" }, net, () => t.v);
+
+  // 1st failure at t=10000 -> backoff 5s (until 10005)
+  h._tick.iss();
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(calls.length, 1);
+
+  // Retry 3s later -> suppressed by backoff
+  t.v = 10003;
+  h._tick.iss();
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(calls.length, 1, "suppressed during 5s backoff");
+
+  // Retry at t=10005 -> allowed, 2nd failure -> backoff 10s (until 10015)
+  t.v = 10005;
+  h._tick.iss();
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(calls.length, 2);
+
+  // Retry 6s later (t=10011) -> still suppressed
+  t.v = 10011;
+  h._tick.iss();
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(calls.length, 2, "suppressed during 10s backoff");
+
+  // Recover at t=10015 -> succeeds and resets fails to 0
+  fail = false;
+  t.v = 10015;
+  h._tick.iss();
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(calls.length, 3);
+  assert.strictEqual(h._bo.iss.fails, 0, "backoff resets on success");
 });
