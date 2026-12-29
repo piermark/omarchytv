@@ -2,6 +2,7 @@
 import base64
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import re
 import zipfile
@@ -30,16 +31,29 @@ main = root / "launcher/app/src/main"
 cal = main / "assets/racing_2026.json"
 if cal.is_file():
     payload["racing_2026.json"] = cal.read_bytes()
+raw_themes = os.environ.get("OMARCHY_THEMES", "").strip()
+theme_filter = {t.strip() for t in raw_themes.split(",") if t.strip()} if raw_themes else None
 for prefix, source in [("fonts", main / "res/font"), ("wallpapers", main / "assets/wallpapers"),
                        ("fractals", main / "assets/fractals"),
                        ("licenses", main / "assets/licenses"), ("saver", main / "assets/saver")]:
     for path in source.rglob("*"):
         if path.is_file() and (prefix != "fonts" or path.suffix == ".ttf"):
-            name = prefix + "/" + path.relative_to(source).as_posix()
+            rel = path.relative_to(source).as_posix()
+            if theme_filter is not None and prefix == "wallpapers":
+                theme_dir = rel.split("/", 1)[0]
+                if theme_dir not in theme_filter:
+                    continue
+            name = prefix + "/" + rel
             # Like webos/build-ipk.sh, keep the shared web app's saver/index.html (the webOS page with the
             # Aquarium); the Android page has no Aquarium and the wrong font path.
             if name != "saver/index.html" or name not in payload:
                 payload[name] = path.read_bytes()
+if theme_filter is not None:
+    for k in list(payload.keys()):
+        if k.startswith("wallpapers-1080/"):
+            theme_dir = k.split("/", 2)[1]
+            if theme_dir not in theme_filter:
+                del payload[k]
 icons = (root / "webos/build-ipk.sh").read_text()
 for marker, name in [("B64_ICON", "icon.png"), ("B64_LARGE", "largeIcon.png"), ("B64_SPLASH", "splash.png")]:
     match = re.search(r"<< '" + marker + r"'[^\n]*\n(.*?)\n" + marker, icons, re.S)

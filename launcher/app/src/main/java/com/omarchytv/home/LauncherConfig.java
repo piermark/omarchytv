@@ -598,6 +598,20 @@ final class LauncherConfig {
     final String ambilightTvIp;
     /** v2.13: Screensaver mode ("logo" default or "aquarium"). */
     final String screensaverMode;
+    /** #208: optional LAN/tailnet URL screensaver target ("screensaver": {"mode": "url", "url": "http://..."}). */
+    final String screensaverUrl;
+    /** #210: widget page to open on launcher start (0 = classic Home, 1..N = widget page). */
+    final int homeStartPage;
+    /** v2.27: Omarchy-style Photo & Video Slideshow settings ("slideshow": {...}), off by default. */
+    final boolean slideshowEnabled;
+    final int slideshowIntervalSec;
+    final boolean slideshowReducedMotion;
+    final boolean slideshowVideoMuted;
+    final int slideshowVideoMaxSec;
+    final boolean slideshowVideoOnWeak;
+    final String slideshowFolder;
+    final String slideshowLanUrl;
+    final String slideshowSharedAlbumUrl;
     /** v2.10: which of the current theme's official backgrounds (assets/wallpapers/<theme>/), like Omarchy next-background. */
     final int wallpaperBg;
     /** v2.15 (#71): "randomScope": "intros" (the animated intros, default) or "all" (every bundled theme). */
@@ -785,6 +799,7 @@ final class LauncherConfig {
         widgetPageCurrent = j != null ? j.optInt("widgetPageCurrent", 0) : 0;
         widgetPageShowAt = j != null ? j.optLong("widgetPageShowAt", 0) : 0;
         widgetPageRotateSec = j != null ? Math.max(0, Math.min(3600, j.optInt("widgetPageRotateSec", 0))) : 0;
+        homeStartPage = j != null ? Math.max(0, Math.min(com.omarchytv.home.link.HomeWidgets.MAX_PAGE, j.optInt("homeStartPage", 0))) : 0;
         widgetNavPosition = j != null && "top".equals(j.optString("widgetNavPosition")) ? "top" : "bottom";
         JSONObject wg = j != null ? j.optJSONObject("pcWidgets") : null;
         pcPanesOn = wg == null || wg.optBoolean("panes", true);
@@ -814,7 +829,7 @@ final class LauncherConfig {
         if (j != null) {
             for (java.util.Iterator<String> it = j.keys(); it.hasNext(); ) {
                 String k = it.next();
-                if (k.equals("ai") || k.equals("aiAt") || k.equals("aiSources") || k.equals("keys") || k.equals("fireButtons")) continue;
+                if (k.equals("ai") || k.equals("aiAt") || k.equals("aiSources") || k.equals("keys") || k.equals("fireButtons") || k.equals("widgets") || k.equals("widgetPages") || k.equals("widgetPageCurrent") || k.equals("widgetPageShowAt")) continue;
                 Object v = j.opt(k);
                 if (k.equals("link") && v instanceof JSONObject) {
                     // only link.enabled matters for the screen; pcs/panes/providers change without a rebuild
@@ -1014,7 +1029,27 @@ final class LauncherConfig {
         pulsePanels = java.util.Collections.unmodifiableMap(pulsePanelMap);
         pulseQuakes = pulsePanelMap.containsKey("earthquakes") ? pulsePanelMap.get("earthquakes") : (ss == null || ss.optBoolean("earthquakes", true));
         pulseOpensky = ss != null && ss.optBoolean("opensky", false);
+        String rawSsUrl = ss != null ? ss.optString("url", "").trim() : "";
+        screensaverUrl = com.omarchytv.home.link.HomeWidgets.lanUrl(rawSsUrl) ? rawSsUrl : "";
+        if ("url".equals(screensaverArt) || "url".equals(ssMode)) {
+            ssMode = !screensaverUrl.isEmpty() ? "url" : "logo";
+        }
+        if ("slideshow".equals(screensaverArt) || (ss != null && "slideshow".equals(ss.optString("mode")))) {
+            ssMode = "slideshow";
+        }
         screensaverMode = ssMode;
+        JSONObject sl = j != null ? j.optJSONObject("slideshow") : null;
+        slideshowEnabled = sl != null && sl.optBoolean("enabled", false);
+        slideshowIntervalSec = sl != null ? Math.max(4, Math.min(300, sl.optInt("intervalSec", 12))) : 12;
+        slideshowReducedMotion = sl != null && sl.optBoolean("reducedMotion", false);
+        slideshowVideoMuted = sl == null || sl.optBoolean("videoMuted", true);
+        slideshowVideoMaxSec = sl != null ? Math.max(0, Math.min(600, sl.optInt("videoMaxSec", 30))) : 30;
+        slideshowVideoOnWeak = sl != null && sl.optBoolean("videoOnWeak", false);
+        slideshowFolder = sl != null ? sl.optString("folder", "").trim() : "";
+        String rawSlLan = sl != null ? sl.optString("lanUrl", "").trim() : "";
+        slideshowLanUrl = com.omarchytv.home.link.HomeWidgets.lanUrl(rawSlLan) ? rawSlLan : "";
+        String rawSlAlbum = sl != null ? sl.optString("sharedAlbumUrl", "").trim() : "";
+        slideshowSharedAlbumUrl = (rawSlAlbum.startsWith("https://photos.app.goo.gl/") || rawSlAlbum.startsWith("https://photos.google.com/share/")) && rawSlAlbum.length() <= 512 && !rawSlAlbum.matches(".*\\s.*") ? rawSlAlbum : "";
         boolean defSsClock = c != null && c.getResources().getBoolean(R.bool.screensaver_clock);
         screensaverClock = ss != null ? ss.optBoolean("clock", defSsClock) : defSsClock;
         screensaverFromPc = ss == null || ss.optBoolean("pcText", true);

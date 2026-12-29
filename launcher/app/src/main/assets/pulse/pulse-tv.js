@@ -36,6 +36,7 @@
 
   // The network, for the hub: XHR (works on every TV; Android's saver page routes these through the launcher).
   function net(url) {
+    if (hubCfg && hubCfg.offline) return Promise.reject(new Error("offline"));
     return new Promise(function (ok, fail) {
       var x = new XMLHttpRequest();
       x.open("GET", url, true);
@@ -54,12 +55,14 @@
   // The paired PC's Pulse: Android hands it over (OmarchySaver.pcPulse); LG and Samsung post it into this frame.
   var fromParent = null, fromParentAt = 0;
   root.addEventListener("message", function (ev) {
+    if (root.parent && root.parent !== root && ev && ev.source && ev.source !== root.parent && ev.source !== root) return;
     var d = ev && ev.data;
     if (d && d.pulseTV === "pc" && d.state && d.state.v) { fromParent = d.state; fromParentAt = Date.now(); }
     if (d && d.pulseTV === "cfg") {
       if (Object.prototype.hasOwnProperty.call(d, "racing")) hubCfg.racing = d.racing;
       if (Object.prototype.hasOwnProperty.call(d, "pulsePanels")) hubCfg.pulsePanels = d.pulsePanels;
       if (Object.prototype.hasOwnProperty.call(d, "earthquakes")) hubCfg.earthquakes = d.earthquakes;
+      if (Object.prototype.hasOwnProperty.call(d, "offline")) hubCfg.offline = !!d.offline;
     }
   });
   function pc() {
@@ -102,7 +105,7 @@
     lat: cfg.lat, lon: cfg.lon, city: cfg.city || "", imperial: !!cfg.imperial, theme: cfg.theme, quality: quality, polish: polish, scenes: scenesOk,
     motion: cfg.motion, scene: cfg.scene || "sphere", clock: cfg.clock, launches: cfg.launches, planes: cfg.planes, starlink: cfg.starlink,
     planesNm: cfg.planesNm, earthquakes: cfg.earthquakes, opensky: !!cfg.opensky, openskyAuth: !!cfg.openskyAuth, racing: cfg.racing,
-    pulsePanels: cfg.pulsePanels, tv: tv, pc: pc
+    pulsePanels: cfg.pulsePanels, offline: !!cfg.offline, tv: tv, pc: pc
   };
   var hub = root.OmarchyPulseTV.create(hubCfg, net);
   root.__pulseTV = hub;

@@ -99,7 +99,12 @@ public final class HomeWidgets {
                 String url = in.optString("url", "").trim();
                 if (!webUrl(url)) throw new Bad("bad_url", "https://, or http:// to a LAN or tailnet IP address");
                 String fit = "contain".equals(in.optString("fit")) ? "contain" : "cover";
-                return out.put("url", url).put("fit", fit);
+                out.put("url", url).put("fit", fit);
+                if (in.has("refreshSec")) {
+                    int rs = in.optInt("refreshSec", 0);
+                    out.put("refreshSec", rs <= 0 ? 0 : Math.max(5, Math.min(3600, rs)));
+                }
+                return out;
             }
             case "chart": {
                 JSONArray ps = in.optJSONArray("points"), o = new JSONArray();
@@ -313,6 +318,7 @@ public final class HomeWidgets {
                 .put("title", LinkServer.printable(in.optString("title", ""), 48)).put("icon", LinkServer.printable(in.optString("icon", ""), 16))
                 .put("data", data).put("updatedAt", now).put("owner", owner);
         if (in.has("ttl")) wd.put("ttl", Math.max(10, Math.min(86_400, in.optInt("ttl", 180))));
+        if (in.optBoolean("classicHome", false)) wd.put("classicHome", true);
         all.put(wd);
         return wd;
     }
@@ -340,6 +346,10 @@ public final class HomeWidgets {
         if (in.has("icon")) wd.put("icon", LinkServer.printable(in.optString("icon", ""), 16));
         if (in.has("ttl")) wd.put("ttl", Math.max(10, Math.min(86_400, in.optInt("ttl", 180))));
         if (in.has("data")) wd.put("data", cleanData(wd.optString("type"), in.optJSONObject("data")));
+        if (in.has("classicHome")) {
+            if (in.optBoolean("classicHome", false)) wd.put("classicHome", true);
+            else wd.remove("classicHome");
+        }
         return wd.put("updatedAt", now);
     }
 
@@ -448,5 +458,21 @@ public final class HomeWidgets {
 
     private static JSONObject schema(String data) throws JSONException {
         return new JSONObject().put("data", data);
+    }
+
+    /** Public bridge to {@link AppApi#lanUrl(String)} for LAN/tailnet-only screensavers and slideshow sources. */
+    public static boolean lanUrl(String u) {
+        return AppApi.lanUrl(u);
+    }
+
+    /** #210: widgets opted in to also show on the classic Home panel column. */
+    public static JSONArray classicHomeWidgets(JSONArray all) {
+        JSONArray out = new JSONArray();
+        if (all == null) return out;
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject o = all.optJSONObject(i);
+            if (o != null && o.optBoolean("classicHome", false)) out.put(o);
+        }
+        return out;
     }
 }

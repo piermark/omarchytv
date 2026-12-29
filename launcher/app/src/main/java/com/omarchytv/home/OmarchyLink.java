@@ -178,6 +178,7 @@ public final class OmarchyLink implements LinkServer.Host {
 
     static void setHomeVisible(boolean v) {
         homeVisible = v;
+        if (v) screensaver = false;   // #208: Home is visibly in front, never leave screensaver stuck true
         OmarchyLink r = runtime;
         if (v && r != null && r.app != null) Wrapped.theme(r.app);   // v2.24 Wrapped: the theme of the day
         statusChanged();

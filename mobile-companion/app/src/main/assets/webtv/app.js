@@ -4,7 +4,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   "use strict";
 
   // One shared app: LG webOS and the Samsung widget share one version number.
-  var APP_VERSION = "2.26.0";   // keep in step with webos/app/appinfo.json and tizen/config.xml (checked by tests)
+  var APP_VERSION = "2.27.0";   // keep in step with webos/app/appinfo.json and tizen/config.xml (checked by tests)
 
   var DATA = window.OMARCHY_DATA || { version: APP_VERSION, themes: {}, wallpapers: {}, logo: "OMARCHY TV", notice: "" };
   var START_TIME = Date.now(); // real OmarchyTV uptime, no made-up offset (issue #5, point 10)
@@ -27,7 +27,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       ws4_desc: "Pair the PC over LAN HTTP (http://<pc-ip>:8765/v1/status) to see live CPU/RAM, AI credits and deploys on LG webOS.",
       sys_webos: "webOS TV settings", sys_vidaa: "VIDAA TV settings", sys_themes: "Themes", sys_trans: "Transparency", sys_widgets: "Home widgets",
       sys_arrange: "Arrange panels", sys_saver: "Screensaver", sys_text_size: "Text size", ts_small: "Small", ts_normal: "Normal", ts_large: "Large", ts_xlarge: "Extra large", sys_saver_idle: "Start screensaver after",
-      t_themes_sub: "Select a theme", t_wp_dim: "Wallpaper dimming", t_walker_sub: "Filter and launch installed apps", t_walker_ph: "search apps…", t_hub_forget: "Forget the hub?", t_hub_forget_sub: "Remove the saved Hue / Home Assistant credentials from this TV?", t_lights: "Ambilight & Lights", t_lights_sub: "Sync Hue or Home Assistant lights with the theme and Cinemarchy", t_pulse_panels: "Pulse panels", t_pulse_panels_sub: "Which Pulse side panels show on the screensaver", t_grok_ai: "Grok Bot & AI", t_grok_ai_sub: "Grok Bot TUI, companion, PC agents and AI web apps", t_webapps: "Web apps", t_webapps_sub: "Opens in the TV browser · Back returns", t_pair_pc: "Pair Omarchy Linux PC", t_pair_pc_sub: "Enter your Omarchy PC's LAN IP", t_companion_keys: "Blue: chat · hold Blue: voice", arrange_sub: "OK moves a panel up · the order is kept", arrange_reset: "Reset order",
+      t_themes_sub: "Select a theme", t_wp_dim: "Wallpaper dimming", sys_night_dim: "Night dim (22:00-07:00)", t_walker_sub: "Filter and launch installed apps", t_walker_ph: "search apps…", t_hub_forget: "Forget the hub?", t_hub_forget_sub: "Remove the saved Hue / Home Assistant credentials from this TV?", t_lights: "Ambilight & Lights", t_lights_sub: "Sync Hue or Home Assistant lights with the theme and Cinemarchy", t_pulse_panels: "Pulse panels", t_pulse_panels_sub: "Which Pulse side panels show on the screensaver", t_grok_ai: "Grok Bot & AI", t_grok_ai_sub: "Grok Bot TUI, companion, PC agents and AI web apps", t_webapps: "Web apps", t_webapps_sub: "Opens in the TV browser · Back returns", t_pair_pc: "Pair Omarchy Linux PC", t_pair_pc_sub: "Enter your Omarchy PC's LAN IP", t_companion_keys: "Blue: chat · hold Blue: voice", arrange_sub: "OK moves a panel up · the order is kept", arrange_reset: "Reset order",
       chat_clear: "Clear this chat", agent_pc: "Grok Bot on my PC (omarchy-link)", agent_web: "Grok on grok.com (TV browser)", chat_ph: "Ask anything, or say “open Netflix”…",
       chat_ask: "Ask", chat_thinking: "is thinking…", chat_type: "Type a question above, or use 🎤", chat_speak: "Speak", chat_novoice: "Voice: not available on this TV · keyboard only", chat_agent: "Agent", t_companion_open: "Open Grok Bot companion settings", chat_play_cine: "Play in Cinemarchy", chat_play_yt: "Play on YouTube", chat_play_video: "Play video in the TV browser", chat_open_link: "Open link in the TV browser",
       t_companion_chat: "Chat with the Grok Bot companion", t_companion_hide: "Hide the companion (Blue brings it back)", w_racing_bar: "racing countdown in the bar", w_devmode_extend: "dev mode · I just pressed EXTEND", t_companion_title: "Grok Bot companion",
@@ -39,6 +39,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       app_hidden: "Hidden. Show it again in All settings › Hidden apps", hidden_apps: "Hidden apps", hidden_none: "No hidden apps",
       hidden_sub: "OK shows the app again", hidden_show: "show", hidden_show_all: "Show all hidden apps", hidden_all_shown: "All apps visible again", random_theme: "Random theme", agent_asks: "asks", wg_open: "Open", wg_rotate: "Rotate widget pages", wg_ha: "Set up Home Assistant in Ambilight & Lights", shift_title: "Night shift", skills_title: "Skills", teletext_title: "Televideo AI", guide_title: "Agents' Guide", agent_hint: "OK answers · ◀ ▶ choose · BACK later", pulse_notice: "New screensaver: Omarchy Pulse. Settings › Screensaver to change it or go back.", ss_pulse_scene: "Pulse scene", ss_restore_previous: "Previous screensaver", random_scope: "Random picks from", random_intros: "animated intros", random_all: "all themes", random_wallpaper: "Random wallpaper / intro", sys_plugins: "Plugins (SpaceX TV · Grok Bot)", reset_order: "Reset app order", order_reset: "App order reset",
       wx_title: "Weather", wx_auto: "Automatic (from IP)", wx_auto_fail: "Couldn't find your location, keeping the current city", wx_search: "Search city…", wx_unit: "Temperature unit",
+      next_bg: "Next background", wp_always_anim: "Always-animated wallpaper", wp_light_1080: "Light wallpapers (1080p)", show_tv_tile: "Show TV tile on dock", tv_tile_opens: "TV tile opens",
       root_boot: "Open when the TV starts", root_home: "Home button opens OmarchyTV", root_needed: "rooted TV only",
       root_keep: "Keep loaded in the background", root_keep_na: "not on this TV",
       root_missing: "Needs a rooted TV with Homebrew Channel (unrooted: see homewatch/ in the repo)", root_failed: "Could not change it: ",
@@ -163,7 +164,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       ws4_desc: "Abbina il PC via HTTP LAN (http://<ip-pc>:8765/v1/status) per vedere stato, crediti IA e deploy qui.",
       sys_webos: "Impostazioni TV webOS", sys_vidaa: "Impostazioni TV VIDAA", sys_themes: "Temi", sys_trans: "Trasparenza", sys_widgets: "Widget della Home",
       sys_arrange: "Disponi riquadri", sys_saver: "Salvaschermo", sys_text_size: "Dimensione testo", ts_small: "Piccolo", ts_normal: "Normale", ts_large: "Grande", ts_xlarge: "Molto grande", sys_saver_idle: "Avvia salvaschermo dopo",
-      t_themes_sub: "Scegli un tema", t_wp_dim: "Oscuramento sfondo", t_walker_sub: "Filtra e apri le app installate", t_walker_ph: "cerca app…", t_hub_forget: "Dimenticare l'hub?", t_hub_forget_sub: "Rimuovere da questa TV le credenziali Hue / Home Assistant salvate?", t_lights: "Ambilight e luci", t_lights_sub: "Sincronizza le luci Hue o Home Assistant con il tema e Cinemarchy", t_pulse_panels: "Pannelli Pulse", t_pulse_panels_sub: "Quali pannelli laterali Pulse compaiono nel salvaschermo", t_grok_ai: "Grok Bot e AI", t_grok_ai_sub: "TUI di Grok Bot, companion, agenti del PC e web app IA", t_webapps: "Web app", t_webapps_sub: "Si apre nel browser della TV · Indietro torna", t_pair_pc: "Associa PC Omarchy Linux", t_pair_pc_sub: "Inserisci l'IP di rete del PC Omarchy", t_companion_keys: "Blu: chat · tieni premuto Blu: voce", arrange_sub: "OK sposta un riquadro in su · l'ordine resta", arrange_reset: "Ripristina ordine",
+      t_themes_sub: "Scegli un tema", t_wp_dim: "Oscuramento sfondo", sys_night_dim: "Attenuazione notturna (22:00-07:00)", t_walker_sub: "Filtra e apri le app installate", t_walker_ph: "cerca app…", t_hub_forget: "Dimenticare l'hub?", t_hub_forget_sub: "Rimuovere da questa TV le credenziali Hue / Home Assistant salvate?", t_lights: "Ambilight e luci", t_lights_sub: "Sincronizza le luci Hue o Home Assistant con il tema e Cinemarchy", t_pulse_panels: "Pannelli Pulse", t_pulse_panels_sub: "Quali pannelli laterali Pulse compaiono nel salvaschermo", t_grok_ai: "Grok Bot e AI", t_grok_ai_sub: "TUI di Grok Bot, companion, agenti del PC e web app IA", t_webapps: "Web app", t_webapps_sub: "Si apre nel browser della TV · Indietro torna", t_pair_pc: "Associa PC Omarchy Linux", t_pair_pc_sub: "Inserisci l'IP di rete del PC Omarchy", t_companion_keys: "Blu: chat · tieni premuto Blu: voce", arrange_sub: "OK sposta un riquadro in su · l'ordine resta", arrange_reset: "Ripristina ordine",
       chat_clear: "Cancella questa chat", agent_pc: "Grok Bot sul mio PC (omarchy-link)", agent_web: "Grok su grok.com (browser della TV)", chat_ph: "Chiedi qualsiasi cosa, o di' “apri Netflix”…",
       chat_ask: "Chiedi a", chat_thinking: "sta pensando…", chat_type: "Scrivi una domanda qui sopra, o usa 🎤", chat_speak: "Parla", chat_novoice: "Voce: non disponibile su questa TV · solo tastiera", chat_agent: "Agente", t_companion_open: "Apri le impostazioni del companion Grok Bot", chat_play_cine: "Riproduci in Cinemarchy", chat_play_yt: "Riproduci su YouTube", chat_play_video: "Riproduci il video nel browser della TV", chat_open_link: "Apri il link nel browser della TV",
       t_companion_chat: "Chatta con il companion Grok Bot", t_companion_hide: "Nascondi il companion (Blu lo riporta)", w_racing_bar: "conto alla rovescia corse nella barra", w_devmode_extend: "modalità sviluppatore · ho appena premuto EXTEND", t_companion_title: "Companion Grok Bot",
@@ -175,6 +176,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       app_hidden: "Nascosta. Mostrala di nuovo in Tutte le impostazioni › App nascoste", hidden_apps: "App nascoste", hidden_none: "Nessuna app nascosta",
       hidden_sub: "OK mostra di nuovo l'app", hidden_show: "mostra", hidden_show_all: "Mostra tutte le app nascoste", hidden_all_shown: "Tutte le app sono di nuovo visibili", random_theme: "Tema casuale", agent_asks: "chiede", wg_open: "Apri", wg_rotate: "Ruota le pagine dei widget", wg_ha: "Configura Home Assistant in Ambilight e luci", shift_title: "Turno di notte", skills_title: "Skill", teletext_title: "Televideo AI", guide_title: "Guida TV degli agenti", agent_hint: "OK risponde · ◀ ▶ scegli · BACK dopo", pulse_notice: "Nuovo salvaschermo: Omarchy Pulse. Impostazioni › Salvaschermo per cambiarlo o tornare a prima.", ss_pulse_scene: "Scena di Pulse", ss_restore_previous: "Salvaschermo precedente", random_scope: "Casuale tra", random_intros: "intro animate", random_all: "tutti i temi", random_wallpaper: "Sfondo / intro casuale", sys_plugins: "Plugin (SpaceX TV · Grok Bot)", reset_order: "Ripristina ordine app", order_reset: "Ordine app ripristinato",
       wx_title: "Meteo", wx_auto: "Automatica (da IP)", wx_auto_fail: "Posizione non trovata, resta la città attuale", wx_search: "Cerca città…", wx_unit: "Unità temperatura",
+      next_bg: "Sfondo successivo", wp_always_anim: "Sfondo sempre animato", wp_light_1080: "Sfondi leggeri (1080p)", show_tv_tile: "Mostra riquadro TV nel dock", tv_tile_opens: "Il riquadro TV apre",
       root_boot: "Apri all'avvio della TV", root_home: "Il tasto Home apre OmarchyTV", root_needed: "solo TV con root",
       root_keep: "Tieni caricata in background", root_keep_na: "non su questa TV",
       root_missing: "Serve una TV con root e Homebrew Channel (senza root: vedi homewatch/ nel repo)", root_failed: "Impossibile cambiarlo: ",
@@ -299,7 +301,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       ws4_desc: "Koppeln Sie den PC über LAN HTTP (http://<pc-ip>:8765/v1/status), um Status, KI-Guthaben und Deploys anzuzeigen.",
       sys_webos: "webOS TV-Einstellungen", sys_vidaa: "VIDAA TV-Einstellungen", sys_themes: "Themen", sys_trans: "Transparenz", sys_widgets: "Startseiten-Widgets",
       sys_arrange: "Panels anordnen", sys_saver: "Bildschirmschoner", sys_text_size: "Textgröße", ts_small: "Klein", ts_normal: "Normal", ts_large: "Groß", ts_xlarge: "Sehr groß", sys_saver_idle: "Bildschirmschoner starten nach",
-      t_themes_sub: "Thema wählen", t_wp_dim: "Hintergrund abdunkeln", t_walker_sub: "Installierte Apps filtern und starten", t_walker_ph: "Apps suchen…", t_hub_forget: "Hub vergessen?", t_hub_forget_sub: "Gespeicherte Hue- / Home-Assistant-Zugangsdaten von diesem TV entfernen?", t_lights: "Ambilight & Licht", t_lights_sub: "Hue- oder Home-Assistant-Licht mit Thema und Cinemarchy synchronisieren", t_pulse_panels: "Pulse-Panels", t_pulse_panels_sub: "Welche Pulse-Seitenpanels der Bildschirmschoner zeigt", t_grok_ai: "Grok Bot & KI", t_grok_ai_sub: "Grok-Bot-TUI, Begleiter, PC-Agenten und KI-Web-Apps", t_webapps: "Web-Apps", t_webapps_sub: "Öffnet im TV-Browser · Zurück kehrt zurück", t_pair_pc: "Omarchy-Linux-PC koppeln", t_pair_pc_sub: "LAN-IP deines Omarchy-PCs eingeben", t_companion_keys: "Blau: Chat · Blau halten: Sprache", arrange_sub: "OK schiebt ein Panel nach oben · die Reihenfolge bleibt", arrange_reset: "Reihenfolge zurücksetzen",
+      t_themes_sub: "Thema wählen", t_wp_dim: "Hintergrund abdunkeln", sys_night_dim: "Nachtabdunkelung (22:00-07:00)", t_walker_sub: "Installierte Apps filtern und starten", t_walker_ph: "Apps suchen…", t_hub_forget: "Hub vergessen?", t_hub_forget_sub: "Gespeicherte Hue- / Home-Assistant-Zugangsdaten von diesem TV entfernen?", t_lights: "Ambilight & Licht", t_lights_sub: "Hue- oder Home-Assistant-Licht mit Thema und Cinemarchy synchronisieren", t_pulse_panels: "Pulse-Panels", t_pulse_panels_sub: "Welche Pulse-Seitenpanels der Bildschirmschoner zeigt", t_grok_ai: "Grok Bot & KI", t_grok_ai_sub: "Grok-Bot-TUI, Begleiter, PC-Agenten und KI-Web-Apps", t_webapps: "Web-Apps", t_webapps_sub: "Öffnet im TV-Browser · Zurück kehrt zurück", t_pair_pc: "Omarchy-Linux-PC koppeln", t_pair_pc_sub: "LAN-IP deines Omarchy-PCs eingeben", t_companion_keys: "Blau: Chat · Blau halten: Sprache", arrange_sub: "OK schiebt ein Panel nach oben · die Reihenfolge bleibt", arrange_reset: "Reihenfolge zurücksetzen",
       chat_clear: "Diesen Chat löschen", agent_pc: "Grok Bot auf meinem PC (omarchy-link)", agent_web: "Grok auf grok.com (TV-Browser)", chat_ph: "Frag etwas oder sag „öffne Netflix“…",
       chat_ask: "Frag", chat_thinking: "denkt nach…", chat_type: "Oben eine Frage tippen oder 🎤 nutzen", chat_speak: "Sprechen", chat_novoice: "Sprache: auf diesem TV nicht verfügbar · nur Tastatur", chat_agent: "Agent", t_companion_open: "Grok-Bot-Begleiter-Einstellungen öffnen", chat_play_cine: "In Cinemarchy abspielen", chat_play_yt: "Auf YouTube abspielen", chat_play_video: "Video im TV-Browser abspielen", chat_open_link: "Link im TV-Browser öffnen",
       t_companion_chat: "Mit dem Grok-Bot-Begleiter chatten", t_companion_hide: "Begleiter ausblenden (Blau holt ihn zurück)", w_racing_bar: "Rennen-Countdown in der Leiste", w_devmode_extend: "Entwicklermodus · gerade EXTEND gedrückt", t_companion_title: "Grok-Bot-Begleiter",
@@ -311,6 +313,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       app_hidden: "Ausgeblendet. Wieder einblenden unter Alle Einstellungen › Ausgeblendete Apps", hidden_apps: "Ausgeblendete Apps", hidden_none: "Keine ausgeblendeten Apps",
       hidden_sub: "OK blendet die App wieder ein", hidden_show: "einblenden", hidden_show_all: "Alle ausgeblendeten Apps einblenden", hidden_all_shown: "Alle Apps wieder sichtbar", random_theme: "Zufälliges Thema", agent_asks: "fragt", wg_open: "Öffnen", wg_rotate: "Widget-Seiten wechseln", wg_ha: "Home Assistant unter Ambilight & Licht einrichten", shift_title: "Nachtschicht", skills_title: "Skills", teletext_title: "Videotext AI", guide_title: "Programmführer der Agenten", agent_hint: "OK antwortet · ◀ ▶ wählen · BACK später", pulse_notice: "Neuer Bildschirmschoner: Omarchy Pulse. Einstellungen › Bildschirmschoner zum Ändern oder Zurückgehen.", ss_pulse_scene: "Pulse-Szene", ss_restore_previous: "Vorheriger Bildschirmschoner", random_scope: "Zufällig aus", random_intros: "animierten Intros", random_all: "allen Themes", random_wallpaper: "Zufälliges Hintergrundbild / Intro", sys_plugins: "Plugins (SpaceX TV · Grok Bot)", reset_order: "App-Reihenfolge zurücksetzen", order_reset: "App-Reihenfolge zurückgesetzt",
       wx_title: "Wetter", wx_auto: "Automatisch (über IP)", wx_auto_fail: "Standort nicht gefunden, die aktuelle Stadt bleibt", wx_search: "Stadt suchen…", wx_unit: "Temperatureinheit",
+      next_bg: "Nächster Hintergrund", wp_always_anim: "Animierter Hintergrund", wp_light_1080: "Leichte Hintergründe (1080p)", show_tv_tile: "TV-Kachel im Dock anzeigen", tv_tile_opens: "TV-Kachel öffnet",
       root_boot: "Beim Einschalten öffnen", root_home: "Home-Taste öffnet OmarchyTV", root_needed: "nur gerootete TVs",
       root_keep: "Im Hintergrund geladen lassen", root_keep_na: "nicht auf diesem TV",
       root_missing: "Benötigt einen gerooteten TV mit Homebrew Channel (ohne Root: siehe homewatch/ im Repo)", root_failed: "Konnte nicht geändert werden: ",
@@ -445,12 +448,15 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     lang: "",
     opacity: 0.75,
     wallpaperDim: 0,
+    nightDim: false,       // opt-in night dim (22:00-07:00), mirrors Android LauncherConfig.nightDim
+    nightDimFrom: "22:00",
+    nightDimTo: "07:00",
     wallpaperIdx: 0,
     wallpaper: "omarchy",   // 2.21 default Home: the theme's own wallpaper, Last Horizon (Eyes Wide) looping; fractals stay selectable
     radiomarchyAnimated: "auto",  // auto / on / off — same key as Radiomarchy prefs
     proceduralBg: false,
     tempUnit: "C",
-    weatherCity: "Alessandria",
+    weatherCity: "",
     weatherLat: 44.913,
     weatherLon: 8.615,
     logoAnim: true,
@@ -498,14 +504,37 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     racingTz: "",         // empty = the TV's own time zone
     devModeUntil: 0,   // 2.15 (#131): when the Developer Mode session runs out, as last confirmed (epoch ms)
     tvApps: true,         // LG webOS: read the apps installed on the TV over SSAP (tvapps.js), DEFAULT_APPS stay the fallback
+    offlineMode: false,   // LAN-only mode (opt-in): blocks external internet calls, keeps LAN/localhost working
     hiddenApps: [],
     appOrder: []   // app ids in the user's order; apps not listed keep their DEFAULT_APPS position after them
   };
 
-  var cfg = Object.assign({}, DEFAULT_CFG);
+  // Optional platform/fork defaults loaded before app.js (see hooks.js); saved localStorage always wins.
+  var baseCfg = Object.assign({}, DEFAULT_CFG, { widgets: Object.assign({}, DEFAULT_CFG.widgets) });
+  if (window.OMARCHY_DEFAULTS && typeof window.OMARCHY_DEFAULTS === "object" && !Array.isArray(window.OMARCHY_DEFAULTS)) {
+    var extDef = window.OMARCHY_DEFAULTS;
+    Object.keys(extDef).forEach(function (k) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
+      if (k === "widgets" && extDef.widgets && typeof extDef.widgets === "object" && !Array.isArray(extDef.widgets)) {
+        baseCfg.widgets = Object.assign({}, baseCfg.widgets, extDef.widgets);
+      } else if (extDef[k] !== undefined) {
+        baseCfg[k] = extDef[k];
+      }
+    });
+  }
+
+  var cfg = Object.assign({}, baseCfg, { widgets: Object.assign({}, baseCfg.widgets) });
   try {
     var saved = localStorage.getItem("omarchytv_cfg_2110");
-    if (saved) cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(saved));
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        cfg = Object.assign({}, baseCfg, parsed);
+        if (parsed.widgets && typeof parsed.widgets === "object" && !Array.isArray(parsed.widgets)) {
+          cfg.widgets = Object.assign({}, baseCfg.widgets, parsed.widgets);
+        }
+      }
+    }
   } catch (e) {}
   try {
     var radioPrefs = JSON.parse(localStorage.getItem("omarchytv.radio.v1") || "null");
@@ -640,9 +669,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         p = tizenIconPath(p);
         if (p && icons.indexOf(p) < 0) icons.push(p);
       });
+      var safeCss = function (v) { return typeof v === "string" && v && !/["'<>\\;{}]/.test(v) && !/(?:url|expression|import)\s*\(/i.test(v) ? v : undefined; };
       out.push({ id: a.id, name: a.name.replace(/[<>&"]/g, ""), appId: typeof a.appId === "string" && a.appId ? a.appId : a.tizenId,
-        tizenId: a.tizenId, brand: brand, bg: look.bg, fg: look.fg, sub: look.sub, iconPaths: icons.length ? icons : undefined });
+        tizenId: a.tizenId, brand: brand, bg: safeCss(a.bg) || look.bg, fg: safeCss(a.fg) || look.fg,
+        sub: typeof a.sub === "string" ? escHtml(a.sub) : look.sub, iconPaths: icons.length ? icons : undefined });
     }
+    // The TV tile is not an installed app: keep it first, so "Show TV tile on dock" and "TV tile opens" work on
+    // Samsung too. It switches inputs through the adapter (launchApp), never through application.launch.
+    if (out.length && !seen.tv) out.unshift({ id: "tv", name: "TV", brand: "tv", tizenInput: true });
     return out.length ? out : null;
   }
   function setTizenApps(list) { applyAppList(tizenAppList(list)); }
@@ -717,9 +751,11 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     }
     return out.length || list.length === 0 ? out : null;
   }
+  var tizenInputsKnown = false;   // the adapter has reported the TV's real source catalogue at least once
   function setTizenInputs(list) {
     var inputs = tizenInputList(list);
     if (!inputs) return;
+    tizenInputsKnown = true;
     var cur = TV_INPUTS[state.ws2Idx], ids = inputs.map(function (p) { return p.id; });
     TV_INPUTS = inputs;
     state.ws2Idx = cur && ids.indexOf(cur.id) >= 0 ? ids.indexOf(cur.id) : Math.max(0, Math.min(state.ws2Idx, inputs.length - 1));
@@ -728,6 +764,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
   if (window.OMARCHY_PLATFORM === "tizen") {
     TV_INPUTS = tizenInputList(window.OMARCHY_TIZEN_INPUTS) || [{ id: "tv", name: "TV", sub: "TV", tizenInput: true }];
+    tizenInputsKnown = !!tizenInputList(window.OMARCHY_TIZEN_INPUTS);
     window.addEventListener("omarchy-tizen-inputs", function (e) { setTizenInputs(e && e.detail); });
   }
   // Hisense VIDAA: replace the LG appIds (com.webos.app.hdmi1 …) with VIDAA-compatible IDs.
@@ -760,7 +797,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     moveSnapshot: null, // cfg.appOrder before the move, restored on Back
     okTimer: null,      // pending long-press timer for OK on an app tile
     okHeld: false,      // OK is still held after a long press: ignore its repeats and key-up
-    weather: { tempC: 9, minC: 6, maxC: 16, code: 0, city: cfg.weatherCity || "Alessandria" },
+    weather: { tempC: null, minC: null, maxC: null, code: null, city: cfg.weatherCity || "", loaded: false },
     pcStatus: null,
     root: null    // rooted-TV helper: null = not checked yet, false = no Homebrew Channel, else { boot, home }
   };
@@ -861,10 +898,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       wl.style.backgroundImage = "url('" + wpFile(activeWp) + "')";
     }
     if (wv) {
-      var LIGHT_NEXT_TO_INTRO = ["wallpapers/jade-horse/02-carved-jade-horse.webp", "wallpapers/retro-82/10-the-forgotten-boat.webp", "wallpapers/catppuccin-latte/03-color-fade.webp", "wallpapers/catppuccin/05-totoro.webp", "wallpapers/ethereal/04-cosmic.webp", "wallpapers/hackerman/04-synth-scape.webp", "wallpapers/lumon/04-united-in-severance.webp", "wallpapers/lupine/07-cherry-blossom-bokeh.webp", "wallpapers/nord/05-city-view.webp", "wallpapers/ristretto/06-launch.webp", "wallpapers/vantablack/06-dot-hands.webp", "wallpapers/white/05-white.webp", "wallpapers/tokyo-night/01-liftoff-sunset.webp"];
+      var LIGHT_NEXT_TO_INTRO = ["wallpapers/jade-horse/02-carved-jade-horse.webp", "wallpapers/retro-82/10-the-forgotten-boat.webp", "wallpapers/catppuccin-latte/03-color-fade.webp", "wallpapers/catppuccin/05-totoro.webp", "wallpapers/ethereal/04-cosmic.webp", "wallpapers/hackerman/04-synth-scape.webp", "wallpapers/lumon/04-united-in-severance.webp", "wallpapers/lupine/07-cherry-blossom-bokeh.webp", "wallpapers/nord/05-city-view.webp", "wallpapers/ristretto/06-launch.webp", "wallpapers/vantablack/06-dot-hands.webp", "wallpapers/white/05-white.webp"];
       var intro = cfg.wallpaperIntro && activeWp && DATA.wallpaperIntros && DATA.wallpaperIntros[activeWp];
       // v2.21 a weak TV (2.5 GB or less, a Mali-T8xx-class GPU) plays the 540p / 15 fps copy where there is one
       var FXw = window.OmarchyFractals, weakWp = !!(FXw && FXw.preferPlainHere && FXw.preferPlainHere(0));
+      // v2.26.1: on-demand remote intro for clips not redistributed in the bundle (respects offline mode and weak TVs)
+      if (!intro && cfg.wallpaperIntro && !weakWp && !cfg.offline && activeWp && DATA.wallpaperIntrosRemote && DATA.wallpaperIntrosRemote[activeWp]) {
+        intro = DATA.wallpaperIntrosRemote[activeWp];
+      }
       if (intro && weakWp) {   // the 540p / 15 fps copy where there is one (Eyes Wide), else the still
         intro = (DATA.wallpaperIntrosLight && DATA.wallpaperIntrosLight[activeWp]) || null;
         // Jade Horse "Carved Jade Horse": its 540p / 15 fps copy sits next to the full intro.
@@ -890,7 +931,16 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     wallpaperLoopTick();
     var dim = document.getElementById("wallpaper-dim");
     dim.style.background = "rgba(0,0,0," + (cfg.wallpaperDim || 0) + ")";
+    applyNightDim();
     pushLightsTheme(t, false);
+  }
+
+  function applyNightDim(now) {
+    var el = document.getElementById("night-dim");
+    if (!el) return;
+    var H = window.OmarchyHooks;
+    var on = !!(H && H.nightDimActive && H.nightDimActive(!!cfg.nightDim, cfg.nightDimFrom, cfg.nightDimTo, now !== undefined ? now : new Date()));
+    el.className = on ? "active" : "";
   }
 
   // Every bundled background, in theme order (DATA.wallpapers: theme -> list of paths).
@@ -941,6 +991,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       ? months[d.getMonth()] + d.getDate() + "日 " + days[d.getDay()]
       : days[d.getDay()] + " " + d.getDate() + " " + months[d.getMonth()];
     document.getElementById("bar-clock").textContent = date + "  " + clockText(d);
+    applyNightDim(d);
   }
 
   // 12 or 24 hour time for the bar and the screensaver clock (cfg.clockFormat, "auto" follows the language).
@@ -1041,6 +1092,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
 
   function fmtTemp(c) {
+    if (typeof c !== "number" || !isFinite(c)) return "—";
     if (cfg.tempUnit === "F") {
       return Math.round(c * 9 / 5 + 32) + "°F";
     }
@@ -1104,10 +1156,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
     var wx = state.weather;
     var wmoMap = tr("wmo") || {};
-    var cond = wmoMap[wx.code] || "clear";
-    document.getElementById("wx-temp").textContent = fmtTemp(wx.tempC);
-    document.getElementById("wx-line1").textContent = (wx.city || cfg.weatherCity) + " · " + cond;
-    document.getElementById("wx-line2").textContent = tr("wx_min") + fmtTemp(wx.minC) + " · " + tr("wx_max") + fmtTemp(wx.maxC);
+    var hasWx = typeof wx.tempC === "number" && isFinite(wx.tempC);
+    var cond = hasWx ? (wmoMap[wx.code] || "clear") : (cfg.offlineMode ? "offline" : "—");
+    var wxCity = wx.city || cfg.weatherCity || "";
+    document.getElementById("wx-temp").textContent = hasWx ? fmtTemp(wx.tempC) : "—";
+    document.getElementById("wx-line1").textContent = wxCity ? (wxCity + " · " + cond) : cond;
+    document.getElementById("wx-line2").textContent = hasWx
+      ? (tr("wx_min") + fmtTemp(wx.minC) + " · " + tr("wx_max") + fmtTemp(wx.maxC))
+      : (tr("wx_min") + "— · " + tr("wx_max") + "—");
 
     var pcBody = document.getElementById("pc-body");
     var aiBody = document.getElementById("ai-body");
@@ -1132,14 +1188,143 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     updateRacing();
   }
 
+  // Network policy & input validation (strict ES5): offline-mode egress gate, fetch timeout,
+  // LAN/host checks for Hue and Home Assistant, and PC name sanitization.
+  function parseIpv4(host) {
+    var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+    if (!m) return null;
+    var a = +m[1], b = +m[2], c = +m[3], d = +m[4];
+    if (a > 255 || b > 255 || c > 255 || d > 255) return null;
+    return [a, b, c, d];
+  }
+  function isPrivateIpv4(oct) {
+    if (!oct) return false;
+    var a = oct[0], b = oct[1];
+    return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+  }
+  function isValidHostname(host) {
+    if (!host || host.length > 253 || host.indexOf("..") >= 0) return false;
+    return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/.test(host);
+  }
+  function parseAuthority(auth) {
+    if (!auth || auth.indexOf("@") >= 0 || /\s/.test(auth)) return null;
+    var host = auth, port = "";
+    if (auth.charAt(0) === "[") {
+      var close = auth.indexOf("]");
+      if (close < 0) return null;
+      host = auth.slice(1, close);
+      var rest = auth.slice(close + 1);
+      if (rest) {
+        if (!/^:\d{1,5}$/.test(rest)) return null;
+        port = rest.slice(1);
+      }
+      if (!/^[0-9a-fA-F:]+$/.test(host) || host.indexOf(":") < 0) return null;
+      if (port && (+port < 1 || +port > 65535)) return null;
+      return { host: host.toLowerCase(), ipv6: true, port: port };
+    }
+    var col = auth.lastIndexOf(":");
+    if (col >= 0) {
+      port = auth.slice(col + 1);
+      host = auth.slice(0, col);
+      if (!/^\d{1,5}$/.test(port) || +port < 1 || +port > 65535) return null;
+    }
+    if (!host) return null;
+    return { host: host.toLowerCase(), ipv6: false, port: port };
+  }
+  function isLocalHost(info) {
+    if (!info) return false;
+    var h = info.host;
+    if (info.ipv6) return h === "::1" || h.indexOf("fe80:") === 0 || h.indexOf("fc") === 0 || h.indexOf("fd") === 0;
+    if (h === "localhost") return true;
+    var oct = parseIpv4(h);
+    if (oct) return isPrivateIpv4(oct);
+    if (/^\d+(?:\.\d+)*$/.test(h)) return false;   // malformed numeric IP
+    if (!isValidHostname(h)) return false;
+    if (h.indexOf(".") < 0) return true;            // single-label LAN hostname
+    return /\.(local|lan|home\.arpa)$/.test(h);
+  }
+  /** True for relative/file URLs and http(s)/ws(s) URLs targeting localhost or RFC1918/link-local/tailnet/mDNS LAN hosts. */
+  function isLocalUrl(url) {
+    var u = String(url || "").trim();
+    if (!u || /\s/.test(u)) return false;
+    if (u.indexOf("//") === 0) return false;
+    var sm = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(u);
+    if (!sm) return true;                           // relative asset path
+    var scheme = sm[1].toLowerCase();
+    if (scheme === "file") return true;
+    if (scheme !== "http" && scheme !== "https" && scheme !== "ws" && scheme !== "wss") return false;
+    var m = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^\/?#]+)/.exec(u);
+    if (!m) return false;
+    return isLocalHost(parseAuthority(m[1]));
+  }
+  /** Validates Home Assistant URL: http(s):// with valid host/port; cleartext http:// restricted to local/LAN hosts. */
+  function validHaUrl(u) {
+    var s = String(u || "").trim();
+    if (!s || s.length > 256 || /\s/.test(s)) return false;
+    var m = /^(https?):\/\/([^\/?#]+)(\/[^?#]*)?$/.exec(s);
+    if (!m) return false;
+    var scheme = m[1].toLowerCase(), info = parseAuthority(m[2]);
+    if (!info) return false;
+    if (info.ipv6) return scheme === "https" || isLocalHost(info);
+    var oct = parseIpv4(info.host);
+    if (/^\d+(?:\.\d+)*$/.test(info.host) && !oct) return false;
+    if (!oct && !isValidHostname(info.host)) return false;
+    if (scheme === "http" && !isLocalHost(info)) return false;
+    return true;
+  }
+  /** Validates Philips Hue Bridge IP or local LAN hostname (optional :port), no scheme or path. */
+  function validHueIp(ip) {
+    var s = String(ip || "").trim();
+    if (!s || s.length > 128 || /\s/.test(s) || s.indexOf("/") >= 0 || s.indexOf("?") >= 0 || s.indexOf("#") >= 0) return false;
+    var info = parseAuthority(s);
+    return !!(info && !info.ipv6 && isLocalHost(info));
+  }
+  function sanitizePcName(name) {
+    return String(name == null ? "" : name).replace(/[\u0000-\u001f\u007f<>'"&]/g, "").trim().slice(0, 48);
+  }
+  /** Safe fetch wrapper: enforces cfg.offlineMode (blocks external URLs, allows LAN/localhost) and applies a timeout. */
+  function fetchSafe(url, opts, timeoutMs) {
+    if (cfg.offlineMode && !isLocalUrl(url)) return Promise.reject(new Error("offline_mode"));
+    if (typeof fetch !== "function") return Promise.reject(new Error("no_fetch"));
+    var ms = typeof timeoutMs === "number" && timeoutMs > 0 ? timeoutMs : ((opts && opts.timeoutMs) || 12000);
+    var reqOpts = opts ? Object.assign({}, opts) : {};
+    delete reqOpts.timeoutMs;
+    var ctrl = null;
+    if (!reqOpts.signal && typeof AbortController === "function") {
+      try { ctrl = new AbortController(); reqOpts.signal = ctrl.signal; } catch (e) { ctrl = null; }
+    }
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        reject(new Error("timeout"));
+      }, ms);
+      function done(fn, val) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fn(val);
+      }
+      try {
+        fetch(url, reqOpts).then(function (r) { done(resolve, r); }, function (e) { done(reject, e); });
+      } catch (e) {
+        done(reject, e);
+      }
+    });
+  }
+
   // Remember a PC that answered, so pairing again is one OK press instead of typing with the remote.
   // Only addresses that answered get in, so a typo never lands in the list.
   function rememberPc(host, name) {
-    host = String(host || "").replace(/\/+$/, "");
-    if (!host) return;
+    host = String(host || "").replace(/\/+$/, "").trim();
+    if (!host || !/^(https?:\/\/)?[A-Za-z0-9._:\[\]-]+(:\d{1,5})?$/.test(host)) return;
+    name = sanitizePcName(name);
     var list = cfg.pcRecent || [];
-    if (list[0] && list[0].host === host && list[0].name === (name || "")) return;   // polled every few seconds: save only on change
-    cfg.pcRecent = [{ host: host, name: name || "" }].concat(list.filter(function (p) { return p && p.host !== host; })).slice(0, 3);
+    if (list[0] && list[0].host === host && list[0].name === name) return;   // polled every few seconds: save only on change
+    cfg.pcRecent = [{ host: host, name: name }].concat(list.filter(function (p) { return p && p.host !== host; })).slice(0, 3);
     saveCfg();
   }
 
@@ -1156,7 +1341,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     }
     var base = cfg.pcHost.indexOf("http") === 0 ? cfg.pcHost : ("http://" + cfg.pcHost + (cfg.pcHost.indexOf(":") > 0 ? "" : ":8765"));
     var url = base.replace(/\/+$/, "") + "/v1/status";
-    return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+    return fetchSafe(url, null, 8000).then(function (r) { return r.json(); }).then(function (j) {
       state.pcStatus = j;
       liftoffState(j && j.liftoff);
       if (j) rememberPc(cfg.pcHost, j.host);
@@ -1174,9 +1359,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
 
   function fetchWeather() {
+    if (!cfg.widgets.weather || cfg.offlineMode) return Promise.resolve(null);
+    if (typeof cfg.weatherLat !== "number" || typeof cfg.weatherLon !== "number" || !isFinite(cfg.weatherLat) || !isFinite(cfg.weatherLon)) return Promise.resolve(null);
     var url = "https://api.open-meteo.com/v1/forecast?latitude=" + cfg.weatherLat + "&longitude=" + cfg.weatherLon + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
-    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
-      if (j && j.current) {
+    return fetchSafe(url, null, 10000).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (j && j.current && typeof j.current.temperature_2m === "number") {
         state.weather.tempC = j.current.temperature_2m;
         state.weather.code = j.current.weather_code || 0;
         if (j.daily && j.daily.temperature_2m_min) {
@@ -1184,15 +1374,23 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
           state.weather.maxC = j.daily.temperature_2m_max[0];
         }
         state.weather.city = cfg.weatherCity;
+        state.weather.loaded = true;
         renderWidgets();
+        return state.weather;
       }
-    }).catch(function () {});
+      return null;
+    }).catch(function () {
+      renderWidgets();
+      return null;
+    });
   }
 
-  // DEFAULT_APPS sorted by cfg.appOrder; ids missing from the order keep their default position after it.
+  // DEFAULT_APPS sorted by cfg.appOrder; the TV tile always stays first, and ids missing from the order follow.
   function orderedApps() {
     var order = cfg.appOrder || [];
     return DEFAULT_APPS.slice().sort(function (a, b) {
+      if (a.id === "tv" && b.id !== "tv") return -1;
+      if (b.id === "tv" && a.id !== "tv") return 1;
       var ia = order.indexOf(a.id), ib = order.indexOf(b.id);
       if (ia < 0) ia = order.length + DEFAULT_APPS.indexOf(a);
       if (ib < 0) ib = order.length + DEFAULT_APPS.indexOf(b);
@@ -1221,7 +1419,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     return (d && app.iconPaths.indexOf(d) < 0 ? [d] : []).concat(app.iconPaths);
   }
   function tileIcon(app) { return iconCandidates(app).filter(function (p) { return !brokenIcons[p]; })[0]; }
-  function appTileClass(app) { return "app-tile" + (app.iconPaths && !tileIcon(app) ? " icon-failed" : ""); }
+  function appTileClass(app) {
+    var b = app && typeof app.brand === "string" ? app.brand.replace(/[^a-zA-Z0-9_-]/g, "") : "";
+    return "app-tile" + (b ? " brand-" + b : "") + (app.iconPaths && !tileIcon(app) ? " icon-failed" : "");
+  }
   function storeIconData(key, img) {   // a small PNG copy of a loaded icon, by app id; false if the TV refuses the pixels
     try {
       var c = document.createElement("canvas"), w = Math.min(160, img.naturalWidth || 0), h = Math.round(w * (img.naturalHeight || 1) / (img.naturalWidth || 1));
@@ -1303,13 +1504,15 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
   function renderDock() {
     var apps = visibleApps();
+    var rawCap = window.OMARCHY_DEFAULTS && Number(window.OMARCHY_DEFAULTS.dockVisibleCount);
+    var dockCap = (rawCap >= 4 && rawCap <= 10) ? Math.floor(rawCap) : 6;
     if (state.dockIdx >= apps.length) state.dockIdx = Math.max(0, apps.length - 1);
     if (state.dockIdx < state.dockScroll) state.dockScroll = state.dockIdx;
-    if (state.dockIdx >= state.dockScroll + 6) state.dockScroll = state.dockIdx - 5;
+    if (state.dockIdx >= state.dockScroll + dockCap) state.dockScroll = state.dockIdx - (dockCap - 1);
 
     var strip = document.getElementById("dock-strip");
     strip.innerHTML = "";
-    var slice = apps.slice(state.dockScroll, state.dockScroll + 6);
+    var slice = apps.slice(state.dockScroll, state.dockScroll + dockCap);
     slice.forEach(function (app, i) {
       var realIdx = state.dockScroll + i;
       var d = document.createElement("div");
@@ -1328,7 +1531,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
     var cur = apps[state.dockIdx] || apps[0] || { name: "OmarchyTV", id: "tv" };
     document.getElementById("dock-app-name").textContent = cur.name;
-    document.getElementById("dock-hint").textContent = cur.id === "tv" ? tr("hint_tv") : tr("hint_app");
+    document.getElementById("dock-hint").textContent = window.OMARCHY_DOCK_HINT || (cur.id === "tv" ? tr("hint_tv") : tr("hint_app"));
     var banner = document.getElementById("arrange-banner");
     banner.textContent = tr("move_hint");
     banner.style.display = state.movingId ? "block" : "none";
@@ -1353,6 +1556,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
       var idx = parseInt(b.getAttribute("data-bar-idx"), 10);
+      if (!barIdxVisible(idx)) { b.style.display = "none"; continue; }
       var wsAttr = b.getAttribute("data-ws");
       var cls = b.classList.contains("bar-icon-btn") ? "bar-icon-btn" : ("bar-btn" + (idx === 0 ? " logo-btn" : " ws-btn"));
       if (wsAttr !== null && parseInt(wsAttr, 10) === state.ws) cls += " ws-active";
@@ -1430,7 +1634,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       rows.forEach(function (r, i) {
         var row = document.createElement("div");
         row.className = "sys-row" + (state.zone === "ws5" && state.ws5Idx === i ? " focused" : "");
-        row.innerHTML = '<span class="sys-lbl">' + r.label + '</span><span class="sys-val">' + r.val + '</span>';
+        row.innerHTML = '<span class="sys-lbl">' + escHtml(r.label) + '</span><span class="sys-val">' + escHtml(r.val) + '</span>';
         row.onclick = function () { state.zone = "ws5"; state.ws5Idx = i; renderAll(); r.act(); };
         list5.appendChild(row);
       });
@@ -1445,7 +1649,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       { label: "🎬 Cinemarchy (Media, Streaming, Live TV & Snippets)", val: "C ›", act: function () { openCinemarchyModal(0); } },
       { label: "🕹 OmarchyTV Arcade", val: "›", act: openArcade },
       { label: "🧩 " + tr("sys_plugins"), val: ((cfg.pluginSpacexTv ? 1 : 0) + (cfg.pluginGrokbot ? 1 : 0)) + " enabled ›", act: openPluginsModal },
-      { label: isVidaa() ? tr("sys_vidaa") : tr("sys_webos"), val: "›", act: function () {
+      isTizen() ? null : { label: isVidaa() ? tr("sys_vidaa") : tr("sys_webos"), val: "›", act: function () {
           launchApp(isVidaa() ? { name: "VIDAA Settings", appId: "settings" } : { name: "LG Settings", appId: "com.palm.app.settings" }); } },
       { label: tr("sys_themes"), val: cfg.theme, act: openThemesModal },
       { label: tr("sys_trans"), val: transPct, act: function () {
@@ -1566,7 +1770,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       d.setAttribute("role", "option");
       d.setAttribute("aria-selected", idx === state.modalIdx ? "true" : "false");
       d.innerHTML = (it.icon ? '<span class="mi-icon" aria-hidden="true">' + menuIcon(it.icon) + '</span>' : '') +
-        '<span class="mi-label">' + it.label + '</span><span class="mi-right">' + (it.right || "") + '</span>';
+        '<span class="mi-label">' + escHtml(it.label) + '</span><span class="mi-right">' + escHtml(it.right || "") + '</span>';
       d.onclick = function () { state.modalIdx = idx; if (it.act) it.act(); };
       list.appendChild(d);
       if (idx === state.modalIdx && d.scrollIntoView) d.scrollIntoView({ block: "nearest" });
@@ -1621,7 +1825,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
 
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && !state.modalOpen) rotateRandomIfEnabled();
+    if (!document.hidden) {
+      applyNightDim();
+      if (!state.modalOpen) rotateRandomIfEnabled();
+    }
   });
 
   function openThemesModal(keepFocus) {
@@ -1838,9 +2045,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       { label: tr("wx_auto"), right: "", act: function () {
         // #5: really locate the TV from its public IP (ipapi.co, then ipwho.is), as on Android; keep the city if both fail
         closeModal();
+        if (cfg.offlineMode) { showToast("Offline mode: set city manually"); return; }
         var G = window.OmarchyGeo;
         if (!G) return;
-        G.locate(function (u) { return fetch(u).then(function (r) { return r.json(); }); }).then(function (p) {
+        G.locate(function (u) { return fetchSafe(u, null, 8000).then(function (r) { return r.json(); }); }).then(function (p) {
           if (!p) { showToast(tr("wx_auto_fail")); return; }
           cfg.weatherCity = p.city || (p.lat + ", " + p.lon); cfg.weatherLat = p.lat; cfg.weatherLon = p.lon;
           saveCfg(); fetchWeather(); renderAll();
@@ -1876,10 +2084,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       q = (q || "").trim();
       clearTimeout(timer);
       show([], q);
-      if (q.length < 2 || !G || !G.searchUrl) return;
+      if (q.length < 2 || !G || !G.searchUrl || cfg.offlineMode) return;
       var my = ++seq;
       timer = setTimeout(function () {
-        fetch(G.searchUrl(q, getLang())).then(function (r) { return r.json(); }).then(function (j) {
+        fetchSafe(G.searchUrl(q, getLang()), null, 8000).then(function (r) { return r.json(); }).then(function (j) {
           if (my === seq && state.modalOpen) show(G.parseSearch(j), q);
         }).catch(function () {});   // offline / blocked: presets stay
       }, 600);
@@ -1919,7 +2127,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
 
   function openWidgetsModal() {
-    function tog(k) { cfg.widgets[k] = !cfg.widgets[k]; saveCfg(); if (k === "racing") racingKick(); renderAll(); openWidgetsModal(); }
+    function tog(k) { cfg.widgets[k] = !cfg.widgets[k]; saveCfg(); if (k === "racing") racingKick(); if (k === "weather" && cfg.widgets.weather) fetchWeather(); renderAll(); openWidgetsModal(); }
     function racingSeriesRows() {
       var R = window.OmarchyRacing, list = R ? R.SERIES : [["f1", "F1"], ["motogp", "MotoGP"]], on = racingSeries(), rows = [], i;
       for (i = 0; i < list.length; i++) (function (id, name) {
@@ -1991,12 +2199,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       } },
       { label: "Aquarium ST3 Synth Audio", right: cfg.saverSound !== false ? "on" : "off", act: function () {
         cfg.saverSound = cfg.saverSound === false; saveCfg(); openSaverModal(true);
-      } },
+      } }
+    ]).concat(isTizen() ? [] : [
       { label: "Turn off after idle", right: cfg.offIdleMin ? cfg.offIdleMin + " min" : "never", act: function () {
         var opts = [0, 5, 15, 30, 60, 120];
         cfg.offIdleMin = opts[(opts.indexOf(cfg.offIdleMin) + 1) % opts.length];
         saveCfg(); openSaverModal(true);
-      } },
+      } }
+    ]).concat([
       { label: tr("living"), right: cfg.living ? "on" : "off", act: function () {
         cfg.living = !cfg.living; saveCfg(); openSaverModal(true);
       } },
@@ -2014,7 +2224,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       } },
       { label: "  Omastorm radar", right: cfg.livingRadar ? "on" : "off", act: function () {
         cfg.livingRadar = !cfg.livingRadar; saveCfg(); openSaverModal(true);
-      } },
+      } }
+    ]).concat(isTizen() ? [] : [
       { label: "Turn off", right: cfg.offMode === "tv" ? "TV" : "screen only", act: function () {
         cfg.offMode = cfg.offMode === "tv" ? "screen" : "tv";
         saveCfg(); openSaverModal(true);
@@ -2168,13 +2379,13 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         saveCfg(); updateClock(); openAllSettingsModal();
         state.modalIdx = at; renderModalList();   // stay on this row so OK keeps cycling
       } },
-      { label: "Next background", right: wlist.length ? ((cfg.wallpaperIdx % wlist.length) + 1) + "/" + wlist.length : "procedural", act: function () {
+      { label: tr("next_bg"), right: wlist.length ? ((cfg.wallpaperIdx % wlist.length) + 1) + "/" + wlist.length : "procedural", act: function () {
         cfg.wallpaperIdx++; cfg.wallpaper = ""; saveCfg(); applyTheme(); openAllSettingsModal();
       } },
-      { label: "Always-animated wallpaper", right: cfg.wallpaperLoop ? "on" : "off", act: function () {
+      { label: tr("wp_always_anim"), right: cfg.wallpaperLoop ? "on" : "off", act: function () {
         cfg.wallpaperLoop = !cfg.wallpaperLoop; cfg.wpLoopStutter = false; saveCfg(); applyTheme(); openAllSettingsModal();
       } },
-      { label: "Light wallpapers (1080p)", right: cfg.lightWallpapers === true ? "on" : cfg.lightWallpapers === false ? "off" : "auto", act: function () {
+      { label: tr("wp_light_1080"), right: cfg.lightWallpapers === true ? "on" : cfg.lightWallpapers === false ? "off" : "auto", act: function () {
         // 2.15 (#47): auto = on a 1080p panel only; on = always (faster start on a UHD set); off = always 4K
         cfg.lightWallpapers = cfg.lightWallpapers === undefined || cfg.lightWallpapers === null ? true : cfg.lightWallpapers === true ? false : null;
         saveCfg(); applyTheme(); openAllSettingsModal();
@@ -2184,11 +2395,14 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         cfg.wallpaperDim = d[(d.indexOf(cfg.wallpaperDim) + 1) % d.length];
         saveCfg(); applyTheme(); openAllSettingsModal();
       } },
+      { label: tr("sys_night_dim"), right: cfg.nightDim ? "on" : "off", act: function () {
+        cfg.nightDim = !cfg.nightDim; saveCfg(); applyNightDim(); openAllSettingsModal(true);
+      } },
       { label: tr("wp_title"), right: "›", act: function () { openWallpaperModal(); } },
-      { label: "Show TV tile on dock", right: cfg.tvEnabled ? "on" : "off", act: function () {
+      { label: tr("show_tv_tile"), right: cfg.tvEnabled ? "on" : "off", act: function () {
         cfg.tvEnabled = !cfg.tvEnabled; saveCfg(); renderAll(); openAllSettingsModal();
       } },
-      { label: "TV tile opens", right: (tvInputTarget() && (tvInputTarget().sub || tvInputTarget().name)) || "Live TV", act: function () {
+      { label: tr("tv_tile_opens"), right: (tvInputTarget() && (tvInputTarget().sub || tvInputTarget().name)) || "Live TV", act: function () {
         if (!TV_INPUTS.length) return;
         var cur = tvInputTarget(), idx = 0;
         for (var i = 0; i < TV_INPUTS.length; i++) if (cur && TV_INPUTS[i].id === cur.id) { idx = i; break; }
@@ -2206,8 +2420,13 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       { label: tr("reset_order"), right: "", act: function () {
         cfg.appOrder = []; saveCfg(); renderAll(); showToast(tr("order_reset"));
       } },
-      { label: "Temperature unit", right: "°" + cfg.tempUnit, act: function () {
+      { label: tr("wx_unit"), right: "°" + cfg.tempUnit, act: function () {
         cfg.tempUnit = cfg.tempUnit === "C" ? "F" : "C"; saveCfg(); renderAll(); openAllSettingsModal(true);
+      } },
+      { label: "Offline mode (LAN only)", right: cfg.offlineMode ? "on" : "off", act: function () {
+        cfg.offlineMode = !cfg.offlineMode; saveCfg();
+        if (!cfg.offlineMode && cfg.widgets.weather) fetchWeather();
+        renderAll(); openAllSettingsModal(true);
       } },
       { label: tr("boot_screen"), right: tr(cfg.bootScreen === "wake" ? "boot_mode_wake" : cfg.bootScreen === "off" ? "off" : "boot_mode_boot"), act: function () {
         var m = ["boot", "wake", "off"];
@@ -2580,30 +2799,88 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   function pushLightsNow(t, dim) {
     var rgb = hexRgb(dim ? (t.accent2 || t.accent) : t.accent);
     var pct = dim ? Math.min(12, cfg.lightsBri || 70) : (cfg.lightsBri || 70);
-    if (cfg.lightsHub === "hue" && cfg.hueIp && cfg.hueUser && cfg.hueGroup) {
-      fetch("http://" + cfg.hueIp + "/api/" + encodeURIComponent(cfg.hueUser) + "/groups/" + encodeURIComponent(cfg.hueGroup) + "/action", {
+    if (cfg.lightsHub === "hue" && validHueIp(cfg.hueIp) && cfg.hueUser && cfg.hueGroup) {
+      return fetchSafe("http://" + cfg.hueIp + "/api/" + encodeURIComponent(cfg.hueUser) + "/groups/" + encodeURIComponent(cfg.hueGroup) + "/action", {
         method: "PUT",
         body: JSON.stringify({ on: true, xy: rgbToXy(rgb[0], rgb[1], rgb[2]), bri: Math.max(1, Math.round(pct * 2.54)), transitiontime: dim ? 20 : 8 })
-      }).catch(function () {});
-    } else if (cfg.lightsHub === "ha" && cfg.haUrl && cfg.haToken && cfg.haEntity) {
-      fetch(cfg.haUrl.replace(/\/+$/, "") + "/api/services/light/turn_on", {
+      }, 8000).then(function (r) {
+        return r && r.ok ? { ok: true } : { ok: false, status: r ? r.status : 0 };
+      }, function (e) {
+        return { ok: false, status: 0, err: e };
+      });
+    } else if (cfg.lightsHub === "ha" && validHaUrl(cfg.haUrl) && cfg.haToken) {
+      var ids = haIds();
+      if (!ids.length) return Promise.resolve({ ok: false, status: 0, incomplete: true });
+      return fetchSafe(haBase() + "/api/services/light/turn_on", {
         method: "POST",
-        headers: { "Authorization": "Bearer " + cfg.haToken, "Content-Type": "application/json" },
-        body: JSON.stringify({ entity_id: cfg.haEntity.split(/[,\s]+/).filter(Boolean), rgb_color: rgb, brightness_pct: pct, transition: dim ? 2 : 1 })
-      }).catch(function () {});
+        headers: haHeaders(),
+        body: JSON.stringify({ entity_id: ids, rgb_color: rgb, brightness_pct: pct, transition: dim ? 2 : 1 })
+      }, 8000).then(function (r) {
+        return r && r.ok ? { ok: true } : { ok: false, status: r ? r.status : 0 };
+      }, function (e) {
+        return { ok: false, status: 0, err: e };
+      });
     }
+    return Promise.resolve({ ok: false, status: 0, incomplete: true });
+  }
+  function hubErrText(status, err) {
+    if (LIGHTS && LIGHTS.testHubError) return LIGHTS.testHubError(status, err);
+    return status ? ("Hub error (HTTP " + status + ")") : "Unreachable — check IP, HTTP/HTTPS, or CORS";
+  }
+  function testLightsHub() {
+    var hub = cfg.lightsHub || "off";
+    if (hub === "ha") {
+      if (!cfg.haUrl || !cfg.haToken) {
+        showToast("Setup incomplete: set Home Assistant URL and token");
+        return Promise.resolve(false);
+      }
+      showToast("Testing Home Assistant…");
+      return fetch(haBase() + "/api/", { headers: haHeaders() }).then(function (r) {
+        if (!r || !r.ok) { showToast(hubErrText(r ? r.status : 0)); return false; }
+        showToast(haIds().length ? "Home Assistant OK" : "Home Assistant OK (no light.* entities set)");
+        return true;
+      }, function (e) {
+        showToast(hubErrText(0, e));
+        return false;
+      });
+    }
+    if (hub === "hue") {
+      if (!cfg.hueIp || !cfg.hueUser) {
+        showToast("Setup incomplete: set Bridge IP and pair");
+        return Promise.resolve(false);
+      }
+      showToast("Testing Philips Hue…");
+      return fetch(hueBase() + "/config").then(function (r) {
+        if (!r || !r.ok) { showToast(hubErrText(r ? r.status : 0)); return false; }
+        return r.json().then(function (a) {
+          if (Array.isArray(a) && a[0] && a[0].error) {
+            showToast("Hue error: " + (a[0].error.description || a[0].error.type || "unauthorized"));
+            return false;
+          }
+          showToast("Philips Hue OK" + (a && a.name ? " (" + a.name + ")" : ""));
+          return true;
+        }, function () { showToast("Philips Hue OK"); return true; });
+      }, function (e) {
+        showToast(hubErrText(0, e));
+        return false;
+      });
+    }
+    return Promise.resolve(false);
   }
   // v2.14: the hub follows OmarchyTV being on screen (lights.js). Hidden page = another app or standby.
   var LIGHTS = window.OmarchyLights, lightsAway = false;
   function lightsReady() {
-    if (cfg.lightsHub === "hue") return !!(cfg.hueIp && cfg.hueUser && cfg.hueGroup);
-    if (cfg.lightsHub === "ha") return !!(cfg.haUrl && cfg.haToken && cfg.haEntity);
+    if (cfg.lightsHub === "hue") return !!(validHueIp(cfg.hueIp) && cfg.hueUser && cfg.hueGroup);
+    if (cfg.lightsHub === "ha") return !!(validHaUrl(cfg.haUrl) && cfg.haToken && haIds().length);
     return false;
   }
   function hueBase() { return "http://" + cfg.hueIp + "/api/" + encodeURIComponent(cfg.hueUser); }
   function haBase() { return cfg.haUrl.replace(/\/+$/, ""); }
   function haHeaders() { return { "Authorization": "Bearer " + cfg.haToken, "Content-Type": "application/json" }; }
-  function haIds() { return cfg.haEntity.split(/[,\s]+/).filter(function (e) { return /^light\.[a-z0-9_]+$/.test(e); }); }
+  function haIds() {
+    if (LIGHTS && LIGHTS.haLightIds) return LIGHTS.haLightIds(cfg.haEntity);
+    return String(cfg.haEntity || "").split(/[,\s]+/).filter(function (e) { return /^light\.[a-z0-9_]+$/.test(e); });
+  }
   function getSnap() { try { return localStorage.getItem("omarchy_lights_snapshot") || ""; } catch (e) { return ""; } }
   function setSnap(v) { var k = "omarchy_lights_snapshot"; try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   /** Before painting: remember how the lights were ("Restore previous" only). Resolves either way. */
@@ -2699,18 +2976,21 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     ];
     if (hub === "hue") {
       items.push({ label: "Find Hue Bridge (meethue.com)", right: cfg.hueIp || "discover ›", act: function () {
-        fetch("https://discovery.meethue.com").then(function (r) { return r.json(); }).then(function (a) {
-          if (a && a[0] && a[0].internalipaddress) { cfg.hueIp = a[0].internalipaddress; saveCfg(); showToast("Hue Bridge: " + cfg.hueIp); openLightsModal(); }
+        if (cfg.offlineMode) { showToast("Offline mode: enter Hue Bridge IP manually"); return; }
+        fetchSafe("https://discovery.meethue.com", null, 8000).then(function (r) { return r.json(); }).then(function (a) {
+          if (a && a[0] && validHueIp(a[0].internalipaddress)) { cfg.hueIp = a[0].internalipaddress; saveCfg(); showToast("Hue Bridge: " + cfg.hueIp); openLightsModal(); }
           else showToast("No Hue Bridge found on LAN");
         }).catch(function () { showToast("Discovery failed — enter IP manually"); });
       } });
       items.push({ label: "Hue Bridge IP (use input above)", right: cfg.hueIp || "—", act: function () {
         var v = (document.getElementById("modal-input").value || "").trim();
-        if (v) { cfg.hueIp = v; saveCfg(); openLightsModal(); }
+        if (!v) return;
+        if (!validHueIp(v)) { showToast("Invalid Hue Bridge IP or local hostname"); return; }
+        cfg.hueIp = v; saveCfg(); openLightsModal();
       } });
       items.push({ label: "Pair (press bridge button first)", right: cfg.hueUser ? "paired" : "pair ›", act: function () {
-        if (!cfg.hueIp) { showToast("Set Bridge IP first"); return; }
-        fetch("http://" + cfg.hueIp + "/api", { method: "POST", body: JSON.stringify({ devicetype: "omarchytv#webos" }) })
+        if (!validHueIp(cfg.hueIp)) { showToast("Set a valid local Bridge IP first"); return; }
+        fetchSafe("http://" + cfg.hueIp + "/api", { method: "POST", body: JSON.stringify({ devicetype: "omarchytv#webos" }) }, 8000)
           .then(function (r) { return r.json(); }).then(function (a) {
             if (a && a[0] && a[0].success && a[0].success.username) { cfg.hueUser = a[0].success.username; cfg.hueGroup = cfg.hueGroup || "0"; saveCfg(); showToast("Hue paired"); openLightsModal(); }
             else showToast((a && a[0] && a[0].error && a[0].error.description) || "Press link button on bridge, then retry");
@@ -2723,7 +3003,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     } else if (hub === "ha") {
       items.push({ label: "Home Assistant URL (use input above)", right: cfg.haUrl || "—", act: function () {
         var v = (document.getElementById("modal-input").value || "").trim();
-        if (v) { cfg.haUrl = v; saveCfg(); openLightsModal(); }
+        if (!v) return;
+        if (!validHaUrl(v)) { showToast("Home Assistant URL must be http(s):// on LAN or https://host"); return; }
+        cfg.haUrl = v.replace(/\/+$/, ""); saveCfg(); openLightsModal();
       } });
       items.push({ label: "Long-lived token (use input above)", right: cfg.haToken ? "••••••" : "—", act: function () {
         var v = (document.getElementById("modal-input").value || "").trim();
@@ -2733,12 +3015,24 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         var v = (document.getElementById("modal-input").value || "").trim();
         if (v) { cfg.haEntity = v; saveCfg(); openLightsModal(); }
       } });
+      items.push({ label: "HA Home Grid (/local/omarchytv-home.json)", right: cfg.haHomeGrid ? "on" : "off", act: function () {
+        cfg.haHomeGrid = !cfg.haHomeGrid; saveCfg();
+        if (homeGrid) homeGrid.tick(true);
+        openLightsModal();
+      } });
     }
     if (hub !== "off") {
       items.push({ label: "When leaving the launcher", right: { off: "Turn off", restore: "Restore previous", keep: "Keep on" }[LIGHTS.policy(cfg.lightsLeave)], act: function () {
         cfg.lightsLeave = LIGHTS.next(cfg.lightsLeave); setSnap(""); saveCfg(); openLightsModal();
       } });
-      items.push({ label: "Apply theme colours now", right: "▶", act: function () { pushLightsTheme(currentThemeObj(), false); showToast("Pushed theme to lights"); } });
+      items.push({ label: "Test hub", right: "▶", act: function () { testLightsHub(); } });
+      items.push({ label: "Apply theme colours now", right: "▶", act: function () {
+        if (!lightsReady()) { showToast("Setup incomplete: check URL, token, and light.* entity_id"); return; }
+        pushLightsNow(currentThemeObj(), false).then(function (res) {
+          if (res && res.ok) showToast("Pushed theme to lights");
+          else showToast(hubErrText(res && res.status, res && res.err));
+        });
+      } });
       items.push({ label: "Forget hub credentials (confirm with OK)", right: "forget", act: function () {
         openModal(tr("t_hub_forget"), tr("t_hub_forget_sub"), [
           { label: "Cancel", right: "", act: openLightsModal },
@@ -2760,7 +3054,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
   var dhhState = { videos: null, at: 0, error: "", loading: false, timer: 0 };
   function dhhFetchText(url) {
-    return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); });
+    return fetchSafe(url, null, 10000).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); });
   }
   function loadDhh(force, then) {
     var D = window.OmarchyDhh;
@@ -2770,9 +3064,13 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       dhhState.loading = false;
       dhhState.videos = res.videos; dhhState.at = res.at; dhhState.error = res.error || "";
       if (then) then();
+    }, function () {
+      dhhState.loading = false;
+      dhhState.error = cfg.offlineMode ? "offline" : "network";
+      if (then) then();
     });
     clearTimeout(dhhState.timer);
-    dhhState.timer = setTimeout(function () { loadDhh(true); }, D.TTL_MS);   // every 6 h while the app runs
+    if (!cfg.offlineMode) dhhState.timer = setTimeout(function () { loadDhh(true); }, D.TTL_MS);   // every 6 h while the app runs
   }
   function agoText(t) {
     if (!t) return "never";
@@ -2841,6 +3139,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
   function openEmbed(id) {
     closeModal();
+    if (cfg.offlineMode) { showToast("Offline mode: YouTube embed disabled"); return; }
     var ov = document.getElementById("yt-embed");
     if (!ov) {
       ov = document.createElement("div");
@@ -2866,7 +3165,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     renderAll();
   }
   window.addEventListener("message", function (ev) {
-    if (!state.embedOpen || !/youtube(-nocookie)?\.com$/.test(String(ev.origin).replace(/^https?:\/\/(www\.)?/, ""))) return;
+    if (!state.embedOpen || !/^https?:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(String(ev.origin || ""))) return;
     var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (m.event === "onError") {
       var id = embed.id;
@@ -2960,7 +3259,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
 
   // ---- v2.20 Radiomarchy (radio.js + fractals.js): Omarchy Radio and music-driven fractals ----
   // One player for the whole app (the music goes on when Radiomarchy closes); the UI opens over #stage like Cinemarchy.
-  var radioEng = window.OmarchyRadio ? window.OmarchyRadio.engine({ store: window.localStorage }) : null, radioUi = null;
+  var radioEng = window.OmarchyRadio ? window.OmarchyRadio.engine({
+    store: window.localStorage,
+    fetchText: function (u) { return fetchSafe(u, null, 10000).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); }
+  }) : null, radioUi = null;
   var RADIOMARCHY_VERSION = "0.1.0";
   function openRadio(o) {
     if (radioUi || !radioEng) return;
@@ -3334,7 +3636,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   function racingIo() {
     return {
       series: racingSeries(), asset: racingAsset, read: racingRead, write: racingWrite,
-      get: function (url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); },
+      get: function (url) { return fetchSafe(url, null, 10000).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); },
       onDone: function () { renderWidgets(); }
     };
   }
@@ -3342,7 +3644,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var R = window.OmarchyRacing;
     if (!R || !racingWanted()) { if (!cfg.widgets.racing && !cfg.racingBar) stopRaceTick(); return; }
     if (cfg.widgets.racing || cfg.racingBar) startRaceTick();
-    R.refreshIfStale(racingIo());
+    if (!cfg.offlineMode) R.refreshIfStale(racingIo());
   }
   function startRaceTick() {
     if (racingTick) return;
@@ -3428,6 +3730,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     if (typeof cfg.weatherLat === "number" && typeof cfg.weatherLon === "number") { c.lat = cfg.weatherLat; c.lon = cfg.weatherLon; }
     c.earthquakes = pulsePanelOn("earthquakes");
     c.pulsePanels = pulsePanelsResolved();
+    c.offline = !!cfg.offlineMode;
     // screensaver.racing follows the Home widget unless set; the series are the ones picked on Home.
     if (pulseRacingOn() && window.OmarchyRacing) {
       var rows = window.OmarchyRacing.pulseRows(racingAll(Date.now()), racingSeries(), Date.now());
@@ -3443,7 +3746,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   // plus a postMessage once the frame is up (and again when the snapshot arrives).
   function pulsePush(fr) {
     if (!fr || !fr.contentWindow || cfg.living || cfg.saverMode !== "pulse") return;
-    try { var c = pulseCfg(); fr.contentWindow.postMessage({ pulseTV: "cfg", racing: c.racing || [], pulsePanels: c.pulsePanels, earthquakes: c.earthquakes }, "*"); } catch (e) {}
+    try { var c = pulseCfg(); fr.contentWindow.postMessage({ pulseTV: "cfg", racing: c.racing || [], pulsePanels: c.pulsePanels, earthquakes: c.earthquakes, offline: c.offline }, "*"); } catch (e) {}
   }
   window.OmarchySaver.pulse = function () {
     try { return JSON.stringify(pulseCfg()); } catch (e) { return "{}"; }
@@ -3620,7 +3923,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   var BUILTIN_APPS = DEFAULT_APPS;
   var TVAPPS_CACHE = "omarchytv_tv_apps", TVAPPS_DENIED = "omarchytv_tv_apps_denied";
   var TVA = window.OmarchyTvApps || null;
+  function isTizen() { return window.OMARCHY_PLATFORM === "tizen"; }
   function isVidaa() { return window.OMARCHY_PLATFORM === "vidaa"; }
+  function barIdxVisible(idx) { return !(isTizen() && idx >= 8 && idx <= 10); }
   function isWebos() {
     return window.OMARCHY_PLATFORM !== "tizen" && window.OMARCHY_PLATFORM !== "vidaa" && !!TVA &&
       !!(window.PalmServiceBridge || window.webOS || /Web0S|webOS/i.test((navigator && navigator.userAgent) || ""));
@@ -3693,15 +3998,31 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   // unattended night-time approval prompt would help nobody). Any input re-arms it.
   var offSent = false;
   setInterval(function () {
-    if (!cfg.offIdleMin || document.hidden || Date.now() - lastInput < cfg.offIdleMin * 60000) { offSent = false; return; }
+    if (isTizen() || !cfg.offIdleMin || document.hidden || Date.now() - lastInput < cfg.offIdleMin * 60000) { offSent = false; return; }
     if (offSent || !tvControlApproved()) return;
     offSent = true;
     ssapRequest(cfg.offMode === "tv" ? "ssap://system/turnOff" : "ssap://com.webos.service.tvpower/power/turnOffScreen");
   }, 5000);
 
+  // Samsung dock TV tile: the "TV tile opens" input, else the TV's first real source (the tuner when it has one).
+  // Before the first source catalogue arrives a saved choice is passed on as is: the adapter re-reads the sources
+  // and refuses one that does not exist. Once the catalogue is known, a vanished choice falls back to the first.
+  function tizenTvTileTarget() {
+    var want = cfg.tvInput, i;
+    if (want && /^(tv|hdmi[1-9][0-9]?)$/.test(want)) {
+      for (i = 0; i < TV_INPUTS.length; i++) if (TV_INPUTS[i].id === want) return TV_INPUTS[i];
+      if (!tizenInputsKnown) return { id: want, name: want === "tv" ? "TV" : "HDMI " + want.slice(4), tizenInput: true };
+    }
+    return TV_INPUTS[0] || null;
+  }
+
   function launchApp(app) {
     if (!app) return;
-    if (app.id === "tv" && cfg.tvInput) {
+    if (app.id === "tv" && isTizen() && !app.sub) {   // the dock tile, not the TV row of the inputs workspace
+      var tzTarget = tizenTvTileTarget();
+      if (!tzTarget) { showToast("No TV inputs are available"); return; }
+      app = tzTarget;
+    } else if (app.id === "tv" && !app.tizenInput && cfg.tvInput) {
       var target = tvInputTarget();
       if (target && target.id !== (TV_INPUTS[0] && TV_INPUTS[0].id)) app = target;
     }
@@ -3896,6 +4217,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
   function speechCtor() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
   function askGrokWeb(q) {
+    if (cfg.offlineMode) { showToast("Offline mode: external web search blocked"); return; }
     var url = "https://grok.com/?q=" + encodeURIComponent(q);
     try {
       if (lunaLaunch("com.webos.app.browser", { target: url })) return;
@@ -3907,6 +4229,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     showToast("Ask Grok: " + url);
   }
   function openUrlOnTv(url) {
+    if (cfg.offlineMode && !isLocalUrl(url)) { showToast("Offline mode: external link blocked"); return; }
     try {
       if (lunaLaunch("com.webos.app.browser", { target: url })) return;
       if (window.tizen && window.tizen.ApplicationControl) {
@@ -4003,12 +4326,12 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   var gbdXaiNoted = false, gbdAudio = null;
   function gbdSpeak(text, lang) {
     var st = GBD.load(window.localStorage);
-    if (st.speak && text && GBD.xaiOn(st) && window.URL && typeof window.Audio === "function") {   // optional Grok voice (xAI)
+    if (!cfg.offlineMode && st.speak && text && GBD.xaiOn(st) && window.URL && typeof window.Audio === "function") {   // optional Grok voice (xAI)
       var fallback = function () {
         if (!gbdXaiNoted) { gbdXaiNoted = true; if (GBC) GBC.push(window.localStorage, gbBotKey(), "bot", "Grok voice unavailable, using the TV voice.", { mode: "error" }); }
         gbdSystemSpeak(st, text, lang);
       };
-      GBD.xaiAudio(st, text, lang).then(function (blob) {
+      GBD.xaiAudio(st, text, lang, { fetch: fetchSafe }).then(function (blob) {
         var url = window.URL.createObjectURL(blob);
         if (gbdAudio) { try { gbdAudio.pause(); } catch (e) {} }
         gbdAudio = new window.Audio(url);
@@ -4060,7 +4383,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         if (open && !(rep && rep.action)) openCompanionChat(false);
         if (rep && rep.dropped) { if (GBC) GBC.push(store, key, "bot", "Grok Bot sent an action I can't run (ignored).", { mode: "error" }); showToast("Grok Bot sent an action I can't run"); }
         if (rep && rep.action) gbdRun(rep.action);
-      });
+      }, { fetch: fetchSafe });
   }
   // ---- "Grok Bot · Omarchy TUI" (port of Android's AskActivity): local TV commands, then the agent ----
   // Parsing lives in tui.js (node-tested). Local commands: themes, wallpaper, screensaver, apps, status, web apps.
@@ -4338,7 +4661,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var last = null;
     for (var h = hist.length - 1; h >= 0; h--) if (hist[h].role === "bot") { last = hist[h]; break; }
     var items = [
-      { label: gbFace.busy ? "⏳ " + escHtml(gbName()) + " " + tr("chat_thinking") : "➤ " + tr("chat_ask") + " " + escHtml(gbName()), right: "OK", act: function () {
+      { label: gbFace.busy ? "⏳ " + gbName() + " " + tr("chat_thinking") : "➤ " + tr("chat_ask") + " " + gbName(), right: "OK", act: function () {
         if (q.trim()) askCompanion(q, true); else showToast(tr("chat_type"));
       } },
       speechCtor() ? { label: "🎤 " + tr("chat_speak"), right: "OK", act: function () { listen(function (t) { askCompanion(t, true); }); } }
@@ -4346,10 +4669,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     ];
     ((last && last.links) || []).forEach(function (l) {
       var lbl = l.kind === "youtube" ? (cfg.embedPlayer ? "▶ " + tr("chat_play_cine") : "▶ " + tr("chat_play_yt")) : l.kind === "video" ? "▶ " + tr("chat_play_video") : "🔗 " + tr("chat_open_link");
-      items.push({ label: lbl + " · " + escHtml(l.url.replace(/^https?:\/\//, "").slice(0, 48)), right: "OK ›", act: function () { playLink(l); } });
+      items.push({ label: lbl + " · " + l.url.replace(/^https?:\/\//, "").slice(0, 48), right: "OK ›", act: function () { playLink(l); } });
     });
     var roster = (gbPc && gbPc.roster) || [];
-    if (roster.length > 1) items.push({ label: "Bot", right: escHtml(gbName()) + " ›", act: function () {
+    if (roster.length > 1) items.push({ label: "Bot", right: gbName() + " ›", act: function () {
       var i = -1, cur = gbBot();
       for (var k = 0; k < roster.length; k++) if (cur && roster[k].id === cur.id) i = k;
       cfg.companionBot = roster[(i + 1) % roster.length].id; saveCfg(); renderPluginsUI(); openCompanionChat(false);
@@ -4371,7 +4694,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       var rows = hist.slice(-6).map(function (m) {
         return '<div class="gb-msg ' + (m.role === "user" ? "gb-me" : "gb-bot") + '">' + escHtml(m.text.length > 400 ? m.text.slice(0, 397) + "…" : m.text) + "</div>";
       }).join("");
-      subEl.innerHTML = '<div style="display:flex;align-items:flex-start;gap:12px;"><span class="gb-mark">' + gbAvatar(48) + "</span><div>" +
+      subEl.innerHTML = '<div style="display:flex;align-items:flex-start;"><span class="gb-mark" style="margin-right:12px;">' + gbAvatar(48) + "</span><div>" +
         (rows || "Hi! Ask me anything, or tell me which app to open.") + '<div class="gb-credit">Avatar from @tcballard\'s Agent Desktop v0.3.3 (MIT)</div></div></div>';
       subEl.style.display = "block";
     }
@@ -4383,7 +4706,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var shapes = [""].concat(GBC ? GBC.SHAPES : []), colors = [""].concat(GBC ? GBC.COLORS : []);
     var code = "";
     var items = [
-      { label: "💬 Chat with " + escHtml(gbName()), right: "OK ›", act: function () { openCompanionChat(false); } },
+      { label: "💬 Chat with " + gbName(), right: "OK ›", act: function () { openCompanionChat(false); } },
       { label: "Show companion on Home", right: cfg.pluginGrokbot && !cfg.companionHidden ? "on" : "off", act: function () {
         if (cfg.companionHidden) cfg.companionHidden = false; else cfg.pluginGrokbot = !cfg.pluginGrokbot;
         saveCfg(); renderPluginsUI(); openGrokbotCompanionModal(1);
@@ -4452,7 +4775,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         } },
         { label: "Test the Grok voice (refreshes the voice list)", right: GBD.xaiOn(gst) ? "OK ›" : "turn on + key first", act: function () {
           if (!GBD.xaiOn(gst)) { showToast("Turn on the Grok voice and save the xAI key first"); return; }
-          GBD.xaiVoices(gst).then(function (v) { if (v.length) { gst.xaiVoices = v; GBD.save(window.localStorage, gst); } }, function () {})
+          if (cfg.offlineMode) { showToast("Offline mode: xAI voice disabled"); return; }
+          GBD.xaiVoices(gst, { fetch: fetchSafe }).then(function (v) { if (v.length) { gst.xaiVoices = v; GBD.save(window.localStorage, gst); } }, function () {})
             .then(function () { gbdSpeak("Ciao! Sono Grok, con la voce " + gst.xaiVoice + ".", "it"); });
         } });
       // v2.15 (#70): your own ntfy server for the replies (ntfy.sh's shared daily quota can't stop them), and its token.
@@ -4536,6 +4860,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     else if (idx === 7) openArcade();   // v2.14: the Arcade icon next to Cinemarchy
     else if (idx === 11) switchWorkspace(1);
     else if (idx === 12) startScreensaver();
+    else if (isTizen()) return;
     else launchApp(isVidaa() ? { name: "VIDAA Settings", appId: "settings" } : { name: "LG Settings", appId: "com.palm.app.settings" });
   }
 
@@ -4643,8 +4968,18 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     }
 
     if (state.zone === "bar") {
-      if (k === "ArrowRight") { state.barIdx = Math.min(12, state.barIdx + 1); renderAll(); e.preventDefault(); return; }
-      if (k === "ArrowLeft") { state.barIdx = Math.max(0, state.barIdx - 1); renderAll(); e.preventDefault(); return; }
+      if (k === "ArrowRight") {
+        var nextBar = state.barIdx + 1;
+        while (nextBar <= 12 && !barIdxVisible(nextBar)) nextBar++;
+        if (nextBar <= 12) state.barIdx = nextBar;
+        renderAll(); e.preventDefault(); return;
+      }
+      if (k === "ArrowLeft") {
+        var prevBar = state.barIdx - 1;
+        while (prevBar >= 0 && !barIdxVisible(prevBar)) prevBar--;
+        if (prevBar >= 0) state.barIdx = prevBar;
+        renderAll(); e.preventDefault(); return;
+      }
       if (k === "ArrowDown") {
         if (state.ws === 0) state.zone = enterWidgets() ? "widgets" : "dock";
         else state.zone = "ws" + (state.ws + 1);
@@ -4730,7 +5065,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
           var pairTyped = "";
           // PCs that answered before come first, so reconnecting is one OK press; the example only shows without them.
           var recentItems = (cfg.pcRecent || []).map(function (p) {
-            return { label: "Connect to " + p.host + (p.name ? " · " + p.name : ""), right: p.host === cfg.pcHost && !cfg.pcSimulated ? "current" : "OK", act: function () {
+            var pname = sanitizePcName(p.name);
+            return { label: "Connect to " + p.host + (pname ? " · " + pname : ""), right: p.host === cfg.pcHost && !cfg.pcSimulated ? "current" : "OK", act: function () {
               cfg.pcHost = p.host; cfg.pcSimulated = false; saveCfg(); pollPcStatus(); closeModal();
             } };
           });
@@ -4847,16 +5183,28 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     openOmarchyMenu: openOmarchyMenu,
     openLightsModal: openLightsModal,
     openAllSettingsModal: openAllSettingsModal,
+    openSaverModal: openSaverModal,
     openEmbed: openEmbed,
     closeEmbed: closeEmbed,
     openAboutModal: openAboutModal,
     startScreensaver: startScreensaver,
     stopScreensaver: stopScreensaver,
+    applyNightDim: applyNightDim,
     setTheme: function (t) { cfg.theme = t; cfg.wallpaperIdx = 0; saveCfg(); applyTheme(); renderAll(); },
     setTempUnit: function (u) { cfg.tempUnit = u; saveCfg(); renderAll(); },
     setLang: function (l) { cfg.lang = l; saveCfg(); renderAll(); },
     setSimulatedPc: function (v) { cfg.pcSimulated = v; saveCfg(); pollPcStatus(); renderAll(); },
-    connectPc: function (host) { cfg.pcSimulated = false; cfg.pcHost = host; saveCfg(); return pollPcStatus().then(function (s) { renderAll(); return s; }); }
+    connectPc: function (host) { cfg.pcSimulated = false; cfg.pcHost = host; saveCfg(); return pollPcStatus().then(function (s) { renderAll(); return s; }); },
+    isLocalUrl: isLocalUrl,
+    validHaUrl: validHaUrl,
+    validHueIp: validHueIp,
+    sanitizePcName: sanitizePcName,
+    fetchSafe: fetchSafe,
+    fetchWeather: fetchWeather,
+    rememberPc: rememberPc,
+    openLightsModal: openLightsModal,
+    pulseCfg: pulseCfg,
+    setOfflineMode: function (v) { cfg.offlineMode = !!v; saveCfg(); renderAll(); }
   };
 
   // Optional remote setup uses this same modal, focus and theme system.
@@ -4923,7 +5271,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   setInterval(updateClock, 15000);
   animateLogo();
   renderAll();
-  fetchWeather();
+  if (cfg.widgets.weather && !cfg.offlineMode) fetchWeather();
+  setTimeout(function () { if (!document.hidden && cfg.widgets.weather && !cfg.offlineMode && !state.weather.loaded) fetchWeather(); }, 60000);
+  setInterval(function () { if (!document.hidden && cfg.widgets.weather && !cfg.offlineMode) fetchWeather(); }, 30 * 60 * 1000);
   if (window.OmarchyRacing) {
     // Fetch cannot load file:// on webOS/Tizen; XMLHttpRequest can (status 0 or 200).
     window.OmarchyRacing.getText("racing_2026.json").then(function (text) {
@@ -4962,11 +5312,16 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     setInterval(function () { if (!document.hidden) agentInbox.tick(); }, 3000);
   }
 
-  // v2.22 (#157-#159) Home widget pages that agents build through the PC bridge (homegrid.js): CH+ / CH- on the Home.
+  // v2.22 (#157-#159) Home widget pages: PC bridge, HA /local/omarchytv-home.json, or local cfg.homeGridLocal (CH+ / CH-).
   if (window.OmarchyHomeGrid) {
     homeGrid = window.OmarchyHomeGrid.create({
       base: pcBase, token: function () { return cfg.grokbotCode || ""; }, tr: tr,
-      ha: function () { return cfg.haUrl && cfg.haToken ? { url: cfg.haUrl, token: cfg.haToken } : null; },
+      ha: function () { return validHaUrl(cfg.haUrl) ? { url: cfg.haUrl, token: cfg.haToken || "" } : null; },
+      standaloneUrl: function () {
+        if (!cfg.haHomeGrid || !validHaUrl(cfg.haUrl)) return "";
+        return cfg.haUrl.replace(/\/+$/, "") + "/local/omarchytv-home.json";
+      },
+      localLayout: function () { return cfg.homeGridLocal || null; },
       idle: function () {
         var ov = document.getElementById("saver-overlay");
         return state.ws === 0 && !state.modalOpen && !state.embedOpen && !state.movingId && !radioUi && !cineUi &&

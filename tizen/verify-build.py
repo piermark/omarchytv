@@ -14,9 +14,59 @@ root = Path(__file__).resolve().parent.parent
 out = root / "tizen/out"
 out.mkdir(exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix="verify-build-", dir=out))
-env = dict(os.environ, TIZEN_PROFILE="")
+env = dict(os.environ, TIZEN_PROFILE="", OMARCHY_THEMES="")
 version = ET.parse(root / "tizen/config.xml").getroot().get("version")
 filename = "OmarchyTV-tizen-" + version + "-unsigned.wgt"
+
+
+ALLOWED_PUBLIC_PRIVILEGES = {
+    "http://tizen.org/privilege/internet",
+    "http://tizen.org/privilege/application.launch",
+    "http://tizen.org/privilege/appmanager.launch",
+    "http://tizen.org/privilege/application.info",
+    "http://tizen.org/privilege/tv.inputdevice",
+    "http://tizen.org/privilege/tv.window",
+}
+REQUIRED_PUBLIC_PRIVILEGES = {
+    "http://tizen.org/privilege/internet",
+    "http://tizen.org/privilege/application.launch",
+    "http://tizen.org/privilege/application.info",
+    "http://tizen.org/privilege/tv.inputdevice",
+    "http://tizen.org/privilege/tv.window",
+}
+W3C_NS = "http://www.w3.org/ns/widgets"
+TIZEN_NS = "http://tizen.org/ns/widgets"
+STRICT_ORIGINS = os.environ.get("TIZEN_STRICT_ORIGINS", "") == "1"
+
+
+def verify_config_xml(raw_xml):
+    """Validate packaged config.xml privileges, access origins, and TV profile."""
+    widget = ET.fromstring(raw_xml)
+    priv_nodes = widget.findall(f"{{{TIZEN_NS}}}privilege")
+    priv_list = [p.get("name", "") for p in priv_nodes]
+    assert len(priv_list) == len(set(priv_list)), "Duplicate privileges in config.xml"
+    priv_set = set(priv_list)
+    unexpected = sorted(priv_set - ALLOWED_PUBLIC_PRIVILEGES)
+    assert not unexpected, "Unexpected or non-public Tizen privileges: " + str(unexpected)
+    missing = sorted(REQUIRED_PUBLIC_PRIVILEGES - priv_set)
+    assert not missing, "Missing required Tizen privileges: " + str(missing)
+
+    access_nodes = widget.findall(f"{{{W3C_NS}}}access")
+    assert access_nodes, "config.xml must declare at least one <access> element"
+    origins = []
+    for node in access_nodes:
+        origin = (node.get("origin") or "").strip()
+        assert origin == "*" or re.fullmatch(r"https?://[^\s/]+", origin), "Invalid <access> origin: " + repr(origin)
+        origins.append(origin)
+    has_wildcard = "*" in origins
+    if STRICT_ORIGINS:
+        assert not has_wildcard, "Wildcard <access origin=\"*\"> rejected under TIZEN_STRICT_ORIGINS=1"
+
+    profiles = [p.get("name") for p in widget.findall(f"{{{TIZEN_NS}}}profile")]
+    assert "tv-samsung" in profiles, "Missing tv-samsung profile in config.xml"
+    settings = widget.findall(f"{{{TIZEN_NS}}}setting")
+    assert settings and settings[0].get("background-support") == "disable", "Expected background-support=disable"
+    return {"privileges": sorted(priv_set), "origins": origins, "wildcard_origin": has_wildcard}
 
 
 def run(argv, expected=0, extra_env=None):
@@ -38,7 +88,9 @@ with zipfile.ZipFile(first) as archive:
                 "icon.png", "fonts/caskaydia_mono_regular.ttf", "saver/tte-bundle.js"}
     assert required <= names, "Missing assets: " + str(sorted(required - names))
     assert "appinfo.json" not in names and not any(n.startswith("rooted/") for n in names)
-    assert not any(n.lower().endswith((".p12", ".pfx", ".pem", ".key", ".tpk", ".dll")) for n in names)
+    assert not any(n.lower().endswith((".p12", ".pfx", ".pem", ".key", ".tpk", ".dll", ".map")) for n in names)
+    assert not any(Path(n).name == ".DS_Store" or Path(n).name.startswith(".env") for n in names)
+    cfg_report = verify_config_xml(archive.read("config.xml"))
     html = archive.read("index.html").decode()
     assert html.index('src="tizen-shim.js"') < html.index('src="compat.js"')
     for ref in re.findall(r'(?:src|href)="([^"#]+)"', html):
@@ -71,6 +123,8 @@ assert (work / "profile" / filename).read_bytes() == first.read_bytes()
 with zipfile.ZipFile(first) as archive:
     assert all((work / "profile/stage" / name).read_bytes() == archive.read(name) for name in names)
 
-print("PASS: complete identical widgets, HTML assets, no overwrite, and signing CLI contract")
+print("PASS: complete identical widgets, HTML assets, config.xml privileges/origins, no overwrite, and signing CLI contract")
+if cfg_report["wildcard_origin"]:
+    print('NOTE: config.xml uses wildcard <access origin="*"> (set TIZEN_STRICT_ORIGINS=1 for strict origin allow-list builds).')
 print("Signing used a stub CLI; certificate validation requires the real Samsung tools.")
 print("Build evidence retained in " + str(work))

@@ -812,6 +812,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         items.add(new Walker.Item("♫ Radiomarchy (Omarchy Radio · songs, Omarchy Stories, fractals)", str(R.string.radio_hub), () -> open(new Intent(this, RadioActivity.class))));
         items.add(new Walker.Item("✦ Radiomarchy demo (fractals + music)", str(R.string.radio_hub), () -> RadioActivity.open(this, true, false)));
         if (OfficeActivity.enabled(this)) items.add(new Walker.Item("󰚩 GrokBot Office (your Grok Bot bots at their desks)", str(R.string.grok_bot_hub), () -> OfficeActivity.open(this)));
+        items.add(new Walker.Item("Photo & Video Slideshow (Omarchy Frame)", str(R.string.menu_screensaver), () -> open(SlideshowActivity.intent(this, false))));
+        items.add(new Walker.Item("Upload Slideshow Photos & Videos (QR)", str(R.string.menu_screensaver), () -> SlideshowQrDialog.show(this)));
         items.add(new Walker.Item("Aquarium Screensaver (Omarchy Cyber-TUI Ocean)", str(R.string.menu_screensaver), () -> {
             LauncherConfig.update(this, j -> screensaver(j).put("art", "aquarium").put("mode", "aquarium"));
             open(new Intent(this, ScreensaverPreviewActivity.class));
@@ -3332,12 +3334,36 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             stopWallpaperIntro();
             return;
         }
+        boolean plain = FractalView.preferPlain(this);
+        boolean loop = cfg.wallpaperLoop && !WallpaperLoopGuard.stuttered(this);
         String mp4 = WallpaperView.introAssetFor(this, cfg.wallpaper, cfg.wallpaperBg);
         if (mp4 == null) {
+            String still = WallpaperView.assetFor(this, cfg.wallpaper, cfg.wallpaperBg);
+            String remoteUrl = WallpaperView.remoteIntroUrlFor(still);
+            String expectedSha = WallpaperView.remoteIntroSha256For(still);
+            boolean hasLight = WallpaperView.remoteIntroHasLightCopy(still);
+            if (remoteUrl == null || expectedSha == null || (plain && !hasLight)) {
+                stopWallpaperIntro();
+                return;
+            }
+            String rKey = Theme.cur().name + ":" + remoteUrl;
+            if (rKey.equals(lastIntroKey) && (!loop || introView != null)) return;
+            java.io.File cached = WallpaperView.remoteIntroCacheFile(this, still);
+            if (cached.isFile() && cached.length() > 0) {
+                if (WallpaperView.verifySha256(cached, expectedSha)) {
+                    lastIntroKey = rKey;
+                    startWallpaperIntroFile(cached, plain, loop);
+                    return;
+                }
+                cached.delete();
+            }
             stopWallpaperIntro();
+            boolean isOffline = cfg.offline || com.omarchytv.home.link.NetPolicy.offline;
+            if (!WallpaperView.shouldFetchRemoteIntro(plain, isOffline, hasLight)) return;
+            lastIntroKey = rKey;
+            downloadRemoteIntroAsync(remoteUrl, expectedSha, cached, rKey, plain, loop);
             return;
         }
-        boolean plain = FractalView.preferPlain(this);
         String light = mp4.substring(0, mp4.length() - 4) + "-light.mp4";
         // v2.21 weak TV: the 540p / 15 fps copy where there is one (Eyes Wide), else the still: no 720p video
         String plan = WallpaperView.introPlan(plain, WallpaperView.assetExists(this, light));
@@ -3346,12 +3372,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             return;
         }
         if ("light".equals(plan)) mp4 = light;
-        boolean loop = cfg.wallpaperLoop && !WallpaperLoopGuard.stuttered(this);
         String key = Theme.cur().name + ":" + mp4;
         // Played once already: stay on the still, unless "Always-animated wallpaper" loops it on every return.
         if (key.equals(lastIntroKey) && (!loop || introView != null)) return;
         lastIntroKey = key;
-        stopWallpaperIntro();
         java.io.File tmp = new java.io.File(getCacheDir(), "wp_intro.mp4");
         try (java.io.InputStream in = getAssets().open(mp4);
              java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
@@ -3361,6 +3385,39 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         } catch (Throwable t) {
             return;
         }
+        startWallpaperIntroFile(tmp, plain, loop);
+    }
+
+    private void downloadRemoteIntroAsync(String remoteUrl, String expectedSha, java.io.File dest, String expectedKey, boolean plain, boolean loop) {
+        Thread th = new Thread(() -> {
+            java.net.HttpURLConnection conn = null;
+            try {
+                conn = (java.net.HttpURLConnection) new java.net.URL(remoteUrl).openConnection();
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(20000);
+                conn.setInstanceFollowRedirects(true);
+                if (conn.getResponseCode() != 200) return;
+                try (java.io.InputStream in = conn.getInputStream()) {
+                    if (WallpaperView.copyAndVerifySha256(in, dest, expectedSha, 25L * 1024 * 1024)) {
+                        handler.post(() -> {
+                            if (!isFinishing() && !isDestroyed() && expectedKey.equals(lastIntroKey) && root != null) {
+                                startWallpaperIntroFile(dest, plain, loop);
+                            }
+                        });
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Silent fallback: keep the bundled still wallpaper with no error shown.
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "omarchytv-remote-intro");
+        th.setDaemon(true);
+        th.start();
+    }
+
+    private void startWallpaperIntroFile(java.io.File tmp, boolean plain, boolean loop) {
+        stopWallpaperIntro();
         android.view.TextureView tv = new android.view.TextureView(this);
         WallpaperLoopGuard guard = new WallpaperLoopGuard(plain ? 15 : 24);
         tv.setFocusable(false);
@@ -3704,8 +3761,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         String[] sizes = {"small", "medium", "large"};
         String lLogo = str(R.string.set_logo), lSize = str(R.string.ss_size), lClock = str(R.string.ss_clock);
         AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.menu_screensaver));
+        p.add("Photo & Video Slideshow", null, r -> { open(SlideshowActivity.intent(this, false)); return false; });
+        p.add("Use Photo & Video Slideshow", cfg.slideshowEnabled ? "on" : "off", r -> {
+            boolean on = !LauncherConfig.get(this).slideshowEnabled;
+            applyLive("screensaver", "Use Photo & Video Slideshow", j -> SlideshowQrDialog.setEnabled(j, on));
+            return false;
+        });
+        p.add("Upload photos & videos (QR)", null, r -> { SlideshowQrDialog.show(this); return false; });
         p.add(str(R.string.ss_preview), null, r -> {
-            if ("radiomarchy".equals(LauncherConfig.get(this).screensaverArt)) RadioActivity.open(this, true, true);
+            LauncherConfig scfg = LauncherConfig.get(this);
+            if ("radiomarchy".equals(scfg.screensaverArt)) RadioActivity.open(this, true, true);
+            else if ("url".equals(scfg.screensaverMode) && !scfg.screensaverUrl.isEmpty()) open(new Intent(this, LanUrlSaverActivity.class).putExtra(LanUrlSaverActivity.EXTRA_URL, scfg.screensaverUrl));
+            else if ("slideshow".equals(scfg.screensaverMode) && scfg.slideshowEnabled) open(SlideshowActivity.intent(this, true));
             else open(new Intent(this, ScreensaverPreviewActivity.class));
             return false;
         });
@@ -4862,7 +4929,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         OmarchyLink.setScreensaver(true);
         try {
             // v2.20: the Radiomarchy saver is the music app's demo (in this process, so it sees the music playing)
-            if ("radiomarchy".equals(LauncherConfig.get(this).screensaverArt)) RadioActivity.open(this, true, true);
+            LauncherConfig scfg = LauncherConfig.get(this);
+            if ("radiomarchy".equals(scfg.screensaverArt)) RadioActivity.open(this, true, true);
+            else if ("url".equals(scfg.screensaverMode) && !scfg.screensaverUrl.isEmpty()) startActivity(new Intent(this, LanUrlSaverActivity.class).putExtra(LanUrlSaverActivity.EXTRA_URL, scfg.screensaverUrl));
+            else if ("slideshow".equals(scfg.screensaverMode) && scfg.slideshowEnabled) startActivity(SlideshowActivity.intent(this, true));
             else startActivity(new Intent(this, ScreensaverPreviewActivity.class));
             overridePendingTransition(0, 0);
         } catch (Exception e) {

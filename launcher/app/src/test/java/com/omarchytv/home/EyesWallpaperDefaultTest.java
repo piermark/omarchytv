@@ -115,17 +115,62 @@ public class EyesWallpaperDefaultTest {
     }
 
     @Test
-    public void tokyoNightLiftoffIntroHasLightCopyForWeakTvs() {
+    public void tokyoNightLiftoffIntroIsNotBundledAndUsesPinnedUrlAndSha256() {
         java.io.File still = new java.io.File("src/main/assets/wallpapers/tokyo-night/01-liftoff-sunset.webp");
         java.io.File full = new java.io.File("src/main/assets/wallpapers/tokyo-night/01-liftoff-sunset.mp4");
         java.io.File light = new java.io.File("src/main/assets/wallpapers/tokyo-night/01-liftoff-sunset-light.mp4");
-        assertTrue("still exists", still.isFile());
-        assertTrue("full intro exists", full.isFile());
-        assertTrue("light intro exists for weak TVs", light.isFile());
-        assertTrue("light intro smaller than full", light.length() > 0 && light.length() < full.length());
-        assertEquals("light", WallpaperView.introPlan(true, light.isFile()));
-        String[] cands = ThemeLoop.loopCandidates("wallpapers/tokyo-night/01-liftoff-sunset.webp", true);
-        assertEquals("wallpapers/tokyo-night/01-liftoff-sunset-light.mp4", cands[1]);
+        assertTrue("Tom Ballard still exists (with permission)", still.isFile());
+        assertFalse("SpaceX footage full MP4 must not be bundled", full.exists());
+        assertFalse("SpaceX footage light MP4 must not be bundled", light.exists());
+
+        String url = WallpaperView.remoteIntroUrlFor("wallpapers/tokyo-night/01-liftoff-sunset.webp");
+        assertEquals(WallpaperView.LIFTOFF_URL, url);
+        assertTrue("URL must be pinned to 40-hex commit, not a branch",
+                url.matches("^https://raw\\.githubusercontent\\.com/omacom/omarchy-themes-intros/[0-9a-f]{40}/tokyo-night/0-liftoff\\.mp4$"));
+        String sha = WallpaperView.remoteIntroSha256For("wallpapers/tokyo-night/01-liftoff-sunset.webp");
+        assertEquals(WallpaperView.LIFTOFF_SHA256, sha);
+        assertTrue("SHA-256 must be 64 lowercase hex chars", sha.matches("^[0-9a-f]{64}$"));
+    }
+
+    @Test
+    public void remoteIntroSha256VerificationAndFallbacks() throws Exception {
+        // Weak TV without upstream light copy skips; offline mode always skips; normal online TV fetches.
+        assertFalse(WallpaperView.remoteIntroHasLightCopy("wallpapers/tokyo-night/01-liftoff-sunset.webp"));
+        assertFalse(WallpaperView.shouldFetchRemoteIntro(true, false, false));
+        assertFalse(WallpaperView.shouldFetchRemoteIntro(false, true, false));
+        assertFalse(WallpaperView.shouldFetchRemoteIntro(true, true, true));
+        assertTrue(WallpaperView.shouldFetchRemoteIntro(false, false, false));
+        assertTrue(WallpaperView.shouldFetchRemoteIntro(true, false, true));
+
+        // Copy + SHA-256 verification: matching bytes succeed and cache; tampered bytes fail and leave no file.
+        java.io.File dir = java.nio.file.Files.createTempDirectory("otv-remote-intro").toFile();
+        try {
+            byte[] data = "omarchytv-liftoff-test-payload".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] dig = md.digest(data);
+            StringBuilder hex = new StringBuilder();
+            for (byte b : dig) hex.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+
+            java.io.File okFile = new java.io.File(dir, "ok.mp4");
+            assertTrue(WallpaperView.copyAndVerifySha256(
+                    new java.io.ByteArrayInputStream(data), okFile, hex.toString(), 1024));
+            assertTrue(okFile.isFile());
+            assertTrue(WallpaperView.verifySha256(okFile, hex.toString()));
+
+            java.io.File badFile = new java.io.File(dir, "bad.mp4");
+            assertFalse(WallpaperView.copyAndVerifySha256(
+                    new java.io.ByteArrayInputStream(data), badFile, "0".repeat(64), 1024));
+            assertFalse("tampered download must not be cached", badFile.exists());
+            assertFalse("temp file must be cleaned up", new java.io.File(badFile.getPath() + ".tmp").exists());
+
+            java.io.File bigFile = new java.io.File(dir, "big.mp4");
+            assertFalse(WallpaperView.copyAndVerifySha256(
+                    new java.io.ByteArrayInputStream(data), bigFile, hex.toString(), 5));
+            assertFalse("oversized download must not be cached", bigFile.exists());
+        } finally {
+            for (java.io.File f : dir.listFiles()) f.delete();
+            dir.delete();
+        }
     }
 
     @Test

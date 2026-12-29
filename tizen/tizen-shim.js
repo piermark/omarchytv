@@ -95,7 +95,11 @@
           if (!hdmi(s) || seen[s.number]) return;
           seen[s.number] = true;
           var name = "HDMI " + s.number;
-          rows.push({id:"hdmi" + s.number, name:name, sub:name + (Array.isArray(info.connected) && info.connected.indexOf(s) >= 0 ? " · Connected" : " · No signal"), tizenInput:true, number:s.number});
+          var edit = typeof s.editName === "string" ? s.editName.replace(/[\x00-\x1f]/g, "").replace(/\s+/g, " ").trim().slice(0, 40) : "";
+          var status = Array.isArray(info.connected) && info.connected.indexOf(s) >= 0 ? "Connected" : "No signal";
+          var showEdit = edit && edit.toLowerCase().replace(/\s+/g, "") !== name.toLowerCase().replace(/\s+/g, "");
+          var sub = name + (showEdit ? " · " + edit : "") + " · " + status;
+          rows.push({id:"hdmi" + s.number, name:name, sub:sub, tizenInput:true, number:s.number});
         });
         rows.sort(function (a, b) { return a.number - b.number; });
         if (sources(info).some(tv)) rows.unshift({id:"tv",name:"TV",sub:"TV",tizenInput:true});

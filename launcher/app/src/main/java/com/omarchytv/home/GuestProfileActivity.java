@@ -165,17 +165,13 @@ public class GuestProfileActivity extends Activity {
             SafeToast.show(this, "Too many wrong PINs", android.widget.Toast.LENGTH_SHORT);
             return;
         }
-        EditText in = new EditText(this);
-        in.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        new AlertDialog.Builder(this).setTitle("PIN").setView(in)
-                .setPositiveButton("OK", (dlg, w) -> {
-                    if (profile.checkPin(in.getText().toString())) leave();
-                    else {
-                        wrongPins++;
-                        SafeToast.show(this, "Wrong PIN", android.widget.Toast.LENGTH_SHORT);
-                    }
-                })
-                .setNegativeButton("Cancel", null).show();
+        PinDialog.show(this, pin -> {
+            if (profile.checkPin(pin)) leave();
+            else {
+                wrongPins++;
+                SafeToast.show(this, "Wrong PIN", android.widget.Toast.LENGTH_SHORT);
+            }
+        });
     }
 
     private void leave() {

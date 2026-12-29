@@ -1,6 +1,6 @@
 window.OMARCHY_DATA = {
-  "version": "2.26.0",
-  "basedOnAndroidVersion": "2.26.0",
+  "version": "2.27.0",
+  "basedOnAndroidVersion": "2.27.0",
   "themes": {
     "blue-mosaic": {
       "accent": "#354b67",
@@ -1008,8 +1008,10 @@ window.OMARCHY_DATA = {
     "wallpapers/nord/05-city-view.webp": "wallpapers/nord/05-city-view.mp4",
     "wallpapers/ristretto/06-launch.webp": "wallpapers/ristretto/06-launch.mp4",
     "wallpapers/vantablack/06-dot-hands.webp": "wallpapers/vantablack/06-dot-hands.mp4",
-    "wallpapers/white/05-white.webp": "wallpapers/white/05-white.mp4",
-    "wallpapers/tokyo-night/01-liftoff-sunset.webp": "wallpapers/tokyo-night/01-liftoff-sunset.mp4"
+    "wallpapers/white/05-white.webp": "wallpapers/white/05-white.mp4"
+  },
+  "wallpaperIntrosRemote": {
+    "wallpapers/tokyo-night/01-liftoff-sunset.webp": "https://raw.githubusercontent.com/omacom/omarchy-themes-intros/a7f0308770fadf596b48825e1c4b7b0e7f8f14c4/tokyo-night/0-liftoff.mp4"
   },
   "wallpaperIntrosLight": {
     "wallpapers/cumulus/01-cloud-town-path.webp": "wallpapers/cumulus/01-cloud-town-path-light.mp4",

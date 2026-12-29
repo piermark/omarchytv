@@ -14,6 +14,26 @@ html, body { background: #000; cursor: none; margin: 0; width: 100%; height: 100
 #scene, canvas#c { image-rendering: auto; image-rendering: high-quality; }
 </style>
 <link rel="stylesheet" href="vendor/pulse/pulse.css">
+<style id="m76-fallback">
+/* Chromium M76 (Tizen 6.0) / older TV engine fallbacks for vendored vendor/pulse/pulse.css:
+   inset (Chrome 87), flex gap (Chrome 84), and aspect-ratio (Chrome 88). */
+#scene, #pscene, #vig, .panel .cover, .cam::after, #drones { top: 0; right: 0; bottom: 0; left: 0; }
+#ui { top: 3.6rem; right: 2.2rem; bottom: 3rem; left: 2.2rem; }
+@supports not (inset: 0) {
+  .col, #center-w, .row, .cores, .tile, .media .eq, .hours, #layoutbar { gap: 0; }
+  .col > * + *, #center-w > * + * { margin-top: 1.5rem; }
+  .row > * + * { margin-left: .8rem; }
+  .cores > * + * { margin-left: 2px; }
+  .tile > * + * { margin-left: .55rem; }
+  .tile > .m { margin-left: auto; }
+  .media .eq > * + *, .hours > * + * { margin-left: 3px; }
+  #layoutbar > * + * { margin-left: .8rem; }
+}
+@supports not (aspect-ratio: 16 / 9) {
+  .cam { height: 0; padding-top: 56.25%; }
+  .cam img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+}
+</style>
 <script src="pulse-adapt.js"></script>
 </head>
 <body>
