@@ -1,11 +1,11 @@
 # OmarchyTV Photo & Video Slideshow (v2.27.0)
 
-An Omarchy-styled photo & video slideshow (tiled Hyprland-like frame, active theme colors, live clock & date overlay, no Mac window dots). Off by default. Turn it on or off on the TV under **Launcher settings → Screensaver → Use Photo & Video Slideshow**, with `slideshow.enabled` in `omarchytv.json`, or accept the prompt shown when opening the slideshow or the upload screen. Works as a **Screensaver** (`screensaver.mode = "slideshow"`) or as a direct launch from **Settings → Screensaver** or **Walker**.
+An Omarchy-styled photo & video slideshow (tiled Hyprland-like frame, active theme colors, live clock & date overlay, no Mac window dots). Off by default. Turn it on or off on the TV under the main **omarchytv** menu → **Screensaver → Use Photo & Video Slideshow**, with `slideshow.enabled` in `omarchytv.json`, or accept the prompt shown when opening the slideshow or the upload screen. Works as a **Screensaver** (`screensaver.mode = "slideshow"`) or as a direct launch from the main **omarchytv** menu → **Screensaver** or **Walker**.
 
 ## Supported Sources
 
 ### 1. Phone Upload via QR (Default — No Account, No PC Needed)
-1. Open **Settings → Screensaver → Upload photos & videos (QR)** (or search **Upload Slideshow** in Walker).
+1. Open the main **omarchytv** menu → **Screensaver → Upload photos & videos (QR)** (or search **Upload Slideshow** in Walker).
 2. Scan the QR code from any phone on the same Wi-Fi, or open the shown LAN URL and enter the 6-digit PIN (valid for that upload session; a new PIN is generated each time the dialog opens).
 3. Select photos (`JPG`, `PNG`, `WebP`, `HEIC` on Android 9+) and videos (`MP4`/H.264, `WebM`).
 4. Press **Done** on the TV — the temporary LAN upload server stops immediately.
