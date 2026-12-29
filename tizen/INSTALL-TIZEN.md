@@ -191,3 +191,8 @@ model, firmware, observed limitations, and a screenshot with your contribution.
 The widget requests public privileges for networking, app discovery and launch,
 remote input, and TV source control. It does not change TV security policy or
 Home routing as part of installation.
+
+## Tizen 4.0 troubleshooting (error 118012) & smaller local builds
+
+- **Error 118012 on Tizen 4.0 (e.g. 2018 NU7100/NU710D, #209):** verify that the TV's hardware DUID matches your Samsung device profile, push the matching `device-profile.xml` to `/home/owner/share/tmp/sdk_tools/` on the TV via `sdb push`, then retry `tizen install` with the signed `.wgt`.
+- **Smaller/faster local builds (#217):** pass `OMARCHY_THEMES=tokyo-night,nord python3 tizen/build-wgt.py out/` to include only selected theme wallpapers in a local widget.

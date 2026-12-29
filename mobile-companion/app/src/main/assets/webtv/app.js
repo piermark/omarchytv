@@ -456,7 +456,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     radiomarchyAnimated: "auto",  // auto / on / off — same key as Radiomarchy prefs
     proceduralBg: false,
     tempUnit: "C",
-    weatherCity: "Alessandria",
+    weatherCity: "",
     weatherLat: 44.913,
     weatherLon: 8.615,
     logoAnim: true,
