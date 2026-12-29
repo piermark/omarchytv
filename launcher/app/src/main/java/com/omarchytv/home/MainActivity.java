@@ -3760,7 +3760,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         String lLogo = str(R.string.set_logo), lSize = str(R.string.ss_size), lClock = str(R.string.ss_clock);
         AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.menu_screensaver));
         p.add(str(R.string.ss_preview), null, r -> {
-            if ("radiomarchy".equals(LauncherConfig.get(this).screensaverArt)) RadioActivity.open(this, true, true);
+            LauncherConfig scfg = LauncherConfig.get(this);
+            if ("radiomarchy".equals(scfg.screensaverArt)) RadioActivity.open(this, true, true);
+            else if ("url".equals(scfg.screensaverMode) && !scfg.screensaverUrl.isEmpty()) open(new Intent(this, LanUrlSaverActivity.class).putExtra(LanUrlSaverActivity.EXTRA_URL, scfg.screensaverUrl));
             else open(new Intent(this, ScreensaverPreviewActivity.class));
             return false;
         });
@@ -4917,7 +4919,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         OmarchyLink.setScreensaver(true);
         try {
             // v2.20: the Radiomarchy saver is the music app's demo (in this process, so it sees the music playing)
-            if ("radiomarchy".equals(LauncherConfig.get(this).screensaverArt)) RadioActivity.open(this, true, true);
+            LauncherConfig scfg = LauncherConfig.get(this);
+            if ("radiomarchy".equals(scfg.screensaverArt)) RadioActivity.open(this, true, true);
+            else if ("url".equals(scfg.screensaverMode) && !scfg.screensaverUrl.isEmpty()) startActivity(new Intent(this, LanUrlSaverActivity.class).putExtra(LanUrlSaverActivity.EXTRA_URL, scfg.screensaverUrl));
             else startActivity(new Intent(this, ScreensaverPreviewActivity.class));
             overridePendingTransition(0, 0);
         } catch (Exception e) {

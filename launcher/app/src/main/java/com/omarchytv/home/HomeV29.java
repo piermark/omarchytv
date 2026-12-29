@@ -115,6 +115,10 @@ final class HomeV29 extends FrameLayout {
     /** v2.22 #157 the widget grid and the widget page on screen (0 = the classic Home panels). */
     private final WidgetGrid wgrid;
     private int widgetPage;
+    /** #208: keep the active widget page across genuine Activity.recreate() calls. */
+    private static int savedWidgetPage = -1;
+    /** #210: optional custom widgets marked classicHome=true, shown in the right column on Classic Home. */
+    private LinearLayout classicCustomBox;
     /** v2.22 #159 the page navigator, and the last "show this page" from an agent already handled. */
     private final PageNavigator wnav;
     private long agentShowSeen = -1;
@@ -321,6 +325,10 @@ final class HomeV29 extends FrameLayout {
         wl.rightMargin = px(32);
         FrameLayout rightContent = new FrameLayout(a);
         rightContent.setClipChildren(false);
+        classicCustomBox = new LinearLayout(a);
+        classicCustomBox.setOrientation(LinearLayout.VERTICAL);
+        classicCustomBox.setVisibility(GONE);
+        widgets.addView(classicCustomBox, new LinearLayout.LayoutParams(-1, -2));
         rightContent.addView(widgets, wl);
         rightScroll = new ScrollView(a) {
             @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
@@ -809,7 +817,18 @@ final class HomeV29 extends FrameLayout {
         cfg = c;
         t = Theme.cur();
         wgrid.set(c != null ? c.gridWidgets : null, t);
-        if (c != null && widgetPage > 0 && widgetPage > com.omarchytv.home.link.HomePages.total(c.pagesRoot)) widgetPage = 0;
+        if (c != null) {
+            int totalPages = com.omarchytv.home.link.HomePages.total(c.pagesRoot);
+            if (savedWidgetPage >= 0) {
+                widgetPage = savedWidgetPage <= totalPages ? savedWidgetPage : 0;
+            } else if (widgetPage == 0 && c.homeStartPage > 0 && hasWidgetPages() && c.homeStartPage <= totalPages) {
+                widgetPage = c.homeStartPage;
+                savedWidgetPage = widgetPage;
+                com.omarchytv.home.link.HomePages.shown = widgetPage;
+            }
+            if (widgetPage > 0 && widgetPage > totalPages) widgetPage = 0;
+            renderClassicCustomWidgets(c);
+        }
         if (c != null) {   // #158 tv_page_show: an agent asked for a page (once per request; not the old one at start)
             if (agentShowSeen < 0) agentShowSeen = c.widgetPageShowAt;
             else if (c.widgetPageShowAt > agentShowSeen) {
@@ -922,7 +941,75 @@ final class HomeV29 extends FrameLayout {
     void data(LauncherConfig c) {
         if (c == null) return;
         cfg = c;
+        wgrid.set(c.gridWidgets, t);
+        int totalPages = com.omarchytv.home.link.HomePages.total(c.pagesRoot);
+        if (widgetPage > 0 && widgetPage > totalPages) showWidgetPage(0, "remote");
+        else {
+            wnav.set(widgetPages(), widgetPage, t);
+            if (widgetPage > 0) fitGrid();
+        }
+        if (agentShowSeen < 0) agentShowSeen = c.widgetPageShowAt;
+        else if (c.widgetPageShowAt > agentShowSeen) {
+            agentShowSeen = c.widgetPageShowAt;
+            int p = c.widgetPageCurrent;
+            post(() -> {
+                if (activeWs != 1) host.showWorkspace(1);
+                showWidgetPage(p, "agent");
+            });
+        }
+        renderClassicCustomWidgets(c);
         refresh();
+    }
+
+    /** #210: render custom grid widgets marked classicHome=true neatly in the Classic Home column. */
+    private void renderClassicCustomWidgets(LauncherConfig c) {
+        if (classicCustomBox == null || t == null) return;
+        classicCustomBox.removeAllViews();
+        JSONArray cw = com.omarchytv.home.link.HomeWidgets.classicHomeWidgets(c != null ? c.gridWidgets : null);
+        if (cw.length() == 0) {
+            classicCustomBox.setVisibility(GONE);
+            return;
+        }
+        classicCustomBox.setVisibility(VISIBLE);
+        for (int i = 0; i < cw.length(); i++) {
+            JSONObject w = cw.optJSONObject(i);
+            if (w == null) continue;
+            JSONObject d = w.optJSONObject("data");
+            if (d == null) d = new JSONObject();
+            BoxView card = new BoxView(act, s, tf);
+            String title = w.optString("title", w.optString("id", "widget"));
+            String icon = w.optString("icon", "");
+            card.setLegend(icon.isEmpty() ? title : icon + " " + title, px(12), px(16));
+            card.setColors(Color.argb(224, Color.red(t.bg), Color.green(t.bg), Color.blue(t.bg)), t.muted, accent(), t.readableText(t.cyan));
+            String type = w.optString("type", "");
+            String bodyText = "";
+            if ("stat".equals(type)) {
+                bodyText = d.optString("value", "") + (d.optString("unit", "").isEmpty() ? "" : " " + d.optString("unit", ""));
+                if (!d.optString("delta", "").isEmpty()) bodyText += "  (" + d.optString("delta") + ")";
+            } else if ("text".equals(type)) {
+                bodyText = d.optString("text", "");
+            } else if ("list".equals(type)) {
+                JSONArray items = d.optJSONArray("items");
+                StringBuilder sb = new StringBuilder();
+                for (int k = 0; items != null && k < items.length() && k < 4; k++) {
+                    JSONObject it = items.optJSONObject(k);
+                    if (it == null) continue;
+                    if (sb.length() > 0) sb.append("\n");
+                    sb.append(it.optString("label", "")).append("  ").append(it.optString("value", ""));
+                }
+                bodyText = sb.toString();
+            } else {
+                bodyText = type;
+            }
+            TextView tv = text(bodyText, 18, "stat".equals(type));
+            tv.setTextColor("stat".equals(type) ? t.fgBright : t.fg);
+            tv.setSingleLine(false);
+            tv.setMaxLines(4);
+            card.addView(tv);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
+            cl.topMargin = px(12);
+            classicCustomBox.addView(card, cl);
+        }
     }
 
     /** Clock, fastfetch line, widgets; cheap (in-memory reads + small cached files). */
@@ -2397,6 +2484,7 @@ final class HomeV29 extends FrameLayout {
         if (cfg == null || p < 0 || p > 0 && (!hasWidgetPages() || p > com.omarchytv.home.link.HomePages.total(cfg.pagesRoot))) return;
         boolean changed = widgetPage != p;
         widgetPage = p;
+        savedWidgetPage = p;
         if (activeWs == 1) setWorkspace(1);
         if (p > 0) {
             wgrid.showPage(p);

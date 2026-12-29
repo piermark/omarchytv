@@ -62,6 +62,7 @@ final class WidgetGrid extends FrameLayout {
         }
     };
     // editing (long press): "move" or "resize"
+    private final java.util.List<Runnable> refreshers = new java.util.ArrayList<>();
     private String editId, editMode;
     private int ex, ey, ew, eh;
 
@@ -120,6 +121,7 @@ final class WidgetGrid extends FrameLayout {
     void rebuild() {
         View focused = act.getCurrentFocus();
         String focusId = focused != null && focused.getTag() instanceof String ? (String) focused.getTag() : null;
+        stopRefreshers();
         removeAllViews();
         boxes.clear();
         if (t == null || getWidth() <= 0 || getHeight() <= 0) return;
@@ -218,7 +220,20 @@ final class WidgetGrid extends FrameLayout {
                 ImageView iv = new ImageView(act);
                 iv.setScaleType("contain".equals(d.optString("fit")) ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 body.addView(iv, new LinearLayout.LayoutParams(-1, -1));
-                loadImage(d.optString("url"), iv, wPx, hPx);
+                String imgUrl = d.optString("url");
+                int refreshSec = d.optInt("refreshSec", 0);
+                loadImage(imgUrl, iv, wPx, hPx, false);
+                if (refreshSec >= 5) {
+                    final long periodMs = Math.max(5, Math.min(3600, refreshSec)) * 1000L;
+                    final Runnable[] tick = new Runnable[1];
+                    tick[0] = () -> {
+                        if (!isAttachedToWindow()) return;
+                        if (getVisibility() == VISIBLE) loadImage(cacheBust(imgUrl, System.currentTimeMillis()), iv, wPx, hPx, true);
+                        postDelayed(tick[0], periodMs);
+                    };
+                    refreshers.add(tick[0]);
+                    postDelayed(tick[0], periodMs);
+                }
                 break;
             }
             case "page": {
@@ -371,17 +386,31 @@ final class WidgetGrid extends FrameLayout {
 
     // ---------------------------------------------------------------- images (https:// or LAN http://, ≤ 512 KB)
 
-    private void loadImage(String url, ImageView iv, int wPx, int hPx) {
-        Bitmap hit = IMAGES.get(url);
-        if (hit != null) {
-            iv.setImageBitmap(hit);
-            return;
+    private void stopRefreshers() {
+        for (Runnable r : refreshers) removeCallbacks(r);
+        refreshers.clear();
+    }
+
+
+    /** #208: append cache-busting query parameter for periodic in-place image widget refresh. */
+    static String cacheBust(String url, long ts) {
+        if (url == null || url.isEmpty()) return "";
+        return url + (url.indexOf('?') >= 0 ? "&" : "?") + "_otv=" + ts;
+    }
+
+    private void loadImage(String url, ImageView iv, int wPx, int hPx, boolean bypassCache) {
+        if (!bypassCache) {
+            Bitmap hit = IMAGES.get(url);
+            if (hit != null) {
+                iv.setImageBitmap(hit);
+                return;
+            }
         }
         if (!RemotePanes.urlAllowed(url)) return;
         new Thread(() -> {
             Bitmap b = fetch(url, Math.max(1, wPx), Math.max(1, hPx));
             if (b != null) {
-                IMAGES.put(url, b);
+                if (!bypassCache) IMAGES.put(url, b);
                 iv.post(() -> iv.setImageBitmap(b));
             }
         }, "widget-image").start();
@@ -514,6 +543,7 @@ final class WidgetGrid extends FrameLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        stopRefreshers();
         super.onDetachedFromWindow();
         editId = null;
     }
