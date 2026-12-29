@@ -3332,12 +3332,36 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             stopWallpaperIntro();
             return;
         }
+        boolean plain = FractalView.preferPlain(this);
+        boolean loop = cfg.wallpaperLoop && !WallpaperLoopGuard.stuttered(this);
         String mp4 = WallpaperView.introAssetFor(this, cfg.wallpaper, cfg.wallpaperBg);
         if (mp4 == null) {
+            String still = WallpaperView.assetFor(this, cfg.wallpaper, cfg.wallpaperBg);
+            String remoteUrl = WallpaperView.remoteIntroUrlFor(still);
+            String expectedSha = WallpaperView.remoteIntroSha256For(still);
+            boolean hasLight = WallpaperView.remoteIntroHasLightCopy(still);
+            if (remoteUrl == null || expectedSha == null || (plain && !hasLight)) {
+                stopWallpaperIntro();
+                return;
+            }
+            String rKey = Theme.cur().name + ":" + remoteUrl;
+            if (rKey.equals(lastIntroKey) && (!loop || introView != null)) return;
+            java.io.File cached = WallpaperView.remoteIntroCacheFile(this, still);
+            if (cached.isFile() && cached.length() > 0) {
+                if (WallpaperView.verifySha256(cached, expectedSha)) {
+                    lastIntroKey = rKey;
+                    startWallpaperIntroFile(cached, plain, loop);
+                    return;
+                }
+                cached.delete();
+            }
             stopWallpaperIntro();
+            boolean isOffline = cfg.offline || com.omarchytv.home.link.NetPolicy.offline;
+            if (!WallpaperView.shouldFetchRemoteIntro(plain, isOffline, hasLight)) return;
+            lastIntroKey = rKey;
+            downloadRemoteIntroAsync(remoteUrl, expectedSha, cached, rKey, plain, loop);
             return;
         }
-        boolean plain = FractalView.preferPlain(this);
         String light = mp4.substring(0, mp4.length() - 4) + "-light.mp4";
         // v2.21 weak TV: the 540p / 15 fps copy where there is one (Eyes Wide), else the still: no 720p video
         String plan = WallpaperView.introPlan(plain, WallpaperView.assetExists(this, light));
@@ -3346,12 +3370,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             return;
         }
         if ("light".equals(plan)) mp4 = light;
-        boolean loop = cfg.wallpaperLoop && !WallpaperLoopGuard.stuttered(this);
         String key = Theme.cur().name + ":" + mp4;
         // Played once already: stay on the still, unless "Always-animated wallpaper" loops it on every return.
         if (key.equals(lastIntroKey) && (!loop || introView != null)) return;
         lastIntroKey = key;
-        stopWallpaperIntro();
         java.io.File tmp = new java.io.File(getCacheDir(), "wp_intro.mp4");
         try (java.io.InputStream in = getAssets().open(mp4);
              java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
@@ -3361,6 +3383,39 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         } catch (Throwable t) {
             return;
         }
+        startWallpaperIntroFile(tmp, plain, loop);
+    }
+
+    private void downloadRemoteIntroAsync(String remoteUrl, String expectedSha, java.io.File dest, String expectedKey, boolean plain, boolean loop) {
+        Thread th = new Thread(() -> {
+            java.net.HttpURLConnection conn = null;
+            try {
+                conn = (java.net.HttpURLConnection) new java.net.URL(remoteUrl).openConnection();
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(20000);
+                conn.setInstanceFollowRedirects(true);
+                if (conn.getResponseCode() != 200) return;
+                try (java.io.InputStream in = conn.getInputStream()) {
+                    if (WallpaperView.copyAndVerifySha256(in, dest, expectedSha, 25L * 1024 * 1024)) {
+                        handler.post(() -> {
+                            if (!isFinishing() && !isDestroyed() && expectedKey.equals(lastIntroKey) && root != null) {
+                                startWallpaperIntroFile(dest, plain, loop);
+                            }
+                        });
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Silent fallback: keep the bundled still wallpaper with no error shown.
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "omarchytv-remote-intro");
+        th.setDaemon(true);
+        th.start();
+    }
+
+    private void startWallpaperIntroFile(java.io.File tmp, boolean plain, boolean loop) {
+        stopWallpaperIntro();
         android.view.TextureView tv = new android.view.TextureView(this);
         WallpaperLoopGuard guard = new WallpaperLoopGuard(plain ? 15 : 24);
         tv.setFocusable(false);

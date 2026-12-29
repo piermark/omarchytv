@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.26.1] — 2026-12-26 (`versionCode 40`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
+
+Two targeted fixes following `2.26.0`: PIN dialog keyboard reachability on Android TV, and removing SpaceX footage from the bundled packages in favour of commit-pinned on-demand download.
+
+### Fixed
+
+- **Guest/kids profile and kiosk/show mode PIN dialog on TV**: the PIN dialog now positions itself at the top of the screen above the numeric keyboard (`Gravity.TOP` + `SOFT_INPUT_ADJUST_RESIZE` + `IME_FLAG_NO_EXTRACT_UI`) so the **OK** button stays visible while typing, and pressing the remote's **Enter** / **Numpad Enter** / **IME Done** key submits the PIN directly without needing to close the keyboard (verified on the Android 7.1 / API 25 emulator; Sony Bravia live check pending install approval).
+
+### Changed / Licensing
+
+- **Tokyo Night liftoff intro downloaded on demand from official upstream (not redistributed)**: removed `wallpapers/tokyo-night/01-liftoff-sunset.mp4` and `01-liftoff-sunset-light.mp4` from the Android APK and all webOS/Tizen/VIDAA/companion bundles because they contain SpaceX launch footage whose redistribution licence is unclear (while the `omacom/omarchy-themes-intros` repo/editing by yamz8 & DHH is MIT and Tom Ballard's painting is included with permission). Instead, OmarchyTV fetches `tokyo-night/0-liftoff.mp4` on demand from the pinned upstream commit (`a7f0308770fadf596b48825e1c4b7b0e7f8f14c4`), verifies its hardcoded SHA-256 (`717633d219fc87e822ff79eec764ff82ecd8acf6dbb969a398a616c384f5de83`), and caches it locally on the TV. If the TV is offline, offline mode is on, the download or checksum fails, or the TV is a weak/low-RAM device (upstream has no `-light` copy), OmarchyTV silently shows Tom Ballard's bundled still wallpaper with no error.
+
 ## [2.26.0] — 2026-12-26 (`versionCode 39`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
 Unofficial, built on [Omarchy](https://omarchy.org) by DHH. Stability fixes (including Android 7 `SafeToast` and weak-TV Cumulus light loops), experimental Fire TV support from @GrendelRTG, twelve official Omarchy animated theme loops plus the Tokyo Night liftoff intro, Android TV visual polish (fast boot animation and blurred panels), PC-to-TV workflows over encrypted Omarchy Link, guest/kids profiles, kiosk/show mode, and opt-in scenes, monitoring widget packs, and LAN phone presence. **Every new optional feature is off by default.**

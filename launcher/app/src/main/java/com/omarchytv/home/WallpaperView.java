@@ -366,6 +366,93 @@ public class WallpaperView extends View {
         return null;
     }
 
+    static final String LIFTOFF_COMMIT = "a7f0308770fadf596b48825e1c4b7b0e7f8f14c4";
+    static final String LIFTOFF_URL = "https://raw.githubusercontent.com/omacom/omarchy-themes-intros/"
+            + LIFTOFF_COMMIT + "/tokyo-night/0-liftoff.mp4";
+    static final String LIFTOFF_SHA256 = "717633d219fc87e822ff79eec764ff82ecd8acf6dbb969a398a616c384f5de83";
+
+    /** On-demand commit-pinned upstream URL for intros not redistributed in the APK (SpaceX footage, licence unclear). */
+    static String remoteIntroUrlFor(String stillAsset) {
+        if ("wallpapers/tokyo-night/01-liftoff-sunset.webp".equals(stillAsset)) {
+            return LIFTOFF_URL;
+        }
+        return null;
+    }
+
+    /** Hardcoded SHA-256 for an on-demand remote intro, verified before caching or playing. */
+    static String remoteIntroSha256For(String stillAsset) {
+        if ("wallpapers/tokyo-night/01-liftoff-sunset.webp".equals(stillAsset)) {
+            return LIFTOFF_SHA256;
+        }
+        return null;
+    }
+
+    /** Whether upstream provides a -light copy for weak TVs (currently none for tokyo-night/0-liftoff.mp4). */
+    static boolean remoteIntroHasLightCopy(String stillAsset) {
+        return false;
+    }
+
+    /** Policy: never fetch when offline; on weak TVs fetch only if a light copy exists, otherwise keep the still. */
+    static boolean shouldFetchRemoteIntro(boolean weakTv, boolean offline, boolean hasLightCopy) {
+        if (offline) return false;
+        return !weakTv || hasLightCopy;
+    }
+
+    /** Local cache path for an on-demand remote wallpaper intro. */
+    static java.io.File remoteIntroCacheFile(Context c, String stillAsset) {
+        String safe = stillAsset.replace("wallpapers/", "").replace('/', '-').replace(".webp", ".mp4");
+        return new java.io.File(new java.io.File(c.getCacheDir(), "remote-intros"), safe);
+    }
+
+    static boolean verifySha256(java.io.File file, String expectedHex) {
+        if (file == null || !file.isFile() || expectedHex == null || expectedHex.length() != 64) return false;
+        try (java.io.InputStream in = new java.io.FileInputStream(file)) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) != -1) md.update(buf, 0, n);
+            return hexOf(md.digest()).equalsIgnoreCase(expectedHex);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static boolean copyAndVerifySha256(java.io.InputStream in, java.io.File dest, String expectedHex, long maxBytes) {
+        if (in == null || dest == null || expectedHex == null || expectedHex.length() != 64) return false;
+        java.io.File parent = dest.getParentFile();
+        if (parent != null) parent.mkdirs();
+        java.io.File part = new java.io.File(dest.getPath() + ".tmp");
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            long total = 0;
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(part)) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) != -1) {
+                    total += n;
+                    if (total > maxBytes) { part.delete(); return false; }
+                    md.update(buf, 0, n);
+                    out.write(buf, 0, n);
+                }
+            }
+            if (total > 0 && hexOf(md.digest()).equalsIgnoreCase(expectedHex)) {
+                if (dest.exists()) dest.delete();
+                if (part.renameTo(dest)) return true;
+            }
+            part.delete();
+            return false;
+        } catch (Throwable t) {
+            part.delete();
+            return false;
+        }
+    }
+
+    private static String hexOf(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) sb.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+        return sb.toString();
+    }
+
     static String introAssetFor(Context c, String which, int idx) {
         String img = assetFor(c, which, idx);
         if (img == null || !img.endsWith(".webp")) return null;
