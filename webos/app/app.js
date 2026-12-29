@@ -3422,11 +3422,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     var Ctor = speechCtor();
     if (!Ctor) { cb("unsupported"); return; }
     try {
-      var r = new Ctor(), done = false;
-      r.lang = speechLang(); r.interimResults = false; r.maxAlternatives = 1;
-      r.onresult = function (ev) { if (done) return; done = true; var a = ev.results && ev.results[0] && ev.results[0][0]; cb(null, a ? a.transcript : ""); };
-      r.onerror = function () { if (!done) { done = true; cb("error"); } };
-      r.onend = function () { if (!done) { done = true; cb("error"); } };
+      var r = new Ctor();
+      r.lang = speechLang(); r.maxAlternatives = 1;
+      speechCollect(r, function (t) { cb(t ? null : "error", t); });   // same partial-as-final trap as listen()
       r.start();
     } catch (e) { cb("unsupported"); }
   }
@@ -4639,15 +4637,38 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     if (l.kind === "youtube" && l.videoId) { if (cfg.embedPlayer) openEmbed(l.videoId); else { closeModal(); openYoutubeApp(l.videoId); } return; }
     closeModal(); openUrlOnTv(l.url);
   }
+  // webOS flags the first partial result as final, so a single final transcript holds only the
+  // first words of the sentence (measured: "Die Free" of a longer question). Keep interim
+  // results on, collect every result and call back once the recognizer has been quiet for a
+  // moment or has ended.
+  function speechCollect(r, onDone) {
+    var done = false, timer = null, heard = "";
+    function finish() {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      onDone(heard);
+    }
+    r.interimResults = true;
+    r.onresult = function (ev) {
+      var t = "";
+      for (var i = 0; ev.results && i < ev.results.length; i++) if (ev.results[i] && ev.results[i][0]) t += ev.results[i][0].transcript + " ";
+      t = t.trim();
+      if (!t) return;
+      heard = t;
+      clearTimeout(timer);
+      timer = setTimeout(finish, 1500);
+    };
+    r.onerror = finish;
+    r.onend = finish;
+  }
   function listen(onText) {
     var SR = speechCtor();
     if (!SR) { showToast("Voice is not available on this TV · use the keyboard"); return false; }
     try {
       var r = new SR();
       r.lang = speechLang();
-      r.interimResults = false;
-      r.onresult = function (ev) { var t = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : ""; if (t) onText(t); };
-      r.onerror = function () { showToast("I didn't catch that · try again or type"); };
+      speechCollect(r, function (t) { if (t) onText(t); else showToast("I didn't catch that · try again or type"); });
       r.start(); showToast("Listening…");
       gbFace.pose = "alert"; setTimeout(function () { if (gbFace.pose === "alert") gbFace.pose = "idle"; renderPluginsUI(); }, 4000);
       renderPluginsUI();
@@ -5180,6 +5201,8 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     openSpacexModal: openSpacexModal,
     openGrokbotCompanionModal: openGrokbotCompanionModal,
     openCompanionChat: openCompanionChat,
+    listen: listen,
+    officeListen: officeListen,
     openOmarchyMenu: openOmarchyMenu,
     openLightsModal: openLightsModal,
     openAllSettingsModal: openAllSettingsModal,
