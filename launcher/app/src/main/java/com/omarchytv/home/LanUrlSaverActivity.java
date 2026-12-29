@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -59,6 +60,12 @@ public class LanUrlSaverActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String target) {
                 return !HomeWidgets.lanUrl(target);
+            }
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (web != null) { web.destroy(); web = null; }
+                if (!isFinishing()) { finish(); overridePendingTransition(0, 0); }
+                return true;
             }
         });
         setContentView(web);
