@@ -8,7 +8,10 @@ import android.view.KeyEvent;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 /**
  * Shared PIN entry dialog for Guest/Kids profile and Kiosk/Show mode (v2.26.1).
@@ -35,6 +38,15 @@ final class PinDialog {
         return Gravity.TOP | Gravity.CENTER_HORIZONTAL;
     }
 
+    /** Very short screens (e.g. 640x320 landscape) leave little room above the keyboard. */
+    static boolean compactScreen(int screenHeightDp) {
+        return screenHeightDp > 0 && screenHeightDp < 400;
+    }
+
+    static int topOffsetDp(boolean compact) {
+        return compact ? 0 : 24;
+    }
+
     static boolean isSubmitAction(int actionId, KeyEvent event) {
         if (actionId == EditorInfo.IME_ACTION_DONE
                 || actionId == EditorInfo.IME_ACTION_GO
@@ -58,17 +70,42 @@ final class PinDialog {
         in.setImeOptions(imeOptions());
 
         final boolean[] submitted = {false};
-        AlertDialog dlg = new AlertDialog.Builder(activity)
-                .setTitle("PIN")
-                .setView(in)
-                .setPositiveButton("OK", (d, w) -> {
-                    if (!submitted[0]) {
-                        submitted[0] = true;
-                        onSubmit.onPin(in.getText().toString());
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .create();
+        final float density = activity.getResources().getDisplayMetrics().density;
+        final boolean compact = compactScreen(activity.getResources().getConfiguration().screenHeightDp);
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+        Button compactOk = null, compactCancel = null;
+        if (compact) {
+            // One row so the input field and both buttons stay above the keyboard.
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            int pad = Math.round(16 * density);
+            row.setPadding(pad, Math.round(4 * density), pad, Math.round(4 * density));
+            TextView label = new TextView(activity);
+            label.setText("PIN");
+            label.setTextSize(18);
+            label.setPadding(0, 0, Math.round(12 * density), 0);
+            row.addView(label);
+            row.addView(in, new LinearLayout.LayoutParams(0, -2, 1f));
+            compactCancel = new Button(activity);
+            compactCancel.setText("Cancel");
+            compactOk = new Button(activity);
+            compactOk.setText("OK");
+            row.addView(compactCancel);
+            row.addView(compactOk);
+            builder.setView(row);
+        } else {
+            builder.setTitle("PIN")
+                    .setView(in)
+                    .setPositiveButton("OK", (d, w) -> {
+                        if (!submitted[0]) {
+                            submitted[0] = true;
+                            onSubmit.onPin(in.getText().toString());
+                        }
+                    })
+                    .setNegativeButton("Cancel", null);
+        }
+        AlertDialog dlg = builder.create();
 
         Runnable submitNow = () -> {
             if (!submitted[0]) {
@@ -78,6 +115,13 @@ final class PinDialog {
                 onSubmit.onPin(pin);
             }
         };
+
+        if (compact) {
+            final Button okButton = compactOk;
+            final Button cancelButton = compactCancel;
+            okButton.setOnClickListener(v -> submitNow.run());
+            cancelButton.setOnClickListener(v -> dlg.dismiss());
+        }
 
         in.setOnEditorActionListener((v, actionId, event) -> {
             if (isSubmitAction(actionId, event)) {
@@ -99,10 +143,14 @@ final class PinDialog {
             w.setSoftInputMode(softInputMode());
             WindowManager.LayoutParams lp = w.getAttributes();
             lp.gravity = dialogGravity();
-            lp.y = Math.round(24 * activity.getResources().getDisplayMetrics().density);
+            lp.y = Math.round(topOffsetDp(compact) * density);
             w.setAttributes(lp);
         }
         dlg.show();
+        if (compact && dlg.getWindow() != null) {
+            int width = activity.getResources().getDisplayMetrics().widthPixels;
+            dlg.getWindow().setLayout(Math.round(width * 0.85f), WindowManager.LayoutParams.WRAP_CONTENT);
+        }
         in.requestFocus();
         return dlg;
     }

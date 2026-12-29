@@ -146,26 +146,35 @@ public class SlideshowActivity extends Activity {
         bar.setPadding(20, 10, 20, 10);
         bar.setBackgroundColor(Color.argb(235, Color.red(t.bg), Color.green(t.bg), Color.blue(t.bg)));
 
+        float density = getResources().getDisplayMetrics().density;
+        boolean narrowHeader = isNarrowHeader(getResources().getConfiguration().screenWidthDp);
+
         TextView brand = new TextView(this);
-        brand.setText("OMARCHY TV  //  SLIDESHOW");
+        brand.setText(narrowHeader ? "OMARCHY TV" : "OMARCHY TV  //  SLIDESHOW");
         brand.setTypeface(tf, Typeface.BOLD);
         brand.setTextColor(t.accent);
-        brand.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        bar.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
+        brand.setTextSize(TypedValue.COMPLEX_UNIT_SP, narrowHeader ? 13 : 15);
+        brand.setPadding(0, 0, Math.round((narrowHeader ? 8 : 16) * density), 0);
+        bar.addView(brand, new LinearLayout.LayoutParams(-2, -2));
 
         metaView = new TextView(this);
         metaView.setTypeface(tf);
         metaView.setTextColor(t.fgDim);
-        metaView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        float density = getResources().getDisplayMetrics().density;
-        metaView.setPadding(0, 0, Math.round(24 * density), 0);
-        bar.addView(metaView);
+        metaView.setTextSize(TypedValue.COMPLEX_UNIT_SP, narrowHeader ? 11 : 14);
+        metaView.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        metaView.setPadding(0, 0, Math.round((narrowHeader ? 12 : 24) * density), 0);
+        bar.addView(metaView, new LinearLayout.LayoutParams(0, -2, 1f));
 
         clockView = new TextView(this);
         clockView.setTypeface(tf, Typeface.BOLD);
         clockView.setTextColor(t.fgBright);
-        clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, narrowHeader ? 12 : 16);
         bar.addView(clockView);
+
+        for (TextView v : new TextView[]{brand, metaView, clockView}) {
+            v.setSingleLine(true);
+            v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        }
 
         tile.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 
@@ -185,7 +194,7 @@ public class SlideshowActivity extends Activity {
         stage.addView(video, vlp);
 
         emptyView = new TextView(this);
-        emptyView.setText("No photos or videos yet.\nOpen Settings -> Screensaver -> Upload photos via QR\nor point slideshow.folder to a USB/local folder.");
+        emptyView.setText("No photos or videos yet.\nTo upload from your phone, open the main omarchytv menu\n-> Screensaver -> Upload photos & videos (QR)");
         emptyView.setTypeface(tf);
         emptyView.setTextColor(t.fg);
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
@@ -196,6 +205,10 @@ public class SlideshowActivity extends Activity {
         tile.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1f));
         outer.addView(tile, new FrameLayout.LayoutParams(-1, -1));
         setContentView(outer);
+    }
+
+    static boolean isNarrowHeader(int screenWidthDp) {
+        return screenWidthDp > 0 && screenWidthDp < 800;
     }
 
     private ImageView makeImageView() {
@@ -255,6 +268,8 @@ public class SlideshowActivity extends Activity {
 
     private void showPhoto(SlideshowStore.MediaItem item) {
         video.setVisibility(View.GONE);
+        imgA.setVisibility(View.VISIBLE);
+        imgB.setVisibility(View.VISIBLE);
         int maxW = weakTv ? 1280 : 1920, maxH = weakTv ? 720 : 1080;
         Bitmap bmp = decodeSampled(item.file, maxW, maxH);
         if (bmp == null) {
@@ -289,6 +304,12 @@ public class SlideshowActivity extends Activity {
     }
 
     private void showVideo(SlideshowStore.MediaItem item) {
+        // Hide previous photos so the letterbox around a video is black.
+        for (ImageView img : new ImageView[]{imgA, imgB}) {
+            img.setAlpha(0f);
+            img.setImageDrawable(null);
+            img.setVisibility(View.INVISIBLE);
+        }
         video.setVisibility(View.VISIBLE);
         video.bringToFront();
         video.setVideoURI(Uri.fromFile(item.file));

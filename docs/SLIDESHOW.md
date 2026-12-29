@@ -12,8 +12,8 @@ An Omarchy-styled photo & video slideshow (tiled Hyprland-like frame, active the
 
 Security & limits: LAN peers only, a fresh 6-digit PIN for each upload session, required on every upload, content verified by magic bytes (extensions are never trusted), safe generated filenames (no path traversal), max 25 MB/photo, max 150 MB/video, max 200 items / 500 MB total, minimum 200 MB free space preserved on the TV.
 
-### 2. Local Folder on the TV (No Account)
-Point `slideshow.folder` in `omarchytv.json` to a readable folder on the TV:
+### 2. The App's Own Folder on the TV (No Account)
+Point `slideshow.folder` in `omarchytv.json` to a folder inside the app's own external files directory:
 ```json
 {
   "slideshow": {
@@ -27,7 +27,9 @@ Point `slideshow.folder` in `omarchytv.json` to a readable folder on the TV:
 }
 ```
 
-> **Limitation:** OmarchyTV does not request storage or media permissions. Use a subfolder of the app's own external files directory (shown above), which you can fill with `adb push`. Shared folders such as /sdcard/Pictures and USB drives are generally not readable by the app. To show files from a USB drive, copy them there from a PC, serve them with `omarchy-link photos`, or upload them with the phone QR code.
+Copy files there from a computer, for example with `adb push photo.jpg /sdcard/Android/data/com.omarchytv.home/files/slideshow/`. OmarchyTV does not request storage or media permissions, so shared folders such as `/sdcard/Pictures` are generally not readable.
+
+> **USB drives are not supported yet.** To use files from a USB drive, copy them on a computer into the app's folder above, serve them with `omarchy-link photos`, or upload them from your phone with the QR code.
 
 ### 3. LAN HTTP Manifest URL (Android TV; NAS / Home Server / PC)
 Point `slideshow.lanUrl` to any private LAN / tailnet JSON manifest (`{"items": [{"url": "http://192.168.1.x:8767/media/photo.jpg", "kind": "photo"}]}`). Media is cached locally on the TV so offline playback continues without errors.
@@ -59,4 +61,4 @@ Since **March 31, 2025**, Google removed `photoslibrary.readonly` for third-part
 - **Videos:** Muted by default (`videoMuted: true`, press `M`/Mute to toggle sound), capped at `videoMaxSec` (default `30`s, `0` = full clip), unsupported codecs are skipped gracefully.
 - **Weak TVs (< 2.5 GB RAM):** Automatic light mode — downsampled images, no Ken Burns zoom, videos disabled by default (`videoOnWeak: false`).
 - **Offline:** Plays cached photos/videos; if empty in screensaver mode, falls back silently to the still wallpaper with no errors.
-- **Platform support:** Full Photo & Video Slideshow (QR upload, local folder, LAN manifest, shared album) is currently **Android TV / Google TV**. Tizen and webOS support is planned for a future release.
+- **Platform support:** Full Photo & Video Slideshow (QR upload, app's own folder, LAN manifest, shared album, PC-side Google Photos Picker) is currently **Android TV / Google TV**. Tizen and webOS support is planned for a future release.

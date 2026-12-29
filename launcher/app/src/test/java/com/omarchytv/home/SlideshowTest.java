@@ -144,4 +144,12 @@ public class SlideshowTest {
         assertFalse(SlideshowQrDialog.usableLan(InetAddress.getByName("8.8.8.8")));
         assertFalse(SlideshowQrDialog.usableLan(InetAddress.getByName("fd00::1")));
     }
+
+    @Test
+    public void onlyNarrowScreensUseShortHeader() {
+        assertTrue(SlideshowActivity.isNarrowHeader(640));
+        assertFalse(SlideshowActivity.isNarrowHeader(960));
+        assertFalse(SlideshowActivity.isNarrowHeader(1920));
+        assertFalse(SlideshowActivity.isNarrowHeader(0));
+    }
 }

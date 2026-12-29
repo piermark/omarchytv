@@ -23,6 +23,16 @@ public class PinDialogTest {
     }
 
     @Test
+    public void onlyShortScreensUseCompactLayout() {
+        assertTrue(PinDialog.compactScreen(320));
+        assertEquals(0, PinDialog.topOffsetDp(true));
+        assertFalse(PinDialog.compactScreen(540));
+        assertFalse(PinDialog.compactScreen(720));
+        assertFalse(PinDialog.compactScreen(0));
+        assertEquals(24, PinDialog.topOffsetDp(false));
+    }
+
+    @Test
     public void enterAndImeDoneSubmitPin() {
         assertTrue(PinDialog.isSubmitAction(EditorInfo.IME_ACTION_DONE, null));
         assertTrue(PinDialog.isSubmitAction(EditorInfo.IME_ACTION_GO, null));

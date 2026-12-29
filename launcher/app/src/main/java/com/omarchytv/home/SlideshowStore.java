@@ -232,7 +232,7 @@ public final class SlideshowStore {
         return SaveResult.ok(out, type);
     }
 
-    /** Collects validated media from app-private uploads, cache, and optional USB/local folder. */
+    /** Collects validated media from app-private uploads, cache, and optional folder in the app's own storage. */
     public static List<MediaItem> listMedia(File storeDir, String folderPath, int apiLevel) {
         List<MediaItem> out = new ArrayList<>();
         addDir(out, storeDir, "upload", apiLevel);
