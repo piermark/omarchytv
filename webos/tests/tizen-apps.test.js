@@ -38,12 +38,18 @@ function boot({ tizen, apps, cfg, inputs, switchInput, webOS, palmServiceBridge 
   const listeners = {};
   const store = {};
   if (cfg) store.omarchytv_cfg_2110 = JSON.stringify(cfg);
+  const barButtons = Array.from({ length: 13 }, (_, idx) => {
+    const btn = fakeElement();
+    btn.getAttribute = (k) => (k === "data-bar-idx" ? String(idx) : k === "data-ws" && idx >= 1 && idx <= 5 ? String(idx - 1) : null);
+    btn.classList = { contains: (c) => c === "bar-icon-btn" && idx >= 6, add() {}, remove() {}, toggle() {} };
+    return btn;
+  });
   const doc = {
     getElementById: (id) => byId[id] || (byId[id] = fakeElement()),
     createElement: () => fakeElement(),
     createElementNS: () => fakeElement(),
     querySelector: () => fakeElement(),
-    querySelectorAll: () => [],
+    querySelectorAll: (sel) => (sel === "[data-bar-idx]" ? barButtons : []),
     addEventListener() {}, removeEventListener() {},
     body: fakeElement(), documentElement: fakeElement(), hidden: false, title: ""
   };
@@ -70,14 +76,16 @@ function boot({ tizen, apps, cfg, inputs, switchInput, webOS, palmServiceBridge 
   vm.createContext(ctx);
   for (const [f, src] of SRC) vm.runInContext(src, ctx, { filename: f });
   return {
-    ctx, store,
+    ctx, store, byId, barButtons,
     tiles: () => byId["dock-strip"].children,
     focusedName: () => byId["dock-app-name"].textContent,
     toast: () => (byId.toast ? byId.toast.textContent : ""),
     inputTiles: () => byId["ws2-grid"].children,
     inputTitle: () => byId["ws2-title"].textContent,
+    sysRows: () => (byId["ws5-list"] ? byId["ws5-list"].children : []),
+    modalRows: () => (byId["modal-list"] ? byId["modal-list"].children : []),
     // A short remote press: keydown then keyup, through the app's own key handlers.
-    press: (key) => ["keydown", "keyup"].forEach((t) => (listeners[t] || []).forEach((f) => f({ type: t, key, keyCode: key === "Enter" ? 13 : 0, preventDefault() {} }))),
+    press: (key) => ["keydown", "keyup"].forEach((t) => (listeners[t] || []).forEach((f) => f({ type: t, key, keyCode: key === "Enter" ? 13 : 0, preventDefault() {}, stopPropagation() {} }))),
     grid: () => byId["ws3-grid"].children,
     emit: (detail) => (listeners["omarchy-tizen-apps"] || []).forEach((f) => f({ type: "omarchy-tizen-apps", detail })),
     emitInputs: (detail) => (listeners["omarchy-tizen-inputs"] || []).forEach((f) => f({ type: "omarchy-tizen-inputs", detail }))
@@ -106,25 +114,26 @@ test("webOS keeps the static LG app list", () => {
   assert.doesNotMatch(t.tiles().map((d) => d.className + d.innerHTML).join(), /tile-icon|tile-fallback|icon-failed/, "no Tizen artwork markup");
 });
 
-test("Tizen shows the adapter's installed apps instead of the LG defaults, keeping brand tiles", () => {
+test("Tizen shows the TV dock tile first plus the adapter's installed apps, keeping brand tiles", () => {
   const t = boot({ tizen: fakeTizen(), apps: SAMSUNG });
-  assert.strictEqual(t.tiles().length, 3);
-  assert.strictEqual(t.focusedName(), "Netflix");
-  assert.match(t.tiles()[0].innerHTML, /#e50914/, "Netflix keeps its Omarchy brand tile");
-  assert.match(t.tiles()[2].innerHTML, /HBO Max/, "an app without a known brand still gets a tile");
+  assert.strictEqual(t.tiles().length, 4);
+  assert.strictEqual(t.focusedName(), "TV");
+  assert.match(t.tiles()[0].innerHTML, />TV</, "TV dock tile stays first");
+  assert.match(t.tiles()[1].innerHTML, /#e50914/, "Netflix keeps its Omarchy brand tile");
+  assert.match(t.tiles()[3].innerHTML, /HBO Max/, "an app without a known brand still gets a tile");
 });
 
-test("Tizen apps arriving by event replace the list, keep saved order/hidden apps and focus by id", () => {
+test("Tizen apps arriving by event replace the list, keep TV first plus saved order/hidden apps and focus by id", () => {
   const t = boot({ tizen: fakeTizen(), cfg: { appOrder: ["youtube", "netflix"], hiddenApps: ["hbomax"] } });
   t.emit(SAMSUNG);
-  assert.deepStrictEqual(t.tiles().map((d) => d.innerHTML.match(/>([^<>]+)<\/div><\/div>$/)[1]), ["YouTube", "NETFLIX"]);
-  t.ctx.__OMARCHY_STATE.dockIdx = 1;   // focus Netflix
+  assert.deepStrictEqual(t.tiles().map((d) => d.innerHTML.match(/>([^<>]+)<\/div><\/div>$/)[1]), ["TV", "YouTube", "NETFLIX"]);
+  t.ctx.__OMARCHY_STATE.dockIdx = 2;   // focus Netflix
   t.ctx.OmarchyTestAPI.switchWorkspace(0);
   assert.strictEqual(t.focusedName(), "Netflix");
   // A newly installed app is added before the focused one in default order: focus stays on Netflix.
   t.emit([{ id: "disney", name: "Disney+", tizenId: "3201901017640", brand: "disney" }].concat(SAMSUNG));
   assert.strictEqual(t.focusedName(), "Netflix");
-  assert.strictEqual(t.tiles().length, 3, "youtube, netflix, disney (hbomax stays hidden)");
+  assert.strictEqual(t.tiles().length, 4, "tv, youtube, netflix, disney (hbomax stays hidden)");
   const saved = JSON.parse(t.store.omarchytv_cfg_2110);
   assert.deepStrictEqual(saved.appOrder, ["youtube", "netflix"]);
   assert.deepStrictEqual(saved.hiddenApps, ["hbomax"]);
@@ -135,8 +144,8 @@ test("empty or malformed Tizen app lists never wipe the dock", () => {
   t.emit([]);
   t.emit(null);
   t.emit([{ name: "no id" }, { id: "x", name: "no tizen id" }]);
-  assert.strictEqual(t.tiles().length, 3);
-  assert.strictEqual(t.focusedName(), "Netflix");
+  assert.strictEqual(t.tiles().length, 4);
+  assert.strictEqual(t.focusedName(), "TV");
 });
 
 const DISNEY = { id: "disney", name: "Disney+", tizenId: "3201901017640", brand: "disney" };
@@ -147,10 +156,10 @@ test("uninstalling the focused All Apps tile moves focus to the last remaining a
   const cfg = { appOrder: ["youtube", "netflix", "hbomax"], hiddenApps: ["disney"] };
   const t = boot({ tizen: tz, apps: SAMSUNG.concat(DISNEY), cfg });
   t.ctx.OmarchyTestAPI.switchWorkspace(2);
-  t.press("ArrowRight"); t.press("ArrowRight");
+  t.press("ArrowRight"); t.press("ArrowRight"); t.press("ArrowRight");
   assert.match(focused(t.grid())[0].innerHTML, /HBO Max/);
   t.emit([SAMSUNG[0], SAMSUNG[1], DISNEY]);   // HBO Max uninstalled
-  assert.strictEqual(t.grid().length, 2, "youtube, netflix: disney stays hidden");
+  assert.strictEqual(t.grid().length, 3, "tv, youtube, netflix: disney stays hidden");
   assert.strictEqual(focused(t.grid()).length, 1, "exactly one focused tile");
   assert.match(focused(t.grid())[0].innerHTML, /NETFLIX/);
   assert.strictEqual(t.ctx.document.getElementById("ws3-title").textContent, "Netflix");
@@ -167,9 +176,9 @@ test("uninstalling the focused All Apps tile moves focus to the last remaining a
 test("a catalogue shrink keeps a surviving focused app by id on both the dock and All Apps", () => {
   const tz = fakeTizen();
   const t = boot({ tizen: tz, apps: SAMSUNG });
-  t.press("ArrowRight"); t.press("ArrowRight");   // dock: HBO Max
+  t.press("ArrowRight"); t.press("ArrowRight"); t.press("ArrowRight");   // dock: HBO Max
   t.ctx.OmarchyTestAPI.switchWorkspace(2);
-  t.press("ArrowRight");   // All Apps: YouTube
+  t.press("ArrowRight"); t.press("ArrowRight");   // All Apps: YouTube
   t.emit([SAMSUNG[2], SAMSUNG[1]]);   // Netflix uninstalled, the rest reordered
   assert.match(focused(t.grid())[0].innerHTML, />YouTube</);
   t.press("Enter");
@@ -184,7 +193,7 @@ test("a catalogue shrink keeps a surviving focused app by id on both the dock an
 test("a native Tizen launch failure is reported, not shown as a launch", () => {
   const tz = fakeTizen((id, ok, err) => err({ name: "NotFoundError", message: "app not installed" }));
   const t = boot({ tizen: tz, apps: SAMSUNG });
-  t.tiles()[0].onclick();
+  t.tiles()[1].onclick();
   assert.deepStrictEqual(tz.calls, ["3201907018807"]);
   assert.match(t.toast(), /Netflix/);
   assert.doesNotMatch(t.toast(), /^Launching/);
@@ -193,7 +202,7 @@ test("a native Tizen launch failure is reported, not shown as a launch", () => {
 
 test("a synchronous Tizen launch exception is reported too", () => {
   const t = boot({ tizen: fakeTizen(() => { throw new Error("SecurityError: privilege"); }), apps: SAMSUNG });
-  t.tiles()[1].onclick();
+  t.tiles()[2].onclick();
   assert.doesNotMatch(t.toast(), /^Launching/);
   assert.match(t.toast(), /YouTube/);
 });
@@ -222,7 +231,7 @@ const ICONS = [
 
 test("Tizen tiles show the installed app's native icon from iconPath", () => {
   const t = boot({ tizen: fakeTizen(), apps: ICONS });
-  const [netflix, youtube] = t.tiles().map((d) => d.innerHTML);
+  const [, netflix, youtube] = t.tiles().map((d) => d.innerHTML);
   assert.match(netflix, /<img class="tile-icon" src="\/opt\/usr\/globalapps\/3201907018807\/shared\/res\/icon\.png"/);
   assert.match(youtube, /src="file:\/\/\/opt\/usr\/globalapps\/111299001912\/shared\/res\/yt\.png"/);
   assert.doesNotMatch(netflix, />NETFLIX</, "no typographic recreation when real artwork exists");
@@ -233,12 +242,12 @@ test("unsafe or remote iconPaths are dropped, never injected into the tile", () 
   const t = boot({ tizen: fakeTizen(), apps: ICONS });
   const html = t.tiles().map((d) => d.innerHTML).join("\n");
   assert.doesNotMatch(html, /onerror=|alert|example\.com|javascript:/);
-  assert.strictEqual(t.tiles().length, 5, "apps with a bad icon still get a tile");
+  assert.strictEqual(t.tiles().length, 6, "TV tile plus all 5 apps (including ones with bad icons) get a tile");
 });
 
 test("native artwork stays on for Tizen even with the text-tiles setting, webOS still honours it", () => {
   const tz = boot({ tizen: fakeTizen(), apps: ICONS, cfg: { textTiles: true } });
-  assert.match(tz.tiles()[0].innerHTML, /<img class="tile-icon"/);
+  assert.match(tz.tiles()[1].innerHTML, /<img class="tile-icon"/);
   const web = boot({ cfg: { textTiles: true } });
   assert.match(web.tiles()[1].innerHTML, /tile-text-only/);
   assert.doesNotMatch(web.tiles()[1].innerHTML, /<img/);
@@ -246,14 +255,14 @@ test("native artwork stays on for Tizen even with the text-tiles setting, webOS 
 
 test("a broken Tizen icon falls back to a generic app icon plus the name, and stays that way", () => {
   const t = boot({ tizen: fakeTizen(), apps: ICONS });
-  const tile = t.tiles()[0];
+  const tile = t.tiles()[1];
   tile.querySelector("img.tile-icon").onerror();
   assert.match(tile.className, /icon-failed/);
   assert.match(tile.innerHTML, /tile-fallback[\s\S]*<svg[\s\S]*Netflix/, "generic icon + name are in the tile");
   t.ctx.OmarchyTestAPI.switchWorkspace(0);   // re-render: the known-broken icon is not retried
-  assert.doesNotMatch(t.tiles()[0].innerHTML, /<img/);
-  assert.match(t.tiles()[0].className, /icon-failed/);
-  assert.match(t.tiles()[1].innerHTML, /<img class="tile-icon"/, "other icons are unaffected");
+  assert.doesNotMatch(t.tiles()[1].innerHTML, /<img/);
+  assert.match(t.tiles()[1].className, /icon-failed/);
+  assert.match(t.tiles()[2].innerHTML, /<img class="tile-icon"/, "other icons are unaffected");
 });
 
 // Adapter contract: iconPaths = [verified store cache if known, the app's native icon if different], iconPath = iconPaths[0].
@@ -266,51 +275,52 @@ const CANDIDATES = [
 
 test("a missing store-cache icon falls through to the native icon, and redraws skip the bad cache", () => {
   const t = boot({ tizen: fakeTizen(), apps: CANDIDATES });
-  const tile = t.tiles()[0];
+  const tile = t.tiles()[1];
   assert.match(tile.innerHTML, /<img class="tile-icon" src="\/opt\/share\/webappservice\//, "store cache tried first");
   const img = tile.querySelector("img.tile-icon");
   img.onerror();
   assert.strictEqual(img.src, NATIVE);
   assert.doesNotMatch(tile.className, /icon-failed/, "no generic icon while a candidate is left");
   t.ctx.OmarchyTestAPI.switchWorkspace(0);
-  assert.match(t.tiles()[0].innerHTML, /src="\/opt\/usr\/globalapps\/3201907018807\/shared\/res\/icon\.png"/);
-  assert.doesNotMatch(t.tiles()[0].innerHTML, /webappservice/, "known-bad cache is not retried");
+  assert.match(t.tiles()[1].innerHTML, /src="\/opt\/usr\/globalapps\/3201907018807\/shared\/res\/icon\.png"/);
+  assert.doesNotMatch(t.tiles()[1].innerHTML, /webappservice/, "known-bad cache is not retried");
   t.ctx.OmarchyTestAPI.switchWorkspace(2);
-  assert.match(t.grid()[0].innerHTML, /globalapps\/3201907018807/, "All Apps shares the per-path failure cache");
+  assert.match(t.grid()[1].innerHTML, /globalapps\/3201907018807/, "All Apps shares the per-path failure cache");
 });
 
 test("the generic icon and name appear only after every candidate fails", () => {
   const t = boot({ tizen: fakeTizen(), apps: CANDIDATES });
-  const tile = t.tiles()[0];
+  const tile = t.tiles()[1];
   const img = tile.querySelector("img.tile-icon");
   img.onerror();
   assert.doesNotMatch(tile.className, /icon-failed/);
   img.onerror();
   assert.match(tile.className, /icon-failed/);
   t.ctx.OmarchyTestAPI.switchWorkspace(0);
-  assert.doesNotMatch(t.tiles()[0].innerHTML, /<img/);
-  assert.match(t.tiles()[0].className, /icon-failed/);
-  assert.match(t.tiles()[0].innerHTML, /tile-fallback[\s\S]*<svg[\s\S]*Netflix/);
-  assert.match(t.tiles()[1].innerHTML, /<img class="tile-icon"/, "other apps keep their icons");
+  assert.doesNotMatch(t.tiles()[1].innerHTML, /<img/);
+  assert.match(t.tiles()[1].className, /icon-failed/);
+  assert.match(t.tiles()[1].innerHTML, /tile-fallback[\s\S]*<svg[\s\S]*Netflix/);
+  assert.match(t.tiles()[2].innerHTML, /<img class="tile-icon"/, "other apps keep their icons");
 });
 
 test("unsafe or remote candidates are skipped, a later local one is used", () => {
   const t = boot({ tizen: fakeTizen(), apps: [{ id: "netflix", name: "Netflix", tizenId: "3201907018807", iconPath: 'x.png" onerror="alert(1)',
     iconPaths: ["http://example.com/i.png", "javascript:alert(1)", "/opt/../etc/passwd", NATIVE] }] });
-  const html = t.tiles()[0].innerHTML;
+  const html = t.tiles()[1].innerHTML;
   assert.doesNotMatch(html, /onerror=|alert|example\.com|javascript:|\.\./);
   assert.match(html, /src="\/opt\/usr\/globalapps\/3201907018807\/shared\/res\/icon\.png"/);
-  t.tiles()[0].querySelector("img.tile-icon").onerror();
-  assert.match(t.tiles()[0].className, /icon-failed/, "the unsafe entries are never tried");
+  t.tiles()[1].querySelector("img.tile-icon").onerror();
+  assert.match(t.tiles()[1].className, /icon-failed/, "the unsafe entries are never tried");
 });
 
 test("All Apps grid uses the same artwork and order/hidden state", () => {
   const t = boot({ tizen: fakeTizen(), apps: ICONS, cfg: { appOrder: ["youtube"], hiddenApps: ["evil", "remote", "js"] } });
   t.ctx.OmarchyTestAPI.switchWorkspace(2);
   const grid = t.ctx.document.getElementById("ws3-grid").children;
-  assert.strictEqual(grid.length, 2);
-  assert.match(grid[0].innerHTML, /yt\.png/);
-  assert.match(grid[1].innerHTML, /icon\.png/);
+  assert.strictEqual(grid.length, 3);
+  assert.match(grid[0].innerHTML, />TV</);
+  assert.match(grid[1].innerHTML, /yt\.png/);
+  assert.match(grid[2].innerHTML, /icon\.png/);
 });
 
 // ---- HDMI / TV inputs via window.OMARCHY_TIZEN_INPUTS + OMARCHY_TIZEN_SWITCH_INPUT ----
@@ -476,4 +486,117 @@ test("webOS app launches preserve the upstream Palm bridge callback lifecycle", 
   assert.strictEqual(calls[0].payload.id, "netflix");
   assert.strictEqual(typeof bridges[bridges.length - 1].onservicecallback, "function");
   assert.doesNotThrow(() => bridges[bridges.length - 1].onservicecallback("{\"returnValue\":true}"));
+});
+
+// ---- Tizen TV dock tile & dead LG-webOS controls ----
+
+test("Tizen TV dock tile respects tvEnabled=false and opens configured HDMI input without hijacking WS2 TV row", () => {
+  const calls = [];
+  const tz = fakeTizen();
+  const inputsWithHdmi4 = INPUTS.concat([{ id: "hdmi4", name: "HDMI 4", sub: "HDMI 4 · Sky Q · Connected", tizenInput: true }]);
+  const t = boot({ tizen: tz, apps: SAMSUNG, inputs: inputsWithHdmi4, cfg: { tvInput: "hdmi4" }, switchInput: (id, ok) => { calls.push(id); ok(); } });
+  t.tiles()[0].onclick();
+  assert.deepStrictEqual(calls, ["hdmi4"], "dock TV tile launches configured HDMI 4");
+  assert.deepStrictEqual(tz.calls, [], "never calls application.launch for TV tile");
+  // WS2 TV row must still switch to the live TV tuner even when dock TV tile is configured to hdmi4.
+  t.ctx.OmarchyTestAPI.switchWorkspace(1);
+  t.inputTiles()[0].onclick();
+  assert.deepStrictEqual(calls, ["hdmi4", "tv"], "WS2 TV row still switches to tuner");
+  const hidden = boot({ tizen: fakeTizen(), apps: SAMSUNG, inputs: inputsWithHdmi4, cfg: { tvEnabled: false } });
+  assert.strictEqual(hidden.tiles().length, 3);
+  assert.strictEqual(hidden.focusedName(), "Netflix");
+});
+
+test("Tizen TV dock tile edge case: no tuner source reported falls back to first real HDMI input, empty list toasts", () => {
+  const calls = [];
+  const hdmiOnly = [
+    { id: "hdmi1", name: "HDMI 1", sub: "HDMI 1 · Connected", tizenInput: true },
+    { id: "hdmi4", name: "HDMI 4", sub: "HDMI 4 · No signal", tizenInput: true }
+  ];
+  const t = boot({ tizen: fakeTizen(), apps: SAMSUNG, inputs: hdmiOnly, switchInput: (id, ok) => { calls.push(id); ok(); } });
+  t.tiles()[0].onclick();
+  assert.deepStrictEqual(calls, ["hdmi1"], "never calls switchInput('tv') when TV reported no tuner");
+  const empty = boot({ tizen: fakeTizen(), apps: SAMSUNG, inputs: [], switchInput: (id, ok) => { calls.push(id); ok(); } });
+  empty.tiles()[0].onclick();
+  assert.deepStrictEqual(calls, ["hdmi1"], "no switch call when authoritative input list is empty");
+  assert.match(empty.toast(), /No TV inputs/i);
+});
+
+test("Tizen TV dock tile edge case: pinned appOrder without 'tv' still keeps TV first on dock and All Apps", () => {
+  const t = boot({ tizen: fakeTizen(), apps: SAMSUNG, inputs: INPUTS, cfg: { appOrder: ["hbomax", "youtube", "netflix"] } });
+  assert.deepStrictEqual(t.tiles().map((d) => d.innerHTML.match(/>([^<>]+)<\/div><\/div>$/)[1]), ["TV", "HBO Max", "YouTube", "NETFLIX"]);
+  t.ctx.OmarchyTestAPI.switchWorkspace(2);
+  assert.match(t.grid()[0].innerHTML, />TV</);
+});
+
+test("Tizen TV dock tile edge case: clicking TV tile with saved tvInput before input discovery switches directly", () => {
+  const calls = [];
+  const t = boot({ tizen: fakeTizen(), apps: SAMSUNG, cfg: { tvInput: "hdmi4" }, switchInput: (id, ok) => { calls.push(id); ok(); } });
+  t.tiles()[0].onclick();
+  assert.deepStrictEqual(calls, ["hdmi4"], "uses saved hdmi4 before omarchy-tizen-inputs arrives");
+  // Also before omarchy-tizen-apps arrives (static list still displayed on Tizen).
+  const early = boot({ tizen: fakeTizen(), cfg: { tvInput: "hdmi4" }, switchInput: (id, ok) => { calls.push(id); ok(); } });
+  early.tiles()[0].onclick();
+  assert.deepStrictEqual(calls, ["hdmi4", "hdmi4"]);
+  // Once discovery arrives and hdmi4 is not on the TV, fall back safely to the first discovered source.
+  t.emitInputs(INPUTS);
+  t.tiles()[0].onclick();
+  assert.deepStrictEqual(calls, ["hdmi4", "hdmi4", "tv"]);
+});
+
+test("Tizen hides dead LG-webOS bar controls (Wi-Fi/BT/Vol) and skips them in bar navigation", () => {
+  const tz = fakeTizen();
+  const t = boot({ tizen: tz, apps: SAMSUNG });
+  assert.strictEqual(t.barButtons[8].style.display, "none");
+  assert.strictEqual(t.barButtons[9].style.display, "none");
+  assert.strictEqual(t.barButtons[10].style.display, "none");
+  assert.notStrictEqual(t.barButtons[7].style.display, "none");
+  assert.notStrictEqual(t.barButtons[11].style.display, "none");
+  t.ctx.__OMARCHY_STATE.zone = "bar";
+  t.ctx.__OMARCHY_STATE.barIdx = 7;
+  t.press("ArrowRight");
+  assert.strictEqual(t.ctx.__OMARCHY_STATE.barIdx, 11, "ArrowRight jumps over hidden LG settings icons");
+  t.press("ArrowLeft");
+  assert.strictEqual(t.ctx.__OMARCHY_STATE.barIdx, 7, "ArrowLeft jumps back over hidden LG settings icons");
+  for (const idx of [8, 9, 10]) {
+    t.ctx.__OMARCHY_STATE.barIdx = idx;
+    t.press("Enter");
+  }
+  assert.deepStrictEqual(tz.calls, []);
+  assert.doesNotMatch(t.toast(), /LG Settings/i);
+  // webOS still keeps them visible and navigable.
+  const web = boot();
+  assert.notStrictEqual(web.barButtons[8].style.display, "none");
+  web.ctx.__OMARCHY_STATE.zone = "bar";
+  web.ctx.__OMARCHY_STATE.barIdx = 7;
+  web.press("ArrowRight");
+  assert.strictEqual(web.ctx.__OMARCHY_STATE.barIdx, 8);
+});
+
+test("Tizen omits LG-webOS System Settings row and LG-only Saver idle turn-off controls", () => {
+  const tz = boot({ tizen: fakeTizen(), apps: SAMSUNG });
+  tz.ctx.OmarchyTestAPI.switchWorkspace(4);
+  const tzSys = tz.sysRows().map((r) => r.innerHTML).join("\n");
+  assert.doesNotMatch(tzSys, /webOS TV settings/i);
+  tz.ctx.OmarchyTestAPI.openSaverModal();
+  const tzSaver = tz.modalRows().map((r) => r.innerHTML).join("\n");
+  assert.doesNotMatch(tzSaver, /Turn off after idle|>Turn off<|TV control/);
+  // webOS retains both the webOS TV settings row and the LG SSAP power rows.
+  const web = boot();
+  web.ctx.OmarchyTestAPI.switchWorkspace(4);
+  assert.match(web.sysRows().map((r) => r.innerHTML).join("\n"), /webOS TV settings/i);
+  web.ctx.OmarchyTestAPI.openSaverModal();
+  const webSaver = web.modalRows().map((r) => r.innerHTML).join("\n");
+  assert.match(webSaver, /Turn off after idle/);
+  assert.match(webSaver, />Turn off</);
+  assert.match(webSaver, /TV control/);
+});
+
+test("Tizen input editName labels are escaped in inputs workspace and Cinemarchy", () => {
+  const t = boot({ tizen: fakeTizen(), inputs: [{ id: "hdmi4", name: "HDMI 4", sub: 'HDMI 4 · <Sky "Q"> · Connected', tizenInput: true }] });
+  t.ctx.OmarchyTestAPI.switchWorkspace(1);
+  assert.strictEqual(t.inputTitle(), "HDMI 4 · Sky Q · Connected");
+  const hub = fakeCinemarchy(t);
+  t.ctx.OmarchyTestAPI.openCinemarchyModal(2);
+  assert.strictEqual(hub.api.inputs()[0].name, "HDMI 4 · Sky Q · Connected");
 });

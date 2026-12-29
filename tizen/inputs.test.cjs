@@ -149,3 +149,27 @@ test('Tizen 6+ and unknown versions keep the viewer hand-off for HDMI',async()=>
     await select(b,'hdmi2');assert.deepEqual(b.launches,['org.tizen.tv-viewer']);assert.equal(b.hides.length,0);
   }
 });
+
+test('discoverInputs includes custom editName in sub without mutating the native source',async()=>{
+  const sky={type:'HDMI',number:4,signal:true,editName:'  Sky   Q\t'};
+  const dup={type:'HDMI',number:1,signal:true,editName:'HDMI1'};
+  const blank={type:'HDMI',number:2,signal:false,editName:'   '};
+  const none={type:'HDMI',number:3,signal:false,editName:null};
+  const b=boot({connected:[dup,sky],disconnected:[blank,none]});
+  assert.deepEqual(Array.from(b.ctx.OMARCHY_TIZEN_INPUTS,x=>[x.id,x.name,x.sub]),[
+    ['hdmi1','HDMI 1','HDMI 1 · Connected'],
+    ['hdmi2','HDMI 2','HDMI 2 · No signal'],
+    ['hdmi3','HDMI 3','HDMI 3 · No signal'],
+    ['hdmi4','HDMI 4','HDMI 4 · Sky Q · Connected']
+  ]);
+  await select(b,'hdmi4');
+  assert.equal(b.sets[0],sky,'native source object is passed untouched');
+  assert.equal(sky.editName,'  Sky   Q\t','native editName field is never mutated');
+});
+
+test('discoverInputs preserves Console editName on disconnected HDMI 1 and caps long labels',()=>{
+  const longName='A'.repeat(60);
+  const b=boot({connected:[{type:'HDMI',number:2,signal:true,editName:longName}],disconnected:[hdmi1]});
+  assert.equal(b.ctx.OMARCHY_TIZEN_INPUTS[0].sub,'HDMI 1 · Console · No signal');
+  assert.equal(b.ctx.OMARCHY_TIZEN_INPUTS[1].sub,'HDMI 2 · ' + 'A'.repeat(40) + ' · Connected');
+});
