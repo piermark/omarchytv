@@ -27,7 +27,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       ws4_desc: "Pair the PC over LAN HTTP (http://<pc-ip>:8765/v1/status) to see live CPU/RAM, AI credits and deploys on LG webOS.",
       sys_webos: "webOS TV settings", sys_vidaa: "VIDAA TV settings", sys_themes: "Themes", sys_trans: "Transparency", sys_widgets: "Home widgets",
       sys_arrange: "Arrange panels", sys_saver: "Screensaver", sys_text_size: "Text size", ts_small: "Small", ts_normal: "Normal", ts_large: "Large", ts_xlarge: "Extra large", sys_saver_idle: "Start screensaver after",
-      t_themes_sub: "Select a theme", t_wp_dim: "Wallpaper dimming", t_walker_sub: "Filter and launch installed apps", t_walker_ph: "search apps…", t_hub_forget: "Forget the hub?", t_hub_forget_sub: "Remove the saved Hue / Home Assistant credentials from this TV?", t_lights: "Ambilight & Lights", t_lights_sub: "Sync Hue or Home Assistant lights with the theme and Cinemarchy", t_pulse_panels: "Pulse panels", t_pulse_panels_sub: "Which Pulse side panels show on the screensaver", t_grok_ai: "Grok Bot & AI", t_grok_ai_sub: "Grok Bot TUI, companion, PC agents and AI web apps", t_webapps: "Web apps", t_webapps_sub: "Opens in the TV browser · Back returns", t_pair_pc: "Pair Omarchy Linux PC", t_pair_pc_sub: "Enter your Omarchy PC's LAN IP", t_companion_keys: "Blue: chat · hold Blue: voice", arrange_sub: "OK moves a panel up · the order is kept", arrange_reset: "Reset order",
+      t_themes_sub: "Select a theme", t_wp_dim: "Wallpaper dimming", sys_night_dim: "Night dim (22:00-07:00)", t_walker_sub: "Filter and launch installed apps", t_walker_ph: "search apps…", t_hub_forget: "Forget the hub?", t_hub_forget_sub: "Remove the saved Hue / Home Assistant credentials from this TV?", t_lights: "Ambilight & Lights", t_lights_sub: "Sync Hue or Home Assistant lights with the theme and Cinemarchy", t_pulse_panels: "Pulse panels", t_pulse_panels_sub: "Which Pulse side panels show on the screensaver", t_grok_ai: "Grok Bot & AI", t_grok_ai_sub: "Grok Bot TUI, companion, PC agents and AI web apps", t_webapps: "Web apps", t_webapps_sub: "Opens in the TV browser · Back returns", t_pair_pc: "Pair Omarchy Linux PC", t_pair_pc_sub: "Enter your Omarchy PC's LAN IP", t_companion_keys: "Blue: chat · hold Blue: voice", arrange_sub: "OK moves a panel up · the order is kept", arrange_reset: "Reset order",
       chat_clear: "Clear this chat", agent_pc: "Grok Bot on my PC (omarchy-link)", agent_web: "Grok on grok.com (TV browser)", chat_ph: "Ask anything, or say “open Netflix”…",
       chat_ask: "Ask", chat_thinking: "is thinking…", chat_type: "Type a question above, or use 🎤", chat_speak: "Speak", chat_novoice: "Voice: not available on this TV · keyboard only", chat_agent: "Agent", t_companion_open: "Open Grok Bot companion settings", chat_play_cine: "Play in Cinemarchy", chat_play_yt: "Play on YouTube", chat_play_video: "Play video in the TV browser", chat_open_link: "Open link in the TV browser",
       t_companion_chat: "Chat with the Grok Bot companion", t_companion_hide: "Hide the companion (Blue brings it back)", w_racing_bar: "racing countdown in the bar", w_devmode_extend: "dev mode · I just pressed EXTEND", t_companion_title: "Grok Bot companion",
@@ -163,7 +163,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       ws4_desc: "Abbina il PC via HTTP LAN (http://<ip-pc>:8765/v1/status) per vedere stato, crediti IA e deploy qui.",
       sys_webos: "Impostazioni TV webOS", sys_vidaa: "Impostazioni TV VIDAA", sys_themes: "Temi", sys_trans: "Trasparenza", sys_widgets: "Widget della Home",
       sys_arrange: "Disponi riquadri", sys_saver: "Salvaschermo", sys_text_size: "Dimensione testo", ts_small: "Piccolo", ts_normal: "Normale", ts_large: "Grande", ts_xlarge: "Molto grande", sys_saver_idle: "Avvia salvaschermo dopo",
-      t_themes_sub: "Scegli un tema", t_wp_dim: "Oscuramento sfondo", t_walker_sub: "Filtra e apri le app installate", t_walker_ph: "cerca app…", t_hub_forget: "Dimenticare l'hub?", t_hub_forget_sub: "Rimuovere da questa TV le credenziali Hue / Home Assistant salvate?", t_lights: "Ambilight e luci", t_lights_sub: "Sincronizza le luci Hue o Home Assistant con il tema e Cinemarchy", t_pulse_panels: "Pannelli Pulse", t_pulse_panels_sub: "Quali pannelli laterali Pulse compaiono nel salvaschermo", t_grok_ai: "Grok Bot e AI", t_grok_ai_sub: "TUI di Grok Bot, companion, agenti del PC e web app IA", t_webapps: "Web app", t_webapps_sub: "Si apre nel browser della TV · Indietro torna", t_pair_pc: "Associa PC Omarchy Linux", t_pair_pc_sub: "Inserisci l'IP di rete del PC Omarchy", t_companion_keys: "Blu: chat · tieni premuto Blu: voce", arrange_sub: "OK sposta un riquadro in su · l'ordine resta", arrange_reset: "Ripristina ordine",
+      t_themes_sub: "Scegli un tema", t_wp_dim: "Oscuramento sfondo", sys_night_dim: "Attenuazione notturna (22:00-07:00)", t_walker_sub: "Filtra e apri le app installate", t_walker_ph: "cerca app…", t_hub_forget: "Dimenticare l'hub?", t_hub_forget_sub: "Rimuovere da questa TV le credenziali Hue / Home Assistant salvate?", t_lights: "Ambilight e luci", t_lights_sub: "Sincronizza le luci Hue o Home Assistant con il tema e Cinemarchy", t_pulse_panels: "Pannelli Pulse", t_pulse_panels_sub: "Quali pannelli laterali Pulse compaiono nel salvaschermo", t_grok_ai: "Grok Bot e AI", t_grok_ai_sub: "TUI di Grok Bot, companion, agenti del PC e web app IA", t_webapps: "Web app", t_webapps_sub: "Si apre nel browser della TV · Indietro torna", t_pair_pc: "Associa PC Omarchy Linux", t_pair_pc_sub: "Inserisci l'IP di rete del PC Omarchy", t_companion_keys: "Blu: chat · tieni premuto Blu: voce", arrange_sub: "OK sposta un riquadro in su · l'ordine resta", arrange_reset: "Ripristina ordine",
       chat_clear: "Cancella questa chat", agent_pc: "Grok Bot sul mio PC (omarchy-link)", agent_web: "Grok su grok.com (browser della TV)", chat_ph: "Chiedi qualsiasi cosa, o di' “apri Netflix”…",
       chat_ask: "Chiedi a", chat_thinking: "sta pensando…", chat_type: "Scrivi una domanda qui sopra, o usa 🎤", chat_speak: "Parla", chat_novoice: "Voce: non disponibile su questa TV · solo tastiera", chat_agent: "Agente", t_companion_open: "Apri le impostazioni del companion Grok Bot", chat_play_cine: "Riproduci in Cinemarchy", chat_play_yt: "Riproduci su YouTube", chat_play_video: "Riproduci il video nel browser della TV", chat_open_link: "Apri il link nel browser della TV",
       t_companion_chat: "Chatta con il companion Grok Bot", t_companion_hide: "Nascondi il companion (Blu lo riporta)", w_racing_bar: "conto alla rovescia corse nella barra", w_devmode_extend: "modalità sviluppatore · ho appena premuto EXTEND", t_companion_title: "Companion Grok Bot",
@@ -299,7 +299,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       ws4_desc: "Koppeln Sie den PC über LAN HTTP (http://<pc-ip>:8765/v1/status), um Status, KI-Guthaben und Deploys anzuzeigen.",
       sys_webos: "webOS TV-Einstellungen", sys_vidaa: "VIDAA TV-Einstellungen", sys_themes: "Themen", sys_trans: "Transparenz", sys_widgets: "Startseiten-Widgets",
       sys_arrange: "Panels anordnen", sys_saver: "Bildschirmschoner", sys_text_size: "Textgröße", ts_small: "Klein", ts_normal: "Normal", ts_large: "Groß", ts_xlarge: "Sehr groß", sys_saver_idle: "Bildschirmschoner starten nach",
-      t_themes_sub: "Thema wählen", t_wp_dim: "Hintergrund abdunkeln", t_walker_sub: "Installierte Apps filtern und starten", t_walker_ph: "Apps suchen…", t_hub_forget: "Hub vergessen?", t_hub_forget_sub: "Gespeicherte Hue- / Home-Assistant-Zugangsdaten von diesem TV entfernen?", t_lights: "Ambilight & Licht", t_lights_sub: "Hue- oder Home-Assistant-Licht mit Thema und Cinemarchy synchronisieren", t_pulse_panels: "Pulse-Panels", t_pulse_panels_sub: "Welche Pulse-Seitenpanels der Bildschirmschoner zeigt", t_grok_ai: "Grok Bot & KI", t_grok_ai_sub: "Grok-Bot-TUI, Begleiter, PC-Agenten und KI-Web-Apps", t_webapps: "Web-Apps", t_webapps_sub: "Öffnet im TV-Browser · Zurück kehrt zurück", t_pair_pc: "Omarchy-Linux-PC koppeln", t_pair_pc_sub: "LAN-IP deines Omarchy-PCs eingeben", t_companion_keys: "Blau: Chat · Blau halten: Sprache", arrange_sub: "OK schiebt ein Panel nach oben · die Reihenfolge bleibt", arrange_reset: "Reihenfolge zurücksetzen",
+      t_themes_sub: "Thema wählen", t_wp_dim: "Hintergrund abdunkeln", sys_night_dim: "Nachtabdunkelung (22:00-07:00)", t_walker_sub: "Installierte Apps filtern und starten", t_walker_ph: "Apps suchen…", t_hub_forget: "Hub vergessen?", t_hub_forget_sub: "Gespeicherte Hue- / Home-Assistant-Zugangsdaten von diesem TV entfernen?", t_lights: "Ambilight & Licht", t_lights_sub: "Hue- oder Home-Assistant-Licht mit Thema und Cinemarchy synchronisieren", t_pulse_panels: "Pulse-Panels", t_pulse_panels_sub: "Welche Pulse-Seitenpanels der Bildschirmschoner zeigt", t_grok_ai: "Grok Bot & KI", t_grok_ai_sub: "Grok-Bot-TUI, Begleiter, PC-Agenten und KI-Web-Apps", t_webapps: "Web-Apps", t_webapps_sub: "Öffnet im TV-Browser · Zurück kehrt zurück", t_pair_pc: "Omarchy-Linux-PC koppeln", t_pair_pc_sub: "LAN-IP deines Omarchy-PCs eingeben", t_companion_keys: "Blau: Chat · Blau halten: Sprache", arrange_sub: "OK schiebt ein Panel nach oben · die Reihenfolge bleibt", arrange_reset: "Reihenfolge zurücksetzen",
       chat_clear: "Diesen Chat löschen", agent_pc: "Grok Bot auf meinem PC (omarchy-link)", agent_web: "Grok auf grok.com (TV-Browser)", chat_ph: "Frag etwas oder sag „öffne Netflix“…",
       chat_ask: "Frag", chat_thinking: "denkt nach…", chat_type: "Oben eine Frage tippen oder 🎤 nutzen", chat_speak: "Sprechen", chat_novoice: "Sprache: auf diesem TV nicht verfügbar · nur Tastatur", chat_agent: "Agent", t_companion_open: "Grok-Bot-Begleiter-Einstellungen öffnen", chat_play_cine: "In Cinemarchy abspielen", chat_play_yt: "Auf YouTube abspielen", chat_play_video: "Video im TV-Browser abspielen", chat_open_link: "Link im TV-Browser öffnen",
       t_companion_chat: "Mit dem Grok-Bot-Begleiter chatten", t_companion_hide: "Begleiter ausblenden (Blau holt ihn zurück)", w_racing_bar: "Rennen-Countdown in der Leiste", w_devmode_extend: "Entwicklermodus · gerade EXTEND gedrückt", t_companion_title: "Grok-Bot-Begleiter",
@@ -445,6 +445,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     lang: "",
     opacity: 0.75,
     wallpaperDim: 0,
+    nightDim: false,       // opt-in night dim (22:00-07:00), mirrors Android LauncherConfig.nightDim
+    nightDimFrom: "22:00",
+    nightDimTo: "07:00",
     wallpaperIdx: 0,
     wallpaper: "omarchy",   // 2.21 default Home: the theme's own wallpaper, Last Horizon (Eyes Wide) looping; fractals stay selectable
     radiomarchyAnimated: "auto",  // auto / on / off — same key as Radiomarchy prefs
@@ -502,10 +505,32 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     appOrder: []   // app ids in the user's order; apps not listed keep their DEFAULT_APPS position after them
   };
 
-  var cfg = Object.assign({}, DEFAULT_CFG);
+  // Optional platform/fork defaults loaded before app.js (see hooks.js); saved localStorage always wins.
+  var baseCfg = Object.assign({}, DEFAULT_CFG, { widgets: Object.assign({}, DEFAULT_CFG.widgets) });
+  if (window.OMARCHY_DEFAULTS && typeof window.OMARCHY_DEFAULTS === "object" && !Array.isArray(window.OMARCHY_DEFAULTS)) {
+    var extDef = window.OMARCHY_DEFAULTS;
+    Object.keys(extDef).forEach(function (k) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
+      if (k === "widgets" && extDef.widgets && typeof extDef.widgets === "object" && !Array.isArray(extDef.widgets)) {
+        baseCfg.widgets = Object.assign({}, baseCfg.widgets, extDef.widgets);
+      } else if (extDef[k] !== undefined) {
+        baseCfg[k] = extDef[k];
+      }
+    });
+  }
+
+  var cfg = Object.assign({}, baseCfg, { widgets: Object.assign({}, baseCfg.widgets) });
   try {
     var saved = localStorage.getItem("omarchytv_cfg_2110");
-    if (saved) cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(saved));
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        cfg = Object.assign({}, baseCfg, parsed);
+        if (parsed.widgets && typeof parsed.widgets === "object" && !Array.isArray(parsed.widgets)) {
+          cfg.widgets = Object.assign({}, baseCfg.widgets, parsed.widgets);
+        }
+      }
+    }
   } catch (e) {}
   try {
     var radioPrefs = JSON.parse(localStorage.getItem("omarchytv.radio.v1") || "null");
@@ -900,7 +925,16 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     wallpaperLoopTick();
     var dim = document.getElementById("wallpaper-dim");
     dim.style.background = "rgba(0,0,0," + (cfg.wallpaperDim || 0) + ")";
+    applyNightDim();
     pushLightsTheme(t, false);
+  }
+
+  function applyNightDim(now) {
+    var el = document.getElementById("night-dim");
+    if (!el) return;
+    var H = window.OmarchyHooks;
+    var on = !!(H && H.nightDimActive && H.nightDimActive(!!cfg.nightDim, cfg.nightDimFrom, cfg.nightDimTo, now !== undefined ? now : new Date()));
+    el.className = on ? "active" : "";
   }
 
   // Every bundled background, in theme order (DATA.wallpapers: theme -> list of paths).
@@ -951,6 +985,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       ? months[d.getMonth()] + d.getDate() + "日 " + days[d.getDay()]
       : days[d.getDay()] + " " + d.getDate() + " " + months[d.getMonth()];
     document.getElementById("bar-clock").textContent = date + "  " + clockText(d);
+    applyNightDim(d);
   }
 
   // 12 or 24 hour time for the bar and the screensaver clock (cfg.clockFormat, "auto" follows the language).
@@ -1634,7 +1669,10 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
   }
 
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && !state.modalOpen) rotateRandomIfEnabled();
+    if (!document.hidden) {
+      applyNightDim();
+      if (!state.modalOpen) rotateRandomIfEnabled();
+    }
   });
 
   function openThemesModal(keepFocus) {
@@ -2199,6 +2237,9 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
         var d = [0, 0.25, 0.5];
         cfg.wallpaperDim = d[(d.indexOf(cfg.wallpaperDim) + 1) % d.length];
         saveCfg(); applyTheme(); openAllSettingsModal();
+      } },
+      { label: tr("sys_night_dim"), right: cfg.nightDim ? "on" : "off", act: function () {
+        cfg.nightDim = !cfg.nightDim; saveCfg(); applyNightDim(); openAllSettingsModal(true);
       } },
       { label: tr("wp_title"), right: "›", act: function () { openWallpaperModal(); } },
       { label: "Show TV tile on dock", right: cfg.tvEnabled ? "on" : "off", act: function () {
@@ -4405,7 +4446,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
       var rows = hist.slice(-6).map(function (m) {
         return '<div class="gb-msg ' + (m.role === "user" ? "gb-me" : "gb-bot") + '">' + escHtml(m.text.length > 400 ? m.text.slice(0, 397) + "…" : m.text) + "</div>";
       }).join("");
-      subEl.innerHTML = '<div style="display:flex;align-items:flex-start;gap:12px;"><span class="gb-mark">' + gbAvatar(48) + "</span><div>" +
+      subEl.innerHTML = '<div style="display:flex;align-items:flex-start;"><span class="gb-mark" style="margin-right:12px;">' + gbAvatar(48) + "</span><div>" +
         (rows || "Hi! Ask me anything, or tell me which app to open.") + '<div class="gb-credit">Avatar from @tcballard\'s Agent Desktop v0.3.3 (MIT)</div></div></div>';
       subEl.style.display = "block";
     }
@@ -4898,6 +4939,7 @@ var CINEMARCHY_VERSION = "0.1.0-alpha";
     openAboutModal: openAboutModal,
     startScreensaver: startScreensaver,
     stopScreensaver: stopScreensaver,
+    applyNightDim: applyNightDim,
     setTheme: function (t) { cfg.theme = t; cfg.wallpaperIdx = 0; saveCfg(); applyTheme(); renderAll(); },
     setTempUnit: function (u) { cfg.tempUnit = u; saveCfg(); renderAll(); },
     setLang: function (l) { cfg.lang = l; saveCfg(); renderAll(); },
