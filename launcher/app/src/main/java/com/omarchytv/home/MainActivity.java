@@ -812,6 +812,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         items.add(new Walker.Item("♫ Radiomarchy (Omarchy Radio · songs, Omarchy Stories, fractals)", str(R.string.radio_hub), () -> open(new Intent(this, RadioActivity.class))));
         items.add(new Walker.Item("✦ Radiomarchy demo (fractals + music)", str(R.string.radio_hub), () -> RadioActivity.open(this, true, false)));
         if (OfficeActivity.enabled(this)) items.add(new Walker.Item("󰚩 GrokBot Office (your Grok Bot bots at their desks)", str(R.string.grok_bot_hub), () -> OfficeActivity.open(this)));
+        items.add(new Walker.Item("Photo & Video Slideshow (Omarchy Frame)", str(R.string.menu_screensaver), () -> open(SlideshowActivity.intent(this, false))));
+        items.add(new Walker.Item("Upload Slideshow Photos & Videos (QR)", str(R.string.menu_screensaver), () -> SlideshowQrDialog.show(this)));
         items.add(new Walker.Item("Aquarium Screensaver (Omarchy Cyber-TUI Ocean)", str(R.string.menu_screensaver), () -> {
             LauncherConfig.update(this, j -> screensaver(j).put("art", "aquarium").put("mode", "aquarium"));
             open(new Intent(this, ScreensaverPreviewActivity.class));
@@ -3759,10 +3761,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         String[] sizes = {"small", "medium", "large"};
         String lLogo = str(R.string.set_logo), lSize = str(R.string.ss_size), lClock = str(R.string.ss_clock);
         AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.menu_screensaver));
+        p.add("Photo & Video Slideshow", null, r -> { open(SlideshowActivity.intent(this, false)); return false; });
+        p.add("Upload photos & videos (QR)", null, r -> { SlideshowQrDialog.show(this); return false; });
         p.add(str(R.string.ss_preview), null, r -> {
             LauncherConfig scfg = LauncherConfig.get(this);
             if ("radiomarchy".equals(scfg.screensaverArt)) RadioActivity.open(this, true, true);
             else if ("url".equals(scfg.screensaverMode) && !scfg.screensaverUrl.isEmpty()) open(new Intent(this, LanUrlSaverActivity.class).putExtra(LanUrlSaverActivity.EXTRA_URL, scfg.screensaverUrl));
+            else if ("slideshow".equals(scfg.screensaverMode)) open(SlideshowActivity.intent(this, true));
             else open(new Intent(this, ScreensaverPreviewActivity.class));
             return false;
         });
@@ -4922,6 +4927,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             LauncherConfig scfg = LauncherConfig.get(this);
             if ("radiomarchy".equals(scfg.screensaverArt)) RadioActivity.open(this, true, true);
             else if ("url".equals(scfg.screensaverMode) && !scfg.screensaverUrl.isEmpty()) startActivity(new Intent(this, LanUrlSaverActivity.class).putExtra(LanUrlSaverActivity.EXTRA_URL, scfg.screensaverUrl));
+            else if ("slideshow".equals(scfg.screensaverMode)) startActivity(SlideshowActivity.intent(this, true));
             else startActivity(new Intent(this, ScreensaverPreviewActivity.class));
             overridePendingTransition(0, 0);
         } catch (Exception e) {

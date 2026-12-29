@@ -509,5 +509,6 @@
             <activity android:name=".GuestProfileActivity" android:screenOrientation="landscape" android:exported="false" android:theme="@style/Theme.TvHome" android:launchMode="singleTop" />
             <activity android:name=".TermMirrorActivity" android:exported="false" android:theme="@style/Theme.TvHome" />
         <activity android:name=".LanUrlSaverActivity" android:exported="false" android:process=":saver" android:excludeFromRecents="true" android:screenOrientation="landscape" android:theme="@style/Theme.TvHome" />
+        <activity android:name=".SlideshowActivity" android:exported="false" android:excludeFromRecents="true" android:screenOrientation="landscape" android:theme="@style/Theme.TvHome" />
     </application>
 </manifest>
