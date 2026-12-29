@@ -1,16 +1,16 @@
 # OmarchyTV Photo & Video Slideshow (v2.27.0)
 
-An Omarchy-styled photo & video slideshow (tiled Hyprland-like frame, active theme colors, live clock & date overlay, no Mac window dots). Off by default. Works as a **Screensaver** (`screensaver.mode = "slideshow"`) or as a direct launch from **Settings → Screensaver** or **Walker**.
+An Omarchy-styled photo & video slideshow (tiled Hyprland-like frame, active theme colors, live clock & date overlay, no Mac window dots). Off by default. Turn it on or off on the TV under **Launcher settings → Screensaver → Use Photo & Video Slideshow**, with `slideshow.enabled` in `omarchytv.json`, or accept the prompt shown when opening the slideshow or the upload screen. Works as a **Screensaver** (`screensaver.mode = "slideshow"`) or as a direct launch from **Settings → Screensaver** or **Walker**.
 
 ## Supported Sources
 
 ### 1. Phone Upload via QR (Default — No Account, No PC Needed)
 1. Open **Settings → Screensaver → Upload photos & videos (QR)** (or search **Upload Slideshow** in Walker).
-2. Scan the QR code from any phone on the same Wi-Fi, or open the shown LAN URL and enter the one-time 6-digit PIN.
+2. Scan the QR code from any phone on the same Wi-Fi, or open the shown LAN URL and enter the 6-digit PIN (valid for that upload session; a new PIN is generated each time the dialog opens).
 3. Select photos (`JPG`, `PNG`, `WebP`, `HEIC` on Android 9+) and videos (`MP4`/H.264, `WebM`).
 4. Press **Done** on the TV — the temporary LAN upload server stops immediately.
 
-Security & limits: LAN peers only, one-time 6-digit PIN required on every upload, content verified by magic bytes (extensions are never trusted), safe generated filenames (no path traversal), max 25 MB/photo, max 150 MB/video, max 200 items / 500 MB total, minimum 200 MB free space preserved on the TV.
+Security & limits: LAN peers only, a fresh 6-digit PIN for each upload session, required on every upload, content verified by magic bytes (extensions are never trusted), safe generated filenames (no path traversal), max 25 MB/photo, max 150 MB/video, max 200 items / 500 MB total, minimum 200 MB free space preserved on the TV.
 
 ### 2. USB Drive or Local Folder on the TV (Default — No Account)
 Point `slideshow.folder` in `omarchytv.json` to a readable folder on the TV or mounted USB drive:

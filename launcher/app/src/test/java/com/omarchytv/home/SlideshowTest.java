@@ -119,4 +119,29 @@ public class SlideshowTest {
             assertEquals(1, SlideshowStore.listMedia(dir, "", 28).size());
         }
     }
+
+    @Test
+    public void slideshowIsOffUntilExplicitlyEnabled() throws Exception {
+        assertFalse(new LauncherConfig(null, new org.json.JSONObject(), 0L).slideshowEnabled);
+        org.json.JSONObject j = new org.json.JSONObject();
+        SlideshowQrDialog.setEnabled(j, true);
+        assertTrue(new LauncherConfig(null, j, 0L).slideshowEnabled);
+        j.getJSONObject("slideshow").put("intervalSec", 20);
+        SlideshowQrDialog.setEnabled(j, false);
+        LauncherConfig off = new LauncherConfig(null, j, 0L);
+        assertFalse(off.slideshowEnabled);
+        assertEquals(20, off.slideshowIntervalSec);
+        SlideshowQrDialog.setEnabled(j, true);
+        assertTrue(new LauncherConfig(null, j, 0L).slideshowEnabled);
+    }
+
+    @Test
+    public void uploadDialogOnlyAdvertisesLocalIpv4() throws Exception {
+        assertTrue(SlideshowQrDialog.usableLan(InetAddress.getByName("192.168.1.20")));
+        assertTrue(SlideshowQrDialog.usableLan(InetAddress.getByName("10.0.0.5")));
+        assertFalse(SlideshowQrDialog.usableLan(InetAddress.getByName("127.0.0.1")));
+        assertFalse(SlideshowQrDialog.usableLan(InetAddress.getByName("169.254.1.2")));
+        assertFalse(SlideshowQrDialog.usableLan(InetAddress.getByName("8.8.8.8")));
+        assertFalse(SlideshowQrDialog.usableLan(InetAddress.getByName("fd00::1")));
+    }
 }

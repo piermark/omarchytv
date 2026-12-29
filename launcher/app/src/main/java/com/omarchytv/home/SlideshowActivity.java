@@ -56,6 +56,7 @@ public class SlideshowActivity extends Activity {
     private TextView clockView, metaView, emptyView;
     private AnimatorSet activeAnim;
     private MediaPlayer activePlayer;
+    private boolean pendingEnable;
 
     private final Runnable nextTick = this::advance;
     private final Runnable clockTick = new Runnable() {
@@ -80,6 +81,16 @@ public class SlideshowActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         asSaver = getIntent() != null && getIntent().getBooleanExtra(EXTRA_SAVER, false);
         cfg = LauncherConfig.get(this);
+        if (cfg == null || !cfg.slideshowEnabled) {
+            if (asSaver || cfg == null) {
+                finish();
+                overridePendingTransition(0, 0);
+            } else {
+                pendingEnable = true;
+                SlideshowQrDialog.confirmEnable(this, () -> recreate(), this::finish);
+            }
+            return;
+        }
         t = Theme.cur();
         weakTv = SlideshowStore.isWeakTv(this);
         muted = cfg.slideshowVideoMuted;
@@ -146,7 +157,8 @@ public class SlideshowActivity extends Activity {
         metaView.setTypeface(tf);
         metaView.setTextColor(t.fgDim);
         metaView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        metaView.setPadding(0, 0, 24, 0);
+        float density = getResources().getDisplayMetrics().density;
+        metaView.setPadding(0, 0, Math.round(24 * density), 0);
         bar.addView(metaView);
 
         clockView = new TextView(this);
@@ -369,6 +381,10 @@ public class SlideshowActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (pendingEnable) {
+            super.onPause();
+            return;
+        }
         handler.removeCallbacks(nextTick);
         handler.removeCallbacks(clockTick);
         cancelAnim();

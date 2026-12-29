@@ -328,7 +328,6 @@ final class HomeV29 extends FrameLayout {
         classicCustomBox = new LinearLayout(a);
         classicCustomBox.setOrientation(LinearLayout.VERTICAL);
         classicCustomBox.setVisibility(GONE);
-        widgets.addView(classicCustomBox, new LinearLayout.LayoutParams(-1, -2));
         rightContent.addView(widgets, wl);
         rightScroll = new ScrollView(a) {
             @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
@@ -395,6 +394,7 @@ final class HomeV29 extends FrameLayout {
         setClipChildren(false);
         r1.setBaselineAligned(false);
         widgets.addView(r1, new LinearLayout.LayoutParams(-1, -2));
+        widgets.addView(classicCustomBox, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams r2l = new LinearLayout.LayoutParams(-1, -2);
         r2l.topMargin = px(16);
         widgets.addView(r2, r2l);
@@ -979,7 +979,7 @@ final class HomeV29 extends FrameLayout {
             BoxView card = new BoxView(act, s, tf);
             String title = w.optString("title", w.optString("id", "widget"));
             String icon = w.optString("icon", "");
-            card.setLegend(icon.isEmpty() ? title : icon + " " + title, px(12), px(16));
+            card.setLegend(icon.isEmpty() ? title : icon + " " + title, px(14), px(18));
             card.setColors(Color.argb(224, Color.red(t.bg), Color.green(t.bg), Color.blue(t.bg)), t.muted, accent(), t.readableText(t.cyan));
             String type = w.optString("type", "");
             String bodyText = "";
@@ -1006,8 +1006,8 @@ final class HomeV29 extends FrameLayout {
             tv.setSingleLine(false);
             tv.setMaxLines(4);
             card.addView(tv);
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
-            cl.topMargin = px(12);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(px(weatherColWidth(c.wRacing)), -2);
+            cl.topMargin = px(16);
             classicCustomBox.addView(card, cl);
         }
     }

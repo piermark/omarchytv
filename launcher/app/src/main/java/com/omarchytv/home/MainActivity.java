@@ -3762,12 +3762,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
         String lLogo = str(R.string.set_logo), lSize = str(R.string.ss_size), lClock = str(R.string.ss_clock);
         AsciiMenu.Page p = new AsciiMenu.Page(str(R.string.menu_screensaver));
         p.add("Photo & Video Slideshow", null, r -> { open(SlideshowActivity.intent(this, false)); return false; });
+        p.add("Use Photo & Video Slideshow", cfg.slideshowEnabled ? "on" : "off", r -> {
+            boolean on = !LauncherConfig.get(this).slideshowEnabled;
+            applyLive("screensaver", "Use Photo & Video Slideshow", j -> SlideshowQrDialog.setEnabled(j, on));
+            return false;
+        });
         p.add("Upload photos & videos (QR)", null, r -> { SlideshowQrDialog.show(this); return false; });
         p.add(str(R.string.ss_preview), null, r -> {
             LauncherConfig scfg = LauncherConfig.get(this);
             if ("radiomarchy".equals(scfg.screensaverArt)) RadioActivity.open(this, true, true);
             else if ("url".equals(scfg.screensaverMode) && !scfg.screensaverUrl.isEmpty()) open(new Intent(this, LanUrlSaverActivity.class).putExtra(LanUrlSaverActivity.EXTRA_URL, scfg.screensaverUrl));
-            else if ("slideshow".equals(scfg.screensaverMode)) open(SlideshowActivity.intent(this, true));
+            else if ("slideshow".equals(scfg.screensaverMode) && scfg.slideshowEnabled) open(SlideshowActivity.intent(this, true));
             else open(new Intent(this, ScreensaverPreviewActivity.class));
             return false;
         });
@@ -4927,7 +4932,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, T
             LauncherConfig scfg = LauncherConfig.get(this);
             if ("radiomarchy".equals(scfg.screensaverArt)) RadioActivity.open(this, true, true);
             else if ("url".equals(scfg.screensaverMode) && !scfg.screensaverUrl.isEmpty()) startActivity(new Intent(this, LanUrlSaverActivity.class).putExtra(LanUrlSaverActivity.EXTRA_URL, scfg.screensaverUrl));
-            else if ("slideshow".equals(scfg.screensaverMode)) startActivity(SlideshowActivity.intent(this, true));
+            else if ("slideshow".equals(scfg.screensaverMode) && scfg.slideshowEnabled) startActivity(SlideshowActivity.intent(this, true));
             else startActivity(new Intent(this, ScreensaverPreviewActivity.class));
             overridePendingTransition(0, 0);
         } catch (Exception e) {

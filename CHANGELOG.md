@@ -5,11 +5,11 @@
 Includes all unreleased 2.26.1 fixes (guest/kiosk PIN dialog above numeric keyboard; on-demand SHA-256-verified Tokyo Night liftoff intro downloaded from the official omacom repo instead of bundled) plus community PRs, issue fixes, and the new Omarchy-style Photo & Video Slideshow.
 
 ### New Features
-- **Omarchy-style Photo & Video Slideshow** (Android TV / Google TV, off by default; see `docs/SLIDESHOW.md`):
+- **Omarchy-style Photo & Video Slideshow** (Android TV / Google TV only, not Tizen or webOS; off by default, can be enabled on the TV; see `docs/SLIDESHOW.md`):
   - Hyprland-like tiled frame using the active theme colors with live clock/date overlay (no Mac traffic-light dots), soft crossfade & optional Ken Burns (`reducedMotion` option).
-  - **Phone upload via QR (no account, no PC required):** temporary LAN-only HTTP upload server protected by a fresh one-time 6-digit PIN, magic-byte validation (JPG, PNG, WebP, HEIC on Android 9+, MP4, WebM), size/count/quota/free-space checks, and safe generated filenames.
-  - **USB drive / local folder** on the TV (`slideshow.folder`), **LAN HTTP JSON manifest** (`slideshow.lanUrl`), and **Google Photos public shared-album link** (`slideshow.sharedAlbumUrl`, best-effort/unofficial with graceful fallback).
-  - **Optional PC-side helper** (`omarchy-link photos`): supports the official **Google Photos Picker API** (OAuth secrets in owner-only `~/.config/omarchy-link/secrets.json`, never on the TV), shared-album links, local folders (EXIF-oriented & resized), and a LAN manifest server.
+  - **Phone upload via QR (no account, no PC required):** temporary LAN-only HTTP upload server protected by a fresh 6-digit PIN for each upload session, magic-byte validation (JPG, PNG, WebP, HEIC on Android 9+, MP4, WebM), size/count/quota/free-space checks, and safe generated filenames.
+  - **USB drive / local folder** on the TV (`slideshow.folder`), **LAN HTTP JSON manifest** (`slideshow.lanUrl`), and **Google Photos public shared-album link** (`slideshow.sharedAlbumUrl`, best-effort/unofficial, photos only; may stop working if Google changes its pages).
+  - **Optional PC-side helper** (`omarchy-link photos`): supports the official **Google Photos Picker API** (requires your own Google Cloud OAuth client set up on the PC; OAuth secrets in owner-only `~/.config/omarchy-link/secrets.json`, never on the TV), shared-album links, local folders (EXIF-oriented & resized), and a LAN manifest server.
   - **Videos:** muted by default (press `M`/Mute to toggle), configurable max clip duration, graceful skip on unsupported codecs; weak TVs (<2.5 GB RAM) run light mode (downsampled images, no Ken Burns, videos skipped by default).
 - **Classic Home custom widgets & startup widget page** (#210, thanks @maineref):
   - `homeStartPage` in `omarchytv.json` opens Home directly on a chosen widget page across launcher restarts.
