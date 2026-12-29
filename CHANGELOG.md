@@ -1,5 +1,38 @@
 # Changelog
 
+## 2.27.0 (versionCode 41) — 2026-12-29
+
+Includes all unreleased 2.26.1 fixes (guest/kiosk PIN dialog above numeric keyboard; on-demand SHA-256-verified Tokyo Night liftoff intro downloaded from the official omacom repo instead of bundled) plus community PRs, issue fixes, and the new Omarchy-style Photo & Video Slideshow.
+
+### New Features
+- **Omarchy-style Photo & Video Slideshow** (Android TV / Google TV, off by default; see `docs/SLIDESHOW.md`):
+  - Hyprland-like tiled frame using the active theme colors with live clock/date overlay (no Mac traffic-light dots), soft crossfade & optional Ken Burns (`reducedMotion` option).
+  - **Phone upload via QR (no account, no PC required):** temporary LAN-only HTTP upload server protected by a fresh one-time 6-digit PIN, magic-byte validation (JPG, PNG, WebP, HEIC on Android 9+, MP4, WebM), size/count/quota/free-space checks, and safe generated filenames.
+  - **USB drive / local folder** on the TV (`slideshow.folder`), **LAN HTTP JSON manifest** (`slideshow.lanUrl`), and **Google Photos public shared-album link** (`slideshow.sharedAlbumUrl`, best-effort/unofficial with graceful fallback).
+  - **Optional PC-side helper** (`omarchy-link photos`): supports the official **Google Photos Picker API** (OAuth secrets in owner-only `~/.config/omarchy-link/secrets.json`, never on the TV), shared-album links, local folders (EXIF-oriented & resized), and a LAN manifest server.
+  - **Videos:** muted by default (press `M`/Mute to toggle), configurable max clip duration, graceful skip on unsupported codecs; weak TVs (<2.5 GB RAM) run light mode (downsampled images, no Ken Burns, videos skipped by default).
+- **Classic Home custom widgets & startup widget page** (#210, thanks @maineref):
+  - `homeStartPage` in `omarchytv.json` opens Home directly on a chosen widget page across launcher restarts.
+  - Per-widget `classicHome: true` renders opted-in custom widgets in the Classic Home column.
+- **Live widget refreshes & LAN URL screensaver** (#208, thanks @mrjbj):
+  - `PATCH /v1/widgets/item/<id>` now updates widgets in-place without calling `Activity.recreate()` or snapping back to Classic Home; active widget page is also preserved across genuine recreates.
+  - `image` widgets accept optional `refreshSec` (5–3600 s) for periodic in-place cache-busted snapshot reloads.
+  - New opt-in `screensaver.mode = "url"` (`screensaver.url`) renders a LAN/tailnet dashboard URL in the isolated `:saver` WebView process and dismisses on any remote keypress.
+
+### Community PRs & Fixes
+- **Tizen & webOS** (thanks @marsmensch, PRs #211–#217):
+  - Restored TV dock tile, hid LG-only controls on Tizen, and displayed HDMI `editName` labels (#211).
+  - Chromium M76 CSS fallbacks, Night Dim (22:00–07:00) parity, and `OMARCHY_DEFAULTS` hook (#212).
+  - Offline mode egress gate, Pulse hub backoff, DOM-XSS & hub URL validation, and `config.xml` build verification (#213).
+  - Standalone Home Assistant Home Grid layouts, local webhook shortcuts, and Test Hub diagnostics (#214).
+  - Localized remaining All Settings labels across all 23 languages (#215).
+  - Configurable `dockVisibleCount`, `brand-*` tile classes, and tightened CSS sanitization for custom tile styles (#216).
+  - Optional `OMARCHY_THEMES` filter in `tizen/build-wgt.py` for faster local builds (#217).
+- **Prometheus widget pack** (thanks @tolixx, PR #219, closes #218):
+  - Preserves commas inside PromQL `{...}`, `(...)`, `[...]` and quotes; supports spaces in labels; reports HTTP 400/422 per slot without marking the server unreachable; names multi-series rows by differing labels.
+- **Screensaver status fix** (#208): returning to Home (`setHomeVisible(true)`) clears any stuck `screensaver: true` flag in `/v1/status` and `/v1/state`.
+- **Audit & Tested TVs** (#209, #191): removed leftover default weather city placeholder in webOS/Tizen UI; added Samsung UN58NU710D (Tizen 4.0, @PaulzePirate) and Sony Bravia 4K 2015 (Android 7.0, @mrjbj) to Tested TVs and documented Tizen 4.0 error 118012 workaround.
+
 ## [2.26.1] — 2026-12-26 (`versionCode 40`; Android TV launcher, LG webOS, Samsung Tizen, the Omarchy Link plugin and `omarchy-tv`; Hisense VIDAA experimental)
 
 Two targeted fixes following `2.26.0`: PIN dialog keyboard reachability on Android TV, and removing SpaceX footage from the bundled packages in favour of commit-pinned on-demand download.

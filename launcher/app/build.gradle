@@ -10,8 +10,8 @@ android {
         applicationId 'com.omarchytv.home'
         minSdk 24
         targetSdk 34
-        versionCode 40
-        versionName '2.26.1'
+        versionCode 41
+        versionName '2.27.0'
     }
 
     buildTypes {
