@@ -101,6 +101,14 @@ with zipfile.ZipFile(first) as archive:
     wallpapers = [n for n in names if n.startswith("wallpapers/") and n.endswith(".webp")]
     assert wallpapers and all(archive.read(n).startswith(b"RIFF") for n in wallpapers)
 
+filtered_env = dict(env, OMARCHY_THEMES="tokyo-night")
+run([sys.executable, str(root / "tizen/build-wgt.py"), str(work / "filtered")], extra_env=filtered_env)
+with zipfile.ZipFile(work / "filtered" / filename) as filtered:
+    fnames = set(filtered.namelist())
+    assert "wallpapers-1080/index.js" in fnames, "OMARCHY_THEMES must keep wallpapers-1080/index.js"
+    assert any(n.startswith("wallpapers/tokyo-night/") for n in fnames)
+    assert not any(n.startswith("wallpapers/catppuccin/") for n in fnames)
+
 before = hashlib.sha256(first.read_bytes()).hexdigest()
 repeat = run([sys.executable, str(root / "tizen/build-wgt.py"), str(work / "python")], expected=2)
 assert "already exists" in repeat.stderr

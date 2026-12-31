@@ -50,7 +50,7 @@ for prefix, source in [("fonts", main / "res/font"), ("wallpapers", main / "asse
                 payload[name] = path.read_bytes()
 if theme_filter is not None:
     for k in list(payload.keys()):
-        if k.startswith("wallpapers-1080/"):
+        if k.startswith("wallpapers-1080/") and k != "wallpapers-1080/index.js":
             theme_dir = k.split("/", 2)[1]
             if theme_dir not in theme_filter:
                 del payload[k]
